@@ -105,7 +105,7 @@ Run `3_4_create_sales_db.py` first: it creates the `sales.db` that `3_5` and `3_
 | `session_5/5_2_human_approval_gate.py` | `14_advanced/08_langgraph_cycles_HIL_persistence/08_2_human_approval_gate.py` |
 | `session_5/5_3_langgraph_memory.py` | `3_langgraph/3_4_langgraph_memory.py` |
 | `session_5/5_4_sqlite_checkpointing_crash_recovery.py` | `14_advanced/08_langgraph_cycles_HIL_persistence/08_3_sqlite_checkpointing_crash_recovery.py` |
-| `session_5/5_5_medical_diagnosis_subgraphs.py` | `14_advanced/08_langgraph_cycles_HIL_persistence/08_7_medical_diagnosis_subgraphs.py` |
+| `session_5/5_5_medical_diagnosis_subgraphs.py` | `14_advanced/08_langgraph_cycles_HIL_persistence/08_6_medical_subgraphs.py` (since simplified there; the copy keeps the X-ray and diagnosis steps) |
 | `session_5/5_6_langgraph_bank_ntfy_email_flask.py` | `3_langgraph/3_9_langgraph_bank_ntfy_email_flask.py` |
 | `session_5/5_7_langgraph_create_guardrails.py` | `3_langgraph/3_10_1_langgraph_create_guardrails.py` |
 | `session_5/5_8_langgraph_guardrails_bank_flask.py` | `3_langgraph/3_10_3_langgraph_guardrails_bank_flask.py` |

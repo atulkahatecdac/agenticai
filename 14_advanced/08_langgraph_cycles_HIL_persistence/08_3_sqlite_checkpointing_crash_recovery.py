@@ -1,31 +1,25 @@
-import warnings
-warnings.filterwarnings("ignore", category=DeprecationWarning)
-warnings.filterwarnings("ignore", category=PendingDeprecationWarning)
-warnings.filterwarnings("ignore", category=FutureWarning)
+# Crash recovery with a SQLite checkpointer.
+#
+# A bank transfer has two steps: debit, then credit.
+# Run this script TWICE:
+#   Run 1: debit succeeds, then the program crashes during credit.
+#          The checkpoint after debit is already saved in SQLite.
+#   Run 2: a brand-new process finds the saved run (same thread_id),
+#          skips the debit and only runs credit.
+# The database file is deleted once a transfer completes, so a third run starts over.
 
 import os
-import sys
 from typing import TypedDict
+
 from langgraph.graph import StateGraph, START, END
 from langgraph.checkpoint.sqlite import SqliteSaver
 
-# LLM output can contain characters outside Windows' default console
-# codepage (cp1252) - reconfigure stdout to UTF-8 so printing doesn't crash.
-sys.stdout.reconfigure(encoding="utf-8")
-
-# =====================================================================
-# SqliteSaver checkpointer: unlike MemorySaver (sibling files here),
-# checkpoints are written to a .sqlite file, so they survive the
-# process ending. credit_account fails on its first attempt below to
-# simulate a crash after the debit but before the credit; a fresh
-# SqliteSaver connection then resumes with app.invoke(None, config),
-# which continues from the last completed step instead of restarting
-# (and re-debiting the account).
-# =====================================================================
-
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.path.join(BASE_DIR, "bank_transfer_checkpoints.sqlite")
-THREAD_ID = "transfer-1"
+
+config = {"configurable": {"thread_id": "transfer-1"}}
+
+crash_during_credit = True        # set to False below when we are resuming
 
 
 class TransferState(TypedDict):
@@ -33,47 +27,49 @@ class TransferState(TypedDict):
     completed_steps: list[str]
 
 
-def debit_account(state: TransferState) -> TransferState:
-    print(f"[debit_account] debited ${state['amount']:.2f}")
-    return {"completed_steps": state["completed_steps"] + ["debit_account"]}
+def debit_account(state):
+    print("Debiting account:", state["amount"])
+    return {"completed_steps": state["completed_steps"] + ["debit"]}
 
 
-_credit_attempts = 0
-
-
-def credit_account(state: TransferState) -> TransferState:
-    global _credit_attempts # Use the _credit_attempts variable that was created outside this function
-    _credit_attempts += 1
-    if _credit_attempts == 1:
-        raise RuntimeError("simulated crash during credit_account")
-    print(f"[credit_account] credited ${state['amount']:.2f}")
-    return {"completed_steps": state["completed_steps"] + ["credit_account"]}
+def credit_account(state):
+    if crash_during_credit:
+        raise RuntimeError("Simulated crash during credit!")
+    print("Crediting account:", state["amount"])
+    return {"completed_steps": state["completed_steps"] + ["credit"]}
 
 
 graph = StateGraph(TransferState)
-graph.add_node("debit_account", debit_account)
-graph.add_node("credit_account", credit_account)
-graph.add_edge(START, "debit_account")
-graph.add_edge("debit_account", "credit_account")
-graph.add_edge("credit_account", END)
+graph.add_node("debit", debit_account)
+graph.add_node("credit", credit_account)
+graph.add_edge(START, "debit")
+graph.add_edge("debit", "credit")
+graph.add_edge("credit", END)
 
 
-if __name__ == "__main__":
-    if os.path.exists(DB_PATH):
-        os.remove(DB_PATH)
-    config = {"configurable": {"thread_id": THREAD_ID}}
-    initial: TransferState = {"amount": 250.00, "completed_steps": []}
+with SqliteSaver.from_conn_string(DB_PATH) as checkpointer:
+    app = graph.compile(checkpointer=checkpointer)
 
-    print("--- Run 1: crashes partway through the transfer ---")
-    with SqliteSaver.from_conn_string(DB_PATH) as checkpointer:
-        app = graph.compile(checkpointer=checkpointer)
+    # Is there an unfinished run for this thread_id in the database?
+    saved = app.get_state(config)
+
+    if saved.next:
+        print("--- RUN 2: found a saved transfer, next step:", saved.next)
+        print("Completed so far:", saved.values["completed_steps"])
+        crash_during_credit = False
+        result = app.invoke(None, config)      # None = resume, don't start fresh
+        print("Completed steps:", result["completed_steps"])
+        finished = True
+    else:
+        print("--- RUN 1: starting a new transfer")
         try:
-            app.invoke(initial, config, durability="sync")
-        except RuntimeError as exc:
-            print(f"Transfer failed: {exc}")
+            # durability="sync": write each checkpoint before moving to the next node
+            app.invoke({"amount": 250, "completed_steps": []}, config, durability="sync")
+        except RuntimeError as e:
+            print("CRASH:", e)
+            print("The debit is saved in SQLite. Run this script again to resume.")
+        finished = False
 
-    print("\n--- Run 2: fresh SqliteSaver connection, resume from disk ---")
-    with SqliteSaver.from_conn_string(DB_PATH) as checkpointer:
-        app = graph.compile(checkpointer=checkpointer)
-        result = app.invoke(None, config)
-        print(f"Completed steps: {result['completed_steps']}")
+# Clean up so the next run starts a new transfer
+if finished:
+    os.remove(DB_PATH)

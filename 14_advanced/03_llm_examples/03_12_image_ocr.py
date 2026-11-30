@@ -21,8 +21,7 @@ IMAGE_PATH = os.path.join(BASE_DIR, "ocr.jpg")
 
 # gpt-4o-mini is vision-capable, so no separate OCR library (pytesseract etc.)
 # is needed - the image goes straight into the chat message as an
-# "image_url" content block, same as the X-ray example in
-# 08_langgraph_cycles_HIL_persistence/08_7_medical_diagnosis_subgraphs.py.
+# "image_url" content block.
 llm = ChatOpenAI(model="gpt-4o-mini", temperature=0)
 
 with open(IMAGE_PATH, "rb") as f:

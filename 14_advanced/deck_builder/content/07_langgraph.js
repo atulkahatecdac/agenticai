@@ -201,29 +201,28 @@ langgraph dev --tunnel     # opens Studio
     {
       title: "Testing Nodes in Isolation",
       subtitle: "A node is a plain function: state in, partial update out – so test it like one, with a fake LLM",
-      demo: M + "07_7_testing_nodes_in_isolation.py   (8 tests, no API key)",
+      demo: M + "07_7_testing_nodes_in_isolation.py   (2 tests, no API key)",
       split: [1.15, 1],
       left: [
         { type: "code", caption: "Write it so it can be tested: the LLM is passed in", code:
 `def classify(state, llm):
     label = llm.invoke(...).content.strip().lower()
-    return {"category": label if label in CATEGORIES
-                        else "general"}
+    if label not in CATEGORIES:
+        label = "general"
+    return {"category": label}
 
-def build_graph(llm):
-    node = partial(classify, llm=llm)
-    g.add_node("classify", node)` },
-        { type: "code", caption: "Then test each piece", code:
-`def test_classify_falls_back_on_odd_labels():
-    state = {"message": "hi"}
-    out = classify(state, fake("Billing"))
-    assert out == {"category": "general"}` },
+node = partial(classify, llm=llm)   # give it the LLM
+graph.add_node("classify", node)` },
+        { type: "code", caption: "Then test it with a fake LLM", code:
+`def test_classify_falls_back_on_an_unexpected_label():
+    fake_llm = FakeListChatModel(responses=["Billing"])
+    result = classify({"message": "hi"}, fake_llm)
+    assert result == {"category": "general"}` },
       ],
       right: [
         { type: "steps", size: 10.5, items: [
-          { title: "Unit: one node", text: "Hand-made state + FakeListChatModel" },
-          { title: "Routing", text: "A dict in, a node name out – no LLM" },
-          { title: "Wiring", text: "The compiled graph with scripted fake replies; check the node order" },
+          { title: "Test 1: one node", text: "Call classify directly with a fake LLM that answers \"Billing\"" },
+          { title: "Test 2: the whole graph", text: "Build the graph with a fake LLM that answers \"technical\"; check the reply" },
         ] },
         { type: "text", size: 10.5, color: "slate", text: "**Not tested here:** whether the real LLM labels well – that is evaluation (Module 09). Tests check the code around it, in milliseconds." },
       ],

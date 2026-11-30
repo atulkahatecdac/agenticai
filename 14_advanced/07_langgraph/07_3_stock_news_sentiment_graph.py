@@ -2,20 +2,23 @@ import warnings
 warnings.filterwarnings("ignore", category=DeprecationWarning)
 warnings.filterwarnings("ignore", category=PendingDeprecationWarning)
 warnings.filterwarnings("ignore", category=FutureWarning)
+warnings.filterwarnings("ignore", category=UserWarning)   # a harmless Pydantic warning
 
 import os
 import sys
+import urllib.parse
+import urllib.request
+import xml.etree.ElementTree as ET
 from typing import Literal, TypedDict
 from dotenv import load_dotenv
 from pydantic import BaseModel, Field
-import yfinance as yf
 from langchain_openai import ChatOpenAI
 from langchain_core.prompts import ChatPromptTemplate
 from langgraph.graph import StateGraph, START, END
 
 load_dotenv(override=True)
 
-# LLM/yfinance output can contain characters outside Windows' default
+# LLM/news output can contain characters outside Windows' default
 # console codepage (cp1252) - reconfigure stdout to UTF-8 so printing
 # doesn't crash.
 sys.stdout.reconfigure(encoding="utf-8")
@@ -56,22 +59,21 @@ def normalize_symbol(state: StockNewsState) -> StockNewsState:
 
 
 def fetch_news(state: StockNewsState) -> StockNewsState:
-    symbol = state["stock_name"]
-    # NSE-listed Indian stocks need a ".NS" suffix on Yahoo Finance
-    # ("TCS" -> "TCS.NS").
-    candidate = f"{symbol}.NS"
+    # Latest headlines from Google News RSS - free, no API key.
+    # (Yahoo Finance's news feed via yfinance stopped working, so we don't use it.)
+    query = urllib.parse.urlencode({
+        "q": f"{state['stock_name']} share",
+        "hl": "en-IN", "gl": "IN", "ceid": "IN:en",
+    })
     try:
-        articles = yf.Ticker(candidate).news[:5]
-    except Exception:
-        articles = []
-    if articles:
-        lines = [
-            f"- {a['content']['title']}: {a['content']['summary']}"
-            for a in articles
-            if a.get("content", {}).get("title")
-        ]
-        return {"stock_name": candidate, "news_summary": "\n".join(lines) or "No recent news found."}
-    return {"stock_name": candidate, "news_summary": "No recent news found."}
+        with urllib.request.urlopen(f"https://news.google.com/rss/search?{query}", timeout=15) as resp:
+            items = ET.fromstring(resp.read()).findall("./channel/item")[:5]
+        headlines = [f"- {item.findtext('title')}" for item in items]
+    except Exception as exc:
+        print(f"(could not fetch news - {exc})")
+        headlines = []
+    print("Headlines:\n" + ("\n".join(headlines) or "(none)"))
+    return {"news_summary": "\n".join(headlines) or "No recent news found."}
 
 
 def classify_sentiment(state: StockNewsState) -> StockNewsState:

@@ -1,41 +1,30 @@
-import warnings
-warnings.filterwarnings("ignore", category=DeprecationWarning)
-warnings.filterwarnings("ignore", category=PendingDeprecationWarning)
-warnings.filterwarnings("ignore", category=FutureWarning)
+# The same crash-recovery demo as 08_3, but the checkpoints live in Redis.
+#
+# A SQLite file belongs to one machine. Redis is a shared server, so when
+# your app runs on several machines, ANY of them can resume a saved run,
+# as long as it uses the same thread_id.
+#
+# Only three things change compared with 08_3:
+#   1. import RedisSaver instead of SqliteSaver
+#   2. connect to a Redis URL instead of a file
+#   3. call setup() once on each connection
+#
+# Needs a Redis server with the JSON and search modules, e.g.:
+#   docker run -d --name redis -p 6379:6379 redis/redis-stack-server
+#
+# Run this script TWICE, exactly like 08_3.
 
 import os
-import sys
 from typing import TypedDict
+
 from langgraph.graph import StateGraph, START, END
 from langgraph.checkpoint.redis import RedisSaver
 
-# LLM output can contain characters outside Windows' default console
-# codepage (cp1252) - reconfigure stdout to UTF-8 so printing doesn't crash.
-sys.stdout.reconfigure(encoding="utf-8")
-
-# =====================================================================
-# RedisSaver checkpointer - the production-scale alternative to
-# SqliteSaver (see 08_3_sqlite_checkpointing_crash_recovery.py). A .sqlite
-# file is local to one process/disk, so it doesn't work once a
-# pipeline is horizontally scaled across multiple app instances -
-# Redis is a shared network service, so every instance points at the
-# SAME checkpoint store and any of them can resume any thread. It also
-# supports a TTL, so stale checkpoints expire on their own instead of
-# accumulating forever - a real concern once every transfer is a
-# permanent row otherwise.
-#
-# .setup() creates the RediSearch indices RedisSaver queries against
-# AND initializes this connection's local key registry - the index
-# creation is idempotent server-side, but every process/connection
-# still has to call it, unlike SqliteSaver's from_conn_string, which
-# is immediately ready to use.
-# =====================================================================
-
 REDIS_URL = os.environ.get("REDIS_URL", "redis://localhost:6379")
-THREAD_ID = "transfer-1"
-# Auto-expire a thread's checkpoints an hour after the last read, so a
-# high-volume production deployment doesn't retain every transfer forever.
-TTL = {"default_ttl": 60, "refresh_on_read": True}
+
+config = {"configurable": {"thread_id": "transfer-1"}}
+
+crash_during_credit = True        # set to False below when we are resuming
 
 
 class TransferState(TypedDict):
@@ -43,48 +32,47 @@ class TransferState(TypedDict):
     completed_steps: list[str]
 
 
-def debit_account(state: TransferState) -> TransferState:
-    print(f"[debit_account] debited ${state['amount']:.2f}")
-    return {"completed_steps": state["completed_steps"] + ["debit_account"]}
+def debit_account(state):
+    print("Debiting account:", state["amount"])
+    return {"completed_steps": state["completed_steps"] + ["debit"]}
 
 
-_credit_attempts = 0
-
-
-def credit_account(state: TransferState) -> TransferState:
-    global _credit_attempts
-    _credit_attempts += 1
-    if _credit_attempts == 1:
-        raise RuntimeError("simulated crash during credit_account")
-    print(f"[credit_account] credited ${state['amount']:.2f}")
-    return {"completed_steps": state["completed_steps"] + ["credit_account"]}
+def credit_account(state):
+    if crash_during_credit:
+        raise RuntimeError("Simulated crash during credit!")
+    print("Crediting account:", state["amount"])
+    return {"completed_steps": state["completed_steps"] + ["credit"]}
 
 
 graph = StateGraph(TransferState)
-graph.add_node("debit_account", debit_account)
-graph.add_node("credit_account", credit_account)
-graph.add_edge(START, "debit_account")
-graph.add_edge("debit_account", "credit_account")
-graph.add_edge("credit_account", END)
+graph.add_node("debit", debit_account)
+graph.add_node("credit", credit_account)
+graph.add_edge(START, "debit")
+graph.add_edge("debit", "credit")
+graph.add_edge("credit", END)
 
 
-if __name__ == "__main__":
-    config = {"configurable": {"thread_id": THREAD_ID}}
-    initial: TransferState = {"amount": 250.00, "completed_steps": []}
+with RedisSaver.from_conn_string(REDIS_URL) as checkpointer:
+    checkpointer.setup()                       # prepares Redis (safe to call every time)
+    app = graph.compile(checkpointer=checkpointer)
 
-    print("--- Run 1: crashes partway through the transfer ---")
-    with RedisSaver.from_conn_string(REDIS_URL, ttl=TTL) as checkpointer:
-        checkpointer.setup()
-        checkpointer.delete_thread(THREAD_ID)  # start this demo thread clean
-        app = graph.compile(checkpointer=checkpointer)
+    saved = app.get_state(config)
+
+    if saved.next:
+        print("--- RUN 2: found a saved transfer in Redis, next step:", saved.next)
+        print("Completed so far:", saved.values["completed_steps"])
+        crash_during_credit = False
+        result = app.invoke(None, config)      # exactly the same line as in 08_3
+        print("Completed steps:", result["completed_steps"])
+        checkpointer.delete_thread("transfer-1")   # clean up so the next run starts over
+    else:
+        print("--- RUN 1: starting a new transfer")
         try:
-            app.invoke(initial, config, durability="sync")
-        except RuntimeError as exc:
-            print(f"Transfer failed: {exc}")
+            app.invoke({"amount": 250, "completed_steps": []}, config, durability="sync")
+        except RuntimeError as e:
+            print("CRASH:", e)
+            print("The debit is saved in Redis. Run this script again to resume.")
 
-    print("\n--- Run 2: fresh RedisSaver connection (as another app instance would open), resume ---")
-    with RedisSaver.from_conn_string(REDIS_URL, ttl=TTL) as checkpointer:
-        checkpointer.setup()
-        app = graph.compile(checkpointer=checkpointer)
-        result = app.invoke(None, config)
-        print(f"Completed steps: {result['completed_steps']}")
+# Extra (not used here): Redis can expire old checkpoints automatically, e.g.
+#   RedisSaver.from_conn_string(REDIS_URL, ttl={"default_ttl": 60, "refresh_on_read": True})
+# keeps a thread for 60 minutes after it was last read.
