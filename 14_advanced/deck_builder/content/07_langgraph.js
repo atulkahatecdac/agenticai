@@ -85,32 +85,30 @@ module.exports = {
     {
       title: "Building a Graph",
       subtitle: "StateGraph is the blueprint: add nodes, connect edges, compile, invoke",
-      demo: M + "07_1_greeter_graph.py",
-      split: [1.3, 1],
+      demo: M + "07_1_first_langgraph.py",
+      split: [1.75, 1],
       left: [
-        { type: "code", caption: "07_1_greeter_graph.py (condensed)", code:
-`class GreeterState(TypedDict):
+        { type: "code", caption: "07_1_first_langgraph.py (condensed)", code:
+`class UserMessageState(TypedDict):
     message: str
-    mood: str
-    reply: str
+    sentiment: str
 
-def classify_mood(state):      # LLM: happy or sad?
-    return {"mood": classify_chain.invoke(...).mood}
+def get_user_input(state): ...           # Node 1
+def analyze_user_sentiment(state): ...   # Node 2 (LLM)
 
-graph = StateGraph(GreeterState)
-graph.add_node("classify_mood", classify_mood)
-graph.add_node("cheerful_reply", cheerful_reply)
-graph.add_node("sympathetic_reply", sympathetic_reply)
-graph.add_edge(START, "classify_mood")
-graph.add_conditional_edges("classify_mood", route_by_mood,
-    {"happy": "cheerful_reply", "sad": "sympathetic_reply"})
-graph.add_edge("cheerful_reply", END)
-graph.add_edge("sympathetic_reply", END)
-app = graph.compile()` },
+graph_builder = StateGraph(UserMessageState)
+graph_builder.add_node("get_user_input", get_user_input)
+graph_builder.add_node("analyze_user_sentiment", analyze_user_sentiment)
+graph_builder.add_edge(START, "get_user_input")
+graph_builder.add_edge("get_user_input", "analyze_user_sentiment")
+graph_builder.add_edge("analyze_user_sentiment", END)
+
+app = graph_builder.compile()
+result = app.invoke({"message": "", "sentiment": ""})` },
       ],
       right: [
-        { type: "tree", boxW: 1.6, size: 10.5, rows: [["START"], [{ label: "classify_mood", fill: "navy" }], ["cheerful_reply", "sympathetic_reply"], ["END"]] },
-        { type: "text", size: 11, color: "slate", text: "The simplest graph with a branch – the one LangGraph Studio opens. `app.invoke({\"message\": \"…\"})` runs it." },
+        { type: "tree", boxW: 1.75, size: 10, rows: [["START"], [{ label: "get_user_input", fill: "navy" }], [{ label: "analyze_user_sentiment", fill: "navy" }], ["END"]] },
+        { type: "text", size: 11, color: "slate", text: "The simplest graph: two nodes in a straight line. Branches come next." },
       ],
     },
     {

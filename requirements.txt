@@ -72,7 +72,7 @@ faiss-cpu==1.14.3
 qdrant-client==1.18.0
 pinecone==9.1.0
 sentence-transformers==5.6.0
-rank-bm25==0.2.2  # sparse/keyword retriever used by 14_advanced/14_agentic_rag_graph_rag/14_9_hybrid_search.py
+rank-bm25==0.2.2  # BM25 keyword retriever used by 17_problems/RAG/1_pdf_headers_footers_cleanup.py and 16_PGP-Agentic/code/session_8/8_6_hybrid_search.py
 llama-index==0.14.23
 llama-index-vector-stores-chroma==0.5.5
 umap-learn==0.5.12

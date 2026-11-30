@@ -8,24 +8,20 @@ module.exports = {
       kind: "opener",
       eyebrow: "Module 14",
       title: "Agentic RAG and GraphRAG",
-      subtitle: "When simple retrieve-then-generate is not enough: smarter retrieval, self-checking, graphs – and how to measure it",
+      subtitle: "When retrieve-then-answer is not enough: measure it, let it check itself, ask better questions, connect facts",
       goals: [
-        { icon: "FaTriangleExclamation", title: "Diagnose why RAG fails", text: "missed retrieval, noise, hallucination, fragmentation" },
-        { icon: "FaGaugeHigh", title: "Measure RAG quality", text: "RAGAS: faithfulness, relevancy, precision, recall" },
-        { icon: "FaRobot", title: "Let retrieval check itself", text: "Self-RAG, corrective RAG, reranking" },
-        { icon: "FaCircleNodes", title: "Retrieve better and connect facts", text: "HyDE, multi-query, GraphRAG, multi-hop, hybrid" },
+        { icon: "FaGaugeHigh", title: "Measure RAG quality", text: "RAGAS: four scores for one answer" },
+        { icon: "FaRobot", title: "Let RAG check itself", text: "Self-RAG checks the answer; CRAG checks the documents" },
+        { icon: "FaLightbulb", title: "Search with better queries", text: "HyDE and multi-query" },
+        { icon: "FaCircleNodes", title: "Connect facts", text: "GraphRAG and multi-hop" },
       ],
       agenda: [
-        "RAG failure modes and the advanced toolbox",
+        "How RAG fails",
         "Traditional vs agentic RAG",
         "Evaluating RAG with RAGAS",
         "Self-RAG and corrective RAG",
-        "Reranking with Cohere",
-        "HyDE and multi-query retrieval",
+        "HyDE and multi-query",
         "GraphRAG and multi-hop reasoning",
-        "Hybrid vector + graph search",
-        "Parent-child chunking",
-        "Benchmarking agentic vs standard RAG",
       ],
     },
     {
@@ -44,20 +40,18 @@ module.exports = {
     },
     {
       title: "The Advanced-RAG Toolbox",
-      subtitle: "The techniques this module covers – each targets a specific weakness",
+      subtitle: "Six techniques, one demo each – all on the same 50 insurance policy statements",
       demo: "Concept",
       blocks: [
         { type: "tiles", cols: 4, size: 10, items: [
-          { icon: "FaGaugeHigh", title: "RAGAS", text: "Measure retrieval and answer quality" },
-          { icon: "FaRobot", title: "Agentic RAG", text: "An agent decides what, how and when to retrieve" },
-          { icon: "FaRotateRight", title: "Self-RAG", text: "Checks the evidence; retrieves again if weak" },
-          { icon: "FaGlobe", title: "Corrective RAG", text: "Falls back to web search when local fails" },
-          { icon: "FaRankingStar", title: "Reranking", text: "A stronger model re-orders the chunks" },
-          { icon: "FaLightbulb", title: "HyDE", text: "Embed a hypothetical answer, search with it" },
-          { icon: "FaClone", title: "Query expansion", text: "Several rewrites of the question" },
-          { icon: "FaCircleNodes", title: "GraphRAG", text: "Entities and relationships as a graph" },
-          { icon: "FaStairs", title: "Multi-hop", text: "Chain several facts to one answer" },
-          { icon: "FaShuffle", title: "Hybrid RAG", text: "Combine vector and graph retrieval" },
+          { icon: "FaGaugeHigh", title: "RAGAS", text: "Score retrieval and answer quality  (14_1)" },
+          { icon: "FaRotateRight", title: "Self-RAG", text: "Check the answer, rewrite if needed  (14_2)" },
+          { icon: "FaGlobe", title: "Corrective RAG", text: "Check the documents, else search the web  (14_3)" },
+          { icon: "FaLightbulb", title: "HyDE", text: "Search with a hypothetical answer  (14_4)" },
+          { icon: "FaClone", title: "Multi-query", text: "Search with several rephrasings  (14_4)" },
+          { icon: "FaCircleNodes", title: "GraphRAG", text: "Facts as a graph you can walk  (14_5)" },
+          { icon: "FaStairs", title: "Multi-hop", text: "Search again for what is missing  (14_6)" },
+          { icon: "FaRankingStar", title: "Reranking, hybrid", text: "Covered in Module 04" },
         ] },
       ],
     },
@@ -107,17 +101,17 @@ module.exports = {
 
     // ---------------------------------------------------------------- self-checking
     {
-      title: "Self-RAG: Don't Trust the First Retrieval",
-      subtitle: "Retrieve → check → retrieve or generate again if needed → answer",
+      title: "Self-RAG: Check the Answer Before Giving It",
+      subtitle: "Retrieve → draft → check the draft → rewrite if needed → answer",
       demo: M + "14_2_self_rag.py",
       blocks: [
-        { type: "flow", loop: "evidence insufficient → retrieve again", items: [
-          { icon: "FaUser", label: "Question", caption: "Documents for a cashless health claim?" },
-          { icon: "FaMagnifyingGlass", label: "Retrieve", caption: "3 chunks from the policy DB" },
-          { icon: "FaScaleBalanced", label: "Check", caption: "Sufficient and relevant? One chunk is off-topic", color: "coral" },
-          { icon: "FaFileLines", label: "Generate", caption: "Claim form, original bills, discharge summary, prescription, diagnostic reports", color: "teal" },
+        { type: "flow", loop: "check fails → rewrite (at most 2 times)", items: [
+          { icon: "FaMagnifyingGlass", label: "Retrieve", caption: "3 policy statements" },
+          { icon: "FaFileLines", label: "Draft", caption: "\"Your diabetes will likely be covered now\"" },
+          { icon: "FaScaleBalanced", label: "Check (gpt-4o)", caption: "Too certain – the policy says 2 to 4 years", color: "coral" },
+          { icon: "FaPen", label: "Rewrite", caption: "\"It may be covered – it depends on your policy's waiting period\"", color: "teal" },
         ] },
-        { type: "text", size: 11.5, color: "slate", text: "Plain RAG trusts whatever comes back. Self-RAG grades its own evidence and searches again – here, specifically for cashless-claim documents." },
+        { type: "text", size: 11.5, color: "slate", text: "Question: \"I've had my policy for 3 years. Will my pre-existing diabetes be covered now?\" The context says \"usually after 2 to 4 years\", so a confident yes goes beyond the documents." },
       ],
     },
     {
@@ -128,168 +122,88 @@ module.exports = {
         { type: "cols", ratio: [1.15, 1], cols: [
           [{ type: "tree", boxW: 2.0, labels: ["", "", "relevant?", ""], rows: [["Question"], ["Retrieve from the vector DB"], [{ label: "Grade the chunks", fill: "coral" }], [{ label: "Good → use them", fill: "teal" }, { label: "Poor → web search", fill: "navy" }], ["Generate the answer"]] }],
           [
-            { type: "bullets", size: 11.5, items: ["Plain RAG answers from whatever it retrieved – even the wrong thing", "CRAG grades the retrieved chunks first", "Poor or missing evidence triggers a web search instead of a guess", "The answer comes from the best evidence available"] },
-            { type: "callout", eyebrow: "Self-RAG vs CRAG", text: "Self-RAG retries the same knowledge base; CRAG reaches for a different source." },
+            { type: "table", size: 10.5, widths: [2.6, 1.6], head: ["Question (demo run)", "Source"], rows: [
+              ["Grace period for a missed premium?", "Knowledge base"],
+              ["Star Health's latest claim settlement ratio?", "Web search"],
+            ] },
+            { type: "callout", eyebrow: "Self-RAG vs CRAG", text: "Self-RAG checks the ANSWER. CRAG checks the retrieved DOCUMENTS and can switch to another source." },
           ],
         ] },
       ],
     },
-    {
-      title: "Reranking Retrieved Chunks",
-      subtitle: "The most similar chunk is not always the most relevant one",
-      demo: M + "14_4_cohere_reranking.py",
-      blocks: [
-        { type: "chain", items: ["Query", "Vector search", "Top 20 chunks", "Cohere reranker", "Best 3–5", "LLM"], highlight: [3] },
-        { type: "table", size: 10.5, widths: [3.6, 1.1, 1.1], head: ["\"Documents for a cashless health insurance claim?\"", "Vector score", "Reranked"], rows: [
-          ["A – Submit the claim form, original bills and discharge summary", "0.82", "**0.97 ✓**"],
-          ["B – Premiums must be paid within the grace period", "0.79", "0.18 ✗"],
-          ["C – Required documents include prescription and diagnostic reports", "0.76", "**0.94 ✓**"],
-        ] },
-        { type: "text", size: 11.5, color: "slate", text: "A cross-encoder reranker reads the query and each chunk together. B was only \"about health insurance\"; A and C go to the LLM." },
-      ],
-    },
-
     // ---------------------------------------------------------------- better queries
     {
-      title: "HyDE: Hypothetical Document Embeddings",
-      subtitle: "Short questions and long policy text don't share words – so search with a fake answer instead",
-      demo: M + "14_5_hyde_retrieval.py",
+      title: "HyDE: Search With a Hypothetical Answer",
+      subtitle: "A casual question and formal policy text use different words – so search with a fake answer instead",
+      demo: M + "14_4_hyde_and_multi_query.py",
       blocks: [
         { type: "flow", items: [
-          { icon: "FaUser", label: "Query", caption: "\"What documents are required for a cashless claim?\"" },
-          { icon: "FaPen", label: "LLM drafts an answer", caption: "\"Submit a pre-authorisation form, claim form, original bills, discharge summary…\"", color: "coral" },
-          { icon: "FaCubes", label: "Embed the draft", caption: "It reads like the policy documents" },
-          { icon: "FaMagnifyingGlass", label: "Vector search", caption: "Document-to-document matching", color: "teal" },
+          { icon: "FaUser", label: "Question", caption: "\"I used up my whole cover in March. Any money left for a new illness in June?\"" },
+          { icon: "FaPen", label: "LLM writes a fake answer", caption: "In policy-document style", color: "coral" },
+          { icon: "FaMagnifyingGlass", label: "Search with it", caption: "Document-to-document matching" },
+          { icon: "FaCircleCheck", label: "Found", caption: "\"Restoration benefit reinstates the sum insured…\"", color: "teal" },
         ] },
-        { type: "callout", eyebrow: "Important", text: "The hypothetical answer doesn't have to be correct. It only has to look like the documents we want to retrieve. The demo searches 50 insurance policy statements." },
+        { type: "callout", eyebrow: "Demo run", text: "The plain search missed the restoration-benefit statement; the HyDE search found it. The fake answer doesn't have to be correct – it only has to sound like the documents." },
       ],
     },
     {
       title: "Multi-Query Retrieval",
-      subtitle: "One phrasing is one guess at the source's wording – generate several and search with all of them",
-      demo: M + "14_6_multi_query_retrieval.py",
+      subtitle: "Ask the LLM for several rephrasings, search with each, merge the results",
+      demo: M + "14_4_hyde_and_multi_query.py",
       split: [1.1, 1],
       left: [
-        { type: "chain", size: 10, items: ["Query", "LLM rewrites", "Search each", "Merge + dedupe", "Rerank", "LLM"], highlight: [1, 3] },
-        { type: "text", text: "**\"Why was my card declined abroad?\"** becomes:", size: 11.5 },
+        { type: "chain", size: 10, items: ["Question", "LLM rephrases ×3", "Search each", "Merge, remove duplicates"], highlight: [1, 3] },
+        { type: "text", text: "**\"I used up my whole cover in March…\"** becomes, e.g.:", size: 11.5 },
         { type: "bullets", size: 11, items: [
-          "Debit card declined during an international transaction",
-          "Reasons for card rejection overseas",
-          "International card transaction declined",
-          "Foreign ATM and card usage restrictions",
+          "I have exhausted my coverage limit as of March…",
+          "Having used my full policy coverage in March…",
+          "I reached my maximum coverage amount in March…",
         ] },
       ],
       right: [
         { type: "compare", size: 10.5, cols: [
-          { title: "Gain", color: "teal", items: ["Higher recall – different wordings find different documents"] },
-          { title: "Cost", color: "coral", items: ["An extra LLM call", "More retrieval calls", "Duplicates to remove", "Usually needs a reranker"] },
+          { title: "Gain", color: "teal", items: ["More candidates – different wordings find different documents"] },
+          { title: "Cost", color: "coral", items: ["An extra LLM call", "Several searches", "Duplicates to remove"] },
         ] },
+        { type: "text", size: 10.5, color: "slate", text: "In our run it found 4 new statements, but not the restoration one – HyDE did better on this question. Try both on your own data." },
       ],
     },
 
     // ---------------------------------------------------------------- graphs
     {
-      title: "GraphRAG: Connecting Facts Across Documents",
-      subtitle: "Extract entities and relationships into a knowledge graph instead of treating chunks as isolated",
-      demo: M + "14_7_graph_rag.py",
+      title: "GraphRAG: Facts as a Graph",
+      subtitle: "An LLM turns each document into (subject, relation, object) facts – then we answer by walking the graph",
+      demo: M + "14_5_graph_rag.py",
       split: [1, 1.15],
       left: [
-        { type: "text", text: "**Three separate policy documents**", size: 12 },
-        { type: "steps", size: 10.5, titleSize: 11, gap: 0.08, items: [
-          { title: "Account terms", text: "Savings Account Plus customers are enrolled in Zero Liability Protection" },
-          { title: "Program rules", text: "It covers unauthorised transactions reported within 60 days" },
-          { title: "Claims policy", text: "Claims go to the Fraud Resolution team; turnaround 5 business days" },
+        { type: "steps", size: 10.5, titleSize: 11, items: [
+          { title: "1. Build (once)", text: "The LLM extracts 2–3 facts from each health-insurance statement → 64 entities, 46 relationships" },
+          { title: "2. Pick nodes", text: "The LLM picks the graph entities the question is about" },
+          { title: "3. Walk one step", text: "Collect every fact connected to those entities, then answer from them" },
         ] },
       ],
       right: [
-        { type: "text", text: "**The same facts as a graph**", size: 12 },
-        { type: "tree", boxW: 2.1, size: 10.5, labels: ["enrols customers in", "covers (60 days) · processed by", "turnaround"], rows: [["Savings Account Plus"], [{ label: "Zero Liability Protection", fill: "navy" }], ["Unauthorised transactions", "Fraud Resolution team"], [{ label: "5 business days", fill: "teal" }]] },
+        { type: "text", text: "**\"Do I keep my waiting-period credit if I port my policy?\"**", size: 11.5 },
+        { type: "code", caption: "What the graph returned (demo run)", code:
+`portability --[allows]--> switching insurers
+continuity benefits --[retains]--> waiting-period credit
+pre-existing diseases --[covered after]--> waiting period` },
+        { type: "text", size: 10.5, color: "slate", text: "On 50 short statements, plain vector search answers this too. Graphs pay off when the facts are spread across many long documents." },
       ],
     },
     {
       title: "Multi-Hop Reasoning",
-      subtitle: "Follow several relationships to reach an answer no single chunk contains",
-      demo: M + "14_8_multi_hop_reasoning.py",
+      subtitle: "Search, ask \"what is still missing?\", search for that – until every part can be answered",
+      demo: M + "14_6_multi_hop_reasoning.py",
       blocks: [
-        { type: "callout", eyebrow: "Question", text: "\"Is a Savings Account Plus customer covered for fraud reported 3 weeks ago, and how long will resolution take?\"" },
+        { type: "callout", eyebrow: "Question", text: "\"Emergency admission at a network hospital; I told my insurer after 20 hours. Will my cashless claim be accepted, who processes it, and how long will settlement take?\"" },
         { type: "flow", items: [
-          { icon: "FaBuildingColumns", label: "Savings Account Plus", caption: "enrols in →" },
-          { icon: "FaShieldHalved", label: "Zero Liability", caption: "covers →" },
-          { icon: "FaCalendarCheck", label: "Within 60 days", caption: "3 weeks ✓ inside the window", color: "teal" },
-          { icon: "FaUserShield", label: "Fraud Resolution", caption: "turnaround →" },
-          { icon: "FaClock", label: "5 business days", caption: "the answer", color: "coral" },
+          { icon: "FaMagnifyingGlass", label: "Hop 1", caption: "Cashless: tell the TPA within 24 h → 20 h is fine" },
+          { icon: "FaCircleQuestion", label: "Missing?", caption: "How long settlement takes", color: "coral" },
+          { icon: "FaMagnifyingGlass", label: "Hop 2", caption: "IRDAI: settle within 30 days of documents" },
+          { icon: "FaCircleCheck", label: "Answer", caption: "Accepted; TPA; up to 30 days", color: "teal" },
         ] },
-        { type: "text", size: 11.5, color: "slate", text: "Four facts from three documents, plus a condition applied to this customer's situation." },
-      ],
-    },
-    {
-      title: "Hybrid Search: Vector + Graph",
-      subtitle: "Each retrieval method covers the other's blind spot",
-      demo: M + "14_9_hybrid_search.py",
-      split: [1, 1.1],
-      left: [
-        { type: "text", size: 11.5, text: "**\"My Savings Account Plus card was used fraudulently – am I covered, and how long will it take?\"**" },
-        { type: "icons", d: 0.36, size: 10.5, items: [
-          { icon: "FaMagnifyingGlass", title: "Vector search finds", text: "The fraud-protection FAQ, the Zero Liability page, the Fraud Resolution contact page" },
-          { icon: "FaCircleNodes", title: "Graph traversal finds", text: "Savings Account Plus → Zero Liability → 60-day window → Fraud Resolution → 5 business days", color: "teal" },
-        ] },
-      ],
-      right: [
-        { type: "compare", size: 10.5, cols: [
-          { title: "Vector", color: "navy", items: ["Topical matches, even with loose wording"] },
-          { title: "Graph", color: "teal", items: ["Precise facts chained across documents – when the query maps to known entities"] },
-        ] },
-        { type: "callout", eyebrow: "How", text: "Merge both result pools into one candidate set, then rerank – no need to guess in advance which kind of question it is." },
-      ],
-    },
-    {
-      title: "Parent-Child Chunking",
-      subtitle: "Search with small chunks for precision; hand the LLM their whole parent section for context",
-      demo: M + "14_10_parent_child_chunking.py   (no LLM – same result every run)",
-      split: [1.05, 1],
-      left: [
-        { type: "code", caption: "14_10_parent_child_chunking.py (condensed)", code:
-`retriever = ParentDocumentRetriever(
-    vectorstore=Chroma(embedding_function=emb),
-    docstore=InMemoryStore(),   # parents
-    child_splitter=RecursiveCharacterTextSplitter(
-        chunk_size=160),
-    search_kwargs={"k": 1})
-retriever.add_documents(sections)
-# 3 sections -> 12 child chunks` },
-        { type: "table", size: 10, widths: [1.1, 2.6], head: ["Late chunking", "A related idea"], rows: [
-          ["How", "Embed the WHOLE document with a long-context embedding model, then split the token vectors into chunks"],
-          ["Effect", "Each chunk's vector already \"knows\" its surrounding text"],
-        ] },
-      ],
-      right: [
-        { type: "text", size: 11, text: "**Q: Within how many days must I submit my motor claim documents, and which ones?**" },
-        { type: "compare", size: 10, cols: [
-          { title: "Small chunk (156 chars)", color: "slate", items: ["\"4.2 The documents needed for a motor claim are: the claim form, a copy of the driving licence, … the police FIR if a third party\" – cut off, and no '7 days'"] },
-          { title: "Parent section (458 chars)", color: "teal", items: ["Clauses 4.1–4.4: the full list (4.2) and the 7-day deadline (4.4)"] },
-        ] },
-        { type: "text", size: 10.5, color: "slate", text: "For a self-contained fact (\"30 days after discharge\") the child alone is enough – parents only cost extra tokens. Use parent-child when chunks refer to each other: clauses, steps, tables." },
-      ],
-    },
-    {
-      title: "Is Agentic RAG Worth It? Measure.",
-      subtitle: "Same knowledge base, same 10 questions, same judge – standard RAG vs query rewriting + grading + retry",
-      demo: M + "14_11_agentic_vs_standard_rag_benchmark.py",
-      split: [1, 1.05],
-      left: [
-        { type: "steps", size: 10.5, items: [
-          { title: "Standard", text: "Retrieve top 3 → answer (1 LLM call)" },
-          { title: "Agentic", text: "Rewrite into queries → retrieve → grade → retry for what is missing → answer or \"not in the KB\" (3–5 calls)" },
-          { title: "Judge", text: "LLM-as-a-judge against reference answers; for out-of-KB questions only declining counts" },
-        ] },
-        { type: "text", size: 10.5, color: "slate", text: "The test set mixes easy, reworded, two-part and hard questions with two the KB cannot answer." },
-      ],
-      right: [
-        { type: "table", size: 10, widths: [1.1, 0.9, 0.9, 0.8, 0.8], head: ["", "Accuracy", "Hard", "Avg s", "Calls"], rows: [
-          ["Standard", "100%", "2/2", "0.7", "10"],
-          ["Agentic", "100%", "2/2", "2.9", "31"],
-        ] },
-        { type: "callout", eyebrow: "The honest result (local qwen3:8b run)", text: "On a small, clean 50-statement KB, agentic RAG got nothing extra right – for 3× the calls and 4× the latency. Run it on YOUR KB and questions; route only the hard ones to the agentic path if it helps there." },
+        { type: "text", size: 11.5, color: "slate", text: "One search answered two of the three parts and said the settlement time was \"not specified\". The second hop found it." },
       ],
     },
     {
@@ -297,19 +211,19 @@ retriever.add_documents(sections)
       title: "Module 14 Summary",
       subtitle: "What you built",
       built: [
-        { tag: "14_1", title: "RAGAS evaluation", text: "Four metrics on an insurance Q&A pipeline" },
-        { tag: "14_2", title: "Self-RAG and CRAG", text: "Grade the evidence; retry or fall back to the web" },
-        { tag: "14_4", title: "Reranking", text: "A Cohere cross-encoder in front of the LLM" },
-        { tag: "14_5", title: "HyDE and multi-query", text: "Better queries, better recall" },
-        { tag: "14_7", title: "GraphRAG and multi-hop", text: "A bank-policy knowledge graph, plus hybrid search" },
-        { tag: "14_10", title: "Chunking and a benchmark", text: "Parent-child retrieval; agentic vs standard RAG" },
+        { tag: "14_1", title: "RAGAS", text: "Four scores for one RAG answer" },
+        { tag: "14_2", title: "Self-RAG", text: "Check the answer, rewrite it" },
+        { tag: "14_3", title: "Corrective RAG", text: "Check the documents, fall back to the web" },
+        { tag: "14_4", title: "HyDE and multi-query", text: "Better queries find more" },
+        { tag: "14_5", title: "GraphRAG", text: "Answer by walking a graph of facts" },
+        { tag: "14_6", title: "Multi-hop", text: "Search again for what is missing" },
       ],
       takeaways: [
-        "Name the failure mode before choosing a fix",
         "Measure with RAGAS before and after every change",
-        "Rerank – similar is not the same as relevant",
-        "Rewrite the query when wording doesn't match",
-        "Graphs answer questions that span documents",
+        "Self-RAG checks the answer; CRAG checks the documents",
+        "Rewrite the query when its words don't match the documents",
+        "Graphs and multi-hop connect facts across documents",
+        "Every extra step costs calls and time – use it where it helps",
       ],
       next: "Module 15: Agentic Workflows with n8n",
     },
