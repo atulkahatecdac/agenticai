@@ -57,6 +57,18 @@ Never hardcode absolute paths like `C:\code\agenticai\...` (the repo used to hav
 - `18_aha_demos` — currently empty placeholder.
 - `tools` — repo maintenance scripts. `smoke_test.py` is the repo-wide check (see Conventions). `deck_builder/` is the shared Node engine (lib, build.js, shared assets, `tools/render.ps1`) behind both generated course decks; each deck folder only holds `deck.config.js`, `content/` and its own `assets/`.
 
+## Beginner code style (14_advanced demos)
+
+The model is `14_advanced/07_langgraph/07_1_first_langgraph.py`. The audience is beginners: simple, clear, small, no jargon.
+
+- Top to bottom, like a story: imports, `load_dotenv(override=True)`, the model, then each step, then run and print. No `main()`, no `if __name__ == "__main__":`, no helper modules unless the file is imported elsewhere or the structure is the lesson (02's routers, 18's Docker, MCP client/server pairs, capstones).
+- A short `# Step heading` comment above every step, in plain words. A 2–4 line comment at the top says what the demo shows. No long essays in comments.
+- One idea per file, one example input. No provider/mode switches (`PROVIDER`, `LOCAL`, `EMBEDDINGS`, `VECTOR_STORE`): OpenAI `gpt-4o-mini` unless the demo is about another provider.
+- Plain Python: f-strings, dicts, `print()`. No type-hint gymnastics, `functools.partial`, `typing` imports, `**kwargs: Any`, banner helpers or `"=" * 70` separators – a plain `print("\n--- 2. Multi-query ---")` is enough.
+- No defensive boilerplate: no `warnings.filterwarnings` blocks, no `sys.stdout.reconfigure` unless the script really crashes without it (then one line with a one-line comment).
+- Keep safety limits that are part of the lesson (`max_steps`, `MAX_ATTEMPTS`, `MAX_TURNS`).
+- Change a demo → run it live, then make the deck's code and example output match it.
+
 ## Conventions
 
 - Files within a directory are numbered to reflect teaching order (e.g. `2_1_...` before `2_2_...`); later files build on concepts introduced in earlier ones within the same directory.
