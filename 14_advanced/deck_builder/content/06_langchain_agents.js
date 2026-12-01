@@ -27,86 +27,115 @@ module.exports = {
       ],
     },
     {
-      title: "Agent Fundamentals",
-      subtitle: "Unlike a chatbot, an agent makes decisions and performs tasks until the goal is reached",
+      kind: "explainer",
+      title: "What Makes an Agent?",
       demo: "Concept",
-      blocks: [
-        { type: "flow", loop: "continue until the goal is achieved", items: [
-          { icon: "FaEye", label: "Perceive", caption: "Read the environment" },
-          { icon: "FaBrain", label: "Reason", caption: "Think about the problem" },
-          { icon: "FaSignsPost", label: "Decide", caption: "Choose the next action" },
-          { icon: "FaScrewdriverWrench", label: "Act", caption: "Execute it with a tool" },
-          { icon: "FaMagnifyingGlassChart", label: "Observe", caption: "Look at the result" },
-        ] },
-        { type: "tiles", cols: 4, size: 10, items: [
-          { icon: "FaEye", title: "Perception", text: "Requests, documents, records, images, API and tool outputs" },
-          { icon: "FaBrain", title: "Reasoning", text: "What's the goal? Which tool? Enough info? What first?" },
-          { icon: "FaHandPointer", title: "Action", text: "Search, query a DB, send email, run code, call an API" },
-          { icon: "FaMagnifyingGlass", title: "Observation", text: "Did it work? Was it useful? Another tool? Done?" },
-        ] },
+      what: "A chatbot answers. An agent works towards a goal: it looks, thinks, acts with a tool, checks the result – and repeats until done.",
+      flow: [
+        { icon: "FaEye", label: "Look" },
+        { icon: "FaBrain", label: "Think" },
+        { icon: "FaScrewdriverWrench", label: "Act" },
+        { icon: "FaMagnifyingGlassChart", label: "Check" },
       ],
+      whyTitle: "Each step asks",
+      why: [
+        "**Look:** what's in front of me? (request, documents, results)",
+        "**Think:** what's the goal? which tool next?",
+        "**Act:** search, query, email, run code.",
+        "**Check:** did it work? am I done?",
+      ],
+      exampleTitle: "\"Book me a cheaper flight to Pune\"",
+      trace:
+`Look:  current booking Rs 6,200
+Think: search for cheaper flights
+Act:   search_flights("Pune", date)
+Check: one at Rs 4,900 - cheaper
+Act:   rebook(flight_id)
+Check: confirmed - goal reached, stop`,
+      takeaway: "An agent loops until the goal is reached.",
     },
 
     // ---------------------------------------------------------------- tools
     { kind: "image", src: "ai_tool_system.png", alt: "AI tool system at a glance", demo: M + "06_1_tool_calling.py" },
     {
+      kind: "explainer",
       title: "Tools in LangChain",
-      subtitle: "Define with @tool, attach with bind_tools, and constrain inputs with Pydantic",
-      demo: M + "06_1_tool_calling.py, " + M + "06_2_tool_calling_pydantic.py",
-      left: [
-        { type: "code", caption: "Define a tool and bind it to the LLM", code:
-`from langchain_core.tools import tool
-
-@tool
+      demo: "06_langchain_agents/06_1_tool_calling.py, 06_langchain_agents/06_2_tool_calling_pydantic.py",
+      split: [1, 1.25],
+      what: "Write a Python function, add @tool, and hand it to the model with bind_tools.",
+      flow: [
+        { icon: "FaCode", label: "Function" },
+        { icon: "FaTag", label: "@tool" },
+        { icon: "FaLink", label: "bind_tools" },
+      ],
+      why: [
+        "The model reads the name, docstring, arguments.",
+        "Pydantic limits the arguments (1–10).",
+        "with_structured_output shapes the answer.",
+      ],
+      exampleTitle: "06_1 and 06_2",
+      code:
+`@tool
 def search_wikipedia(topic: str) -> str:
     """Look up a topic on Wikipedia."""
     ...
+llm_with_tools = llm.bind_tools([search_wikipedia])
 
-llm_with_tools = llm.bind_tools(
-    [search_wikipedia])` },
-      ],
-      right: [
-        { type: "code", caption: "Pydantic in, Pydantic out", code:
-`class SearchWikipediaInput(BaseModel):
+# 06_2: check the arguments with Pydantic
+class SearchWikipediaInput(BaseModel):
     topic: str = Field(description="Article name")
     sentences: int = Field(default=4, ge=1, le=10)
 
-@tool("search_wikipedia",
-      args_schema=SearchWikipediaInput)
-def search_wikipedia(topic, sentences=4) -> str: ...
-
-class LandmarkAnswer(BaseModel):
-    name: str
-    designer: str
-    year_completed: int
-
-structured_llm = llm.with_structured_output(
-    LandmarkAnswer)` },
-        { type: "text", size: 11, color: "slate", text: "Pydantic makes sure what goes to and from the LLM matches a schema – wrong types fail fast." },
-      ],
+@tool("search_wikipedia", args_schema=SearchWikipediaInput)
+def search_wikipedia(topic, sentences=4) -> str: ...`,
+      takeaway: "A function + a good docstring = a tool.",
     },
     {
-      title: "Talking to Databases: SQLDatabaseToolkit",
-      subtitle: "Natural language → SQL query → answer",
-      demo: "03_llm_examples/03_8_create_sales_db.py → " + M + "06_3_sql_database_toolkit_agent.py",
-      blocks: [
-        { type: "text", text: "\"Which department has the highest average salary?\" – the agent inspects the schema, writes the SQL, runs it, fixes it if it fails, and explains the result." },
-        { type: "tiles", cols: 2, items: [
-          { icon: "FaTableList", title: "sql_db_list_tables", text: "Which tables exist?" },
-          { icon: "FaSitemap", title: "sql_db_schema", text: "Columns of the chosen tables" },
-          { icon: "FaPlay", title: "sql_db_query", text: "Run a SQL query" },
-          { icon: "FaCircleCheck", title: "sql_db_query_checker", text: "Check a query before running it" },
-        ] },
-        { type: "callout", eyebrow: "Production tip", text: "Give the agent a read-only database user – an LLM that can write SQL can also write DELETE." },
+      kind: "explainer",
+      title: "Talking to a Database",
+      demo: "03_llm_examples/03_8_create_sales_db.py → 06_langchain_agents/06_3_sql_database_toolkit_agent.py",
+      what: "LangChain's SQL toolkit gives the agent four ready-made tools. It looks at the tables, writes the SQL, runs it, and fixes it if it fails.",
+      flow: [
+        { icon: "FaTableList", label: "List tables" },
+        { icon: "FaSitemap", label: "Read schema" },
+        { icon: "FaPlay", label: "Run SQL" },
       ],
+      why: [
+        "Ask in English, get an answer from the data.",
+        "A checker tool catches bad SQL before it runs.",
+        "Use a read-only database user – an LLM can write DELETE too.",
+      ],
+      exampleTitle: "\"Which product earned the most?\"",
+      trace:
+`sql_db_list_tables    -> sales
+sql_db_schema         -> product, quantity,
+                         revenue, sale_date
+sql_db_query_checker  -> SQL looks fine
+sql_db_query          -> SELECT product,
+                         SUM(revenue) ...
+Answer: the top product and its total`,
+      terms: "This is the **SQLDatabaseToolkit**.",
+      takeaway: "Four tools: list, read, check, run.",
     },
     {
+      kind: "explainer",
       title: "The Agent Loop, in Our Own Code",
-      subtitle: "The bind_tools idea from 06_1, repeated until the LLM stops asking for tools",
-      demo: M + "06_3_sql_database_toolkit_agent.py, 06_3_2_sql_agent_prebuilt.py",
-      split: [1.35, 1],
-      left: [
-        { type: "code", caption: "The loop inside run_agent() in 06_3 (simplified)", code:
+      demo: "06_langchain_agents/06_3_sql_database_toolkit_agent.py, 06_3_2_sql_agent_prebuilt.py",
+      split: [1, 1.3],
+      what: "The model only asks for tools. Our own few lines run them and feed the results back – until the model stops asking.",
+      flow: [
+        { icon: "FaRobot", label: "Ask the LLM" },
+        { icon: "FaWrench", label: "Run its tools" },
+        { icon: "FaRotateRight", label: "Feed back" },
+      ],
+      whyTitle: "Read it like this",
+      why: [
+        "No tool calls? That's the final answer – stop.",
+        "Our code runs the tools, not the LLM.",
+        "max_steps stops a confused agent looping forever.",
+      ],
+      exampleTitle: "run_agent() in 06_3 (simplified)",
+      code:
 `for _ in range(max_steps):
     ai_message = llm_with_tools.invoke(messages)
     messages.append(ai_message)
@@ -118,103 +147,115 @@ structured_llm = llm.with_structured_output(
         tool = tools_by_name[call["name"]]
         result = tool.invoke(call["args"])
         messages.append(ToolMessage(str(result),
-                                    tool_call_id=call["id"]))` },
+                                    tool_call_id=call["id"]))`,
+      terms: "06_3_2 does the same with LangGraph's ready-made agent.",
+      takeaway: "The LLM asks; your loop runs the tools.",
+    },
+    {
+      kind: "explainer",
+      title: "Chaining Tools",
+      demo: "06_langchain_agents/06_4_chaining_tool_outputs.py, 06_5_chaining_tool_outputs_flask.py",
+      what: "Some questions need several tools in a row, where each tool's answer is the next one's input.",
+      flow: [
+        { icon: "FaLocationDot", label: "City → map point" },
+        { icon: "FaCloudSun", label: "→ weather" },
+        { icon: "FaShirt", label: "→ what to wear" },
       ],
+      why: [
+        "No single tool can answer the whole question.",
+        "06_4 runs it twice: the agent decides, then hard-coded.",
+        "06_5 puts a Flask page on the hard-coded version.",
+      ],
+      exampleTitle: "\"What should I wear outside today in Tokyo?\"",
+      trace:
+`geocode_city("Tokyo")
+  -> 35.68, 139.69
+get_current_weather(35.68, 139.69)
+  -> live weather, e.g. 12 C, light rain
+recommend_clothing(12 C, rain)
+  -> a warm jacket and an umbrella
+find_nearby_places(35.68, 139.69)
+  -> indoor ideas for a rainy day`,
+      takeaway: "One tool's output is the next tool's input.",
+    },
+    {
+      kind: "explainer",
+      title: "Two Ways to Organise the Loop",
+      demo: "06_langchain_agents/06_6_react_agent_web_search_python.py, 06_7_plan_and_execute_agent.py",
+      split: [1, 1.1],
+      what: "Decide one step at a time (ReAct), or write the whole plan first and then work through it (plan-and-execute).",
+      flow: [
+        { icon: "FaShoePrints", label: "Step by step" },
+        { icon: "FaListOl", label: "Plan first" },
+      ],
+      whyTitle: "Pick by asking",
+      why: [
+        "Path unknown? → **ReAct**: each result decides the next step.",
+        "Long, structured task? → **Plan-and-execute**.",
+        "Both use the same bind_tools loop underneath.",
+      ],
+      exampleTitle: "Side by side",
       right: [
-        { type: "steps", size: 10.5, titleSize: 11.5, items: [
-          { title: "Ask the LLM", text: "It sees the question and all results so far" },
-          { title: "No tool calls?", text: "Then this is the final answer, so stop" },
-          { title: "Run the tools", text: "Our code runs them, not the LLM" },
-          { title: "Feed the results back", text: "Each ToolMessage goes into the history; loop again" },
-          { title: "Limit the steps", text: "max_steps stops a confused agent from looping forever" },
+        { type: "table", size: 10.5, widths: [1.1, 1.75, 1.75], head: ["", "ReAct", "Plan-and-execute"], rows: [
+          ["Plan", "None – step by step", "Made once, up front"],
+          ["Each step", "Thought → Action → Look", "A small ReAct loop"],
+          ["Demo", "Web search + run_python", "Pydantic Plan, then steps"],
+          ["Good for", "Open questions", "Long tasks"],
         ] },
       ],
+      takeaway: "Unknown path: ReAct. Long task: plan first.",
     },
     {
-      title: "Multi-Step Reasoning: Chaining Tools",
-      subtitle: "\"What should I wear outside today in Tokyo?\" – no single tool can answer that",
-      demo: M + "06_4_chaining_tool_outputs.py, 06_5_chaining_tool_outputs_flask.py",
-      blocks: [
-        { type: "flow", items: [
-          { icon: "FaCity", label: "User city", caption: "Input" },
-          { icon: "FaLocationDot", label: "geocode_city()", caption: "→ latitude / longitude" },
-          { icon: "FaCloudSun", label: "get_current_weather()", caption: "uses the coordinates" },
-          { icon: "FaShirt", label: "recommend_clothing()", caption: "uses the weather" },
-          { icon: "FaMapPin", label: "find_nearby_places()", caption: "uses the coordinates" },
-        ] },
-        { type: "callout", eyebrow: "Two ways", text: "06_4 runs this twice: first the agent decides each next tool, then the same chain is hardcoded with no LLM. The Flask app (06_5) puts a UI on the hardcoded version." },
-      ],
-    },
-    {
-      title: "ReAct and Plan-and-Execute",
-      subtitle: "Two ways to organise the loop – both built on the same bind_tools loop",
-      demo: M + "06_6_react_agent_web_search_python.py, 06_7_plan_and_execute_agent.py",
-      blocks: [
-        { type: "compare", size: 11, cols: [
-          { title: "ReAct – reason + act", color: "navy", items: [
-            "Thought → Action → Observation, repeated until the answer",
-            "Decides each step from the latest observation",
-            "Demo tools: Tavily web search and a run_python tool",
-            "Great when the path is not known in advance",
-          ] },
-          { title: "Plan-and-execute", color: "teal", items: [
-            "Planner returns a Pydantic Plan (with_structured_output)",
-            "The plan is made once, up front",
-            "Each step runs as its own small ReAct loop (06_6)",
-            "Great for long, structured tasks",
-          ] },
-        ] },
-        { type: "chain", items: ["Thought", "Action", "Observation", "Thought", "Action", "Observation", "Answer"], highlight: [1, 4] },
-      ],
-    },
-    {
+      kind: "explainer",
       title: "When Tools Fail",
-      subtitle: "Four layers of defence, from inside the tool to the loop around it",
-      demo: M + "06_8_tool_errors_and_retries.py",
-      split: [1.1, 1],
-      left: [
-        { type: "code", caption: "1. Retry transient errors inside the tool (tenacity)", code:
-`@retry(retry=retry_if_exception_type(TransientError),
+      demo: "06_langchain_agents/06_8_tool_errors_and_retries.py",
+      split: [1, 1.15],
+      what: "Tools time out, get bad arguments, or stay down. Handle each kind differently – from inside the tool out to the loop.",
+      whyTitle: "Four kinds of failure",
+      why: [
+        "**Brief glitch** (timeout, 429): retry quietly.",
+        "**Bad arguments:** return the error so the LLM fixes them.",
+        "**Model down:** retry, then switch to a backup model.",
+        "**Keeps failing:** stop calling it (circuit breaker).",
+      ],
+      exampleTitle: "The code",
+      code:
+`# 1. retry brief glitches inside the tool
+@retry(retry=retry_if_exception_type(TransientError),
        stop=stop_after_attempt(4), wait=wait_exponential())
-def fetch_rate(currency): ...` },
-        { type: "code", caption: "2. Explain bad arguments, so the LLM can fix them", code:
-`raise ValueError(f"'{code}' is not an ISO code. "
-                 f"Use one of {sorted(RATES)}")` },
-        { type: "code", caption: "3. Retry the LLM call, then fall back to another model", code:
-`llm = primary.with_retry(stop_after_attempt=3) \\
-             .with_fallbacks([backup])` },
-      ],
-      right: [
-        { type: "steps", size: 10.5, items: [
-          { title: "Transient (timeout, 429, 503)", text: "Retry with backoff – the LLM never sees it" },
-          { title: "Fixable (bad arguments)", text: "Return the error as the ToolMessage; the LLM corrects itself" },
-          { title: "Model or network down", text: "with_retry, then with_fallbacks" },
-          { title: "Keeps failing", text: "Circuit breaker: after 2 failures, tell the LLM the tool is unavailable; max_steps ends the loop" },
-        ] },
-        { type: "text", size: 10.5, color: "slate", text: "**In the demo:** two timeouts are retried silently; the shipping API fails twice and the third country is never tried." },
-      ],
+def fetch_rate(currency): ...
+
+# 2. explain bad arguments
+raise ValueError(f"'{code}' is not an ISO code. "
+                 f"Use one of {sorted(RATES)}")
+
+# 3. retry the model, then fall back
+llm = primary.with_retry(stop_after_attempt=3) \\
+             .with_fallbacks([backup])`,
+      terms: "In the demo: two timeouts retried silently; the shipping API fails twice and the third country is never tried.",
+      takeaway: "Retry glitches, explain mistakes, stop what stays broken.",
     },
     {
+      kind: "explainer",
       title: "Why Not AgentExecutor?",
-      subtitle: "Older courses start with LangChain's AgentExecutor – this one deliberately does not",
       demo: "Concept",
-      split: [1, 1],
-      left: [
-        { type: "code", caption: "What older tutorials show", code:
+      split: [1, 1.15],
+      what: "Older courses start with LangChain's AgentExecutor. This one doesn't – on purpose.",
+      why: [
+        "It's legacy: LangChain 1.0 moved it to langchain-classic.",
+        "It hides the loop – the one thing you need to debug.",
+        "Its successor is LangGraph (Modules 07–08).",
+      ],
+      whyTitle: "Why we skip it",
+      exampleTitle: "What older tutorials show",
+      code:
 `agent = create_tool_calling_agent(llm, tools, prompt)
 executor = AgentExecutor(agent=agent, tools=tools,
                          max_iterations=5,
                          handle_parsing_errors=True)
-executor.invoke({"input": question})` },
-        { type: "text", size: 11, color: "slate", text: "max_iterations, error handling, early stopping and verbose mode are all real needs – you have now built each one yourself in the loop." },
-      ],
-      right: [
-        { type: "icons", d: 0.36, size: 10.5, items: [
-          { icon: "FaBoxArchive", title: "Legacy", text: "LangChain 1.0 moved AgentExecutor and initialize_agent to the langchain-classic package" },
-          { icon: "FaEyeSlash", title: "It hides the loop", text: "The loop is the one thing you must understand to debug an agent" },
-          { icon: "FaDiagramProject", title: "Its successor is LangGraph", text: "State, branching, retries, checkpoints and human approval – Modules 07–08" },
-        ] },
-      ],
+executor.invoke({"input": question})`,
+      terms: "max_iterations, error handling, stopping early – you've now built each of these yourself.",
+      takeaway: "Learn the loop yourself, then use LangGraph.",
     },
     {
       kind: "summary",

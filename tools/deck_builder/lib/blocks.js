@@ -464,4 +464,4 @@ async function renderColumn(ctx, blocks, x, y, w, maxY, extraGap = 0) {
   return cy - y;
 }
 
-module.exports = { B, renderColumn, columnH, text, circle, card, pill, arrow, eyebrow, drawCode, paraRuns };
+module.exports = { B, renderColumn, columnH, blockH, text, circle, card, pill, arrow, eyebrow, drawCode, paraRuns };

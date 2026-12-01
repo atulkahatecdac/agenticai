@@ -3,4 +3,5 @@ module.exports = {
   out: "../Agentic AI - Advanced Engineering.pptx",   // relative to this folder
   title: "Agentic AI – Advanced Engineering",
   author: "Atul Kahate",
+  titleUnderline: true,   // gold bar under every slide title (the "explainer" look)
 };

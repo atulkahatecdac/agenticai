@@ -3,7 +3,8 @@
 
 const { C, F, G } = require("./theme");
 const { textH } = require("./text");
-const { renderColumn, columnH, text, circle, card, pill, eyebrow, B } = require("./blocks");
+const { renderColumn, columnH, blockH, text, circle, card, pill, eyebrow, arrow, B } = require("./blocks");
+const { iconData } = require("./icons");
 
 const MASTER = "DECK_CONTENT";
 const BLANK = "DECK_BLANK";
@@ -35,12 +36,18 @@ function titleSize(t) {
   return size;
 }
 
-function header(slide, s) {
+// Deck-wide style options, set by build.js from deck.config.js (titleUnderline: gold bar under every title).
+const STYLE = { titleUnderline: false };
+const titleW = (t, size) => Math.min(G.CW, t.length * size * 0.44 / 72);
+
+function header(slide, s, underline = STYLE.titleUnderline) {
   // pptxgenjs drops a placeholder-level fontSize (titles always come out at the master's 28pt), so an explicit
   // titleSize (e.g. to match a hand-made slide) goes on the text run instead.
   if (s.titleSize) slide.addText([{ text: s.title, options: { fontSize: s.titleSize } }], { placeholder: "title" });
   else slide.addText(s.title, { placeholder: "title", fontSize: titleSize(s.title) });
-  if (s.subtitle) text(slide, s.subtitle, { x: G.MX, y: G.subY, w: G.CW, h: G.subH, fontSize: 13.5, color: C.slate });
+  if (underline) goldBar(slide, G.MX, 0.86, titleW(s.title, s.titleSize || titleSize(s.title)), 0.05);
+  const sy = underline ? G.subY + 0.1 : G.subY;
+  if (s.subtitle) text(slide, s.subtitle, { x: G.MX, y: sy, w: G.CW, h: G.subH, fontSize: 13.5, color: C.slate });
 }
 
 function demoBar(slide, demo) {
@@ -112,7 +119,7 @@ K.image = async (ctx, s) => {
     return;
   }
   const top = s.title ? (s.subtitle ? G.top : G.topNoSub) : 0.18;
-  if (s.title) header(ctx.slide, s);
+  if (s.title) header(ctx.slide, s, s.box ? false : STYLE.titleUnderline);   // hand-made layouts: no underline
   // box: {x, y, w, h} in inches places the picture exactly (fitted, aspect kept) – e.g. to match a hand-made slide.
   if (s.box) {
     await B.image.render(ctx, { path: s.path, ratio: s.ratio, alt: s.alt || s.title || "" }, s.box.x, s.box.y, s.box.w, s.box.h);
@@ -164,7 +171,8 @@ K.opener = async (ctx, s) => {
   const sl = ctx.slide;
   eyebrow(sl, s.eyebrow, G.MX, 0.26, G.CW);
   sl.addText(s.title, { placeholder: "title", fontSize: titleSize(s.title) });
-  text(sl, s.subtitle, { x: G.MX, y: 1.12, w: G.CW, h: 0.3, fontSize: 13.5, color: C.slate });
+  if (STYLE.titleUnderline) goldBar(sl, G.MX, 1.1, titleW(s.title, titleSize(s.title)), 0.05);
+  text(sl, s.subtitle, { x: G.MX, y: STYLE.titleUnderline ? 1.2 : 1.12, w: G.CW, h: 0.3, fontSize: 13.5, color: C.slate });
   await renderColumn(ctx, [{ type: "icons", items: s.goals, size: 12, titleSize: 12.5, gap: 0.2 }], G.MX, 1.62, 4.25, 5.2);
   const ax = 5.2, aw = G.CW - (ax - G.MX), ay = 1.55, ah = 5.2 - ay;
   card(sl, ax, ay, aw, ah);
@@ -204,4 +212,118 @@ K.summary = async (ctx, s) => {
   }
 };
 
-module.exports = { K, defineMasters, MASTER, BLANK, OPENER };
+// Explainer: one idea in plain words (a style borrowed from social-media carousel slides).
+//   what      1–2 plain sentences (left, top)
+//   flow      2–4 steps [{ icon, label }] drawn as outlined boxes with arrows (optional)
+//   why       2–4 short lines under the heading whyTitle (default "Why use it?"; optional)
+//   left      extra blocks under "why" (optional)
+//   right column, under the heading exampleTitle (default "Example"; null = no heading):
+//     example (one line), then trace (monospace run in an outlined box) or code (navy panel)
+//     or right (any blocks), then terms (a grey "In code: ..." line). All optional.
+//   takeaway  one short line in a box at the bottom (optional)
+//   split     [left, right] column ratio (default [1, 1])
+const EX = { top: 1.12, gap: 0.2, takeY: 4.5, takeH: 0.46 };
+const pt = (p) => p / 72;
+
+function goldBar(slide, x, y, w, h = 0.035) {
+  slide.addShape("rect", { x, y, w, h, fill: { color: C.gold }, line: { color: C.gold, width: 0 } });
+}
+
+function underlinedHeading(slide, label, x, y, w, size = 15) {
+  text(slide, label, { x, y, w, h: 0.3, fontSize: size, bold: true });
+  goldBar(slide, x, y + 0.32, Math.min(w, label.length * size * 0.42 / 72 + 0.05));
+  return 0.46;
+}
+
+async function stepFlow(slide, steps, x, y, w) {
+  const n = steps.length, gap = n > 3 ? 0.22 : 0.28, bw = (w - gap * (n - 1)) / n, bh = 0.5;
+  const size = bw < 1.0 ? 8.5 : 10, isz = bw < 1.0 ? 0.18 : 0.22;
+  for (const [i, st] of steps.entries()) {
+    const bx = x + i * (bw + gap);
+    slide.addShape("roundRect", { x: bx, y, w: bw, h: bh, fill: { color: C.white }, line: { color: C.navy, width: 1 }, rectRadius: 0.08 });
+    const data = st.icon ? await iconData(st.icon, C.navy) : null;
+    const ix = data ? isz + 0.13 : 0.08;
+    if (data) slide.addImage({ data, x: bx + 0.08, y: y + (bh - isz) / 2, w: isz, h: isz, altText: st.icon });
+    // shrink (down to 7.5pt) until the longest word fits on one line, so words never break mid-word
+    const longest = Math.max(...String(st.label).split(/\s+/).map((w) => w.length));
+    let fs = size;
+    while (fs > 7.5 && longest * fs * 0.56 / 72 > bw - ix - 0.08) fs -= 0.5;
+    text(slide, st.label, { x: bx + ix, y, w: bw - ix - 0.06, h: bh, fontSize: fs, bold: true, valign: "middle", align: data ? "left" : "center" });
+    if (i < n - 1) arrow(slide, bx + bw + 0.04, y + bh / 2, bx + bw + gap - 0.04, y + bh / 2, C.navy);
+  }
+  return bh;
+}
+
+function traceBox(ctx, trace, x, y, w, size = 10.5) {
+  const lines = trace.split("\n");
+  const longest = Math.max(...lines.map((l) => l.length));
+  while (size > 8.5 && longest * size * 0.55 > (w - 0.3) * 72) size -= 0.5;
+  if (longest * size * 0.55 > (w - 0.3) * 72) ctx.warn("a trace line is too long for the box");
+  const h = lines.length * pt(size) * 1.25 + 0.3;
+  ctx.slide.addShape("roundRect", { x, y, w, h, fill: { color: C.white }, line: { color: C.navy, width: 1 }, rectRadius: 0.06 });
+  ctx.slide.addText(lines.map((l, i) => ({ text: l || " ", options: { breakLine: i < lines.length - 1 } })), {
+    x: x + 0.15, y: y + 0.13, w: w - 0.3, h: h - 0.2, fontFace: F.trace, fontSize: size, color: C.navy,
+    margin: 0, valign: "top", lineSpacingMultiple: 1.05, fit: "none",
+  });
+  return h;
+}
+
+K.explainer = async (ctx, s) => {
+  const sl = ctx.slide;
+  header(sl, { title: s.title }, true);
+  const r = s.split || [1, 1], gap = 0.4, lw = ((G.CW - gap) * r[0]) / (r[0] + r[1]), rw = G.CW - lw - gap;
+  const bottom = s.takeaway ? EX.takeY - 0.08 : s.demo ? G.bottom : G.bottomNoDemo;
+
+  // left: what -> flow -> why -> extra blocks
+  const lx = G.MX;
+  let y = EX.top;
+  if (s.what) {
+    const wh = textH(s.what, 13.5, lw);
+    text(sl, s.what, { x: lx, y, w: lw, h: wh, fontSize: 13.5 });
+    y += wh + EX.gap;
+  }
+  if (s.flow) y += (await stepFlow(sl, s.flow, lx, y, lw)) + EX.gap + 0.04;
+  if (s.why) {
+    y += underlinedHeading(sl, s.whyTitle || "Why use it?", lx, y, lw);
+    const why = s.why.join("\n"), yh = textH(why, 12.5, lw, F.body, 1.25);
+    text(sl, why, { x: lx, y, w: lw, h: yh, fontSize: 12.5, color: C.slate, lineSpacingMultiple: 1.1 });
+    y += yh + EX.gap;
+  }
+  if (s.left) y += await renderColumn(ctx, s.left, lx, y, lw, bottom) + EX.gap;
+  if (y - EX.gap > bottom + 0.02) ctx.warn(`left column ends at ${(y - EX.gap).toFixed(2)}" (limit ${bottom.toFixed(2)}")`);
+
+  // right: heading -> example -> trace / code / blocks -> terms
+  const rx = G.MX + lw + gap;
+  y = EX.top;
+  if (s.exampleTitle !== null) y += underlinedHeading(sl, s.exampleTitle || "Example", rx, y, rw);
+  if (s.example) {
+    const eh = textH(s.example, 12, rw);
+    text(sl, s.example, { x: rx, y, w: rw, h: eh, fontSize: 12, color: C.slate });
+    y += eh + 0.1;
+  }
+  if (s.trace) y += traceBox(ctx, s.trace, rx, y, rw, s.traceSize) + 0.16;
+  if (s.code) {
+    const b = { type: "code", code: s.code, size: s.codeSize, caption: s.codeCaption };
+    const h = blockH(b, rw);
+    await B.code.render(ctx, b, rx, y, rw, h);
+    y += h + 0.16;
+  }
+  if (s.right) y += await renderColumn(ctx, s.right, rx, y, rw, bottom) + 0.16;
+  if (s.terms) {
+    const th = textH(s.terms, 11, rw);
+    text(sl, s.terms, { x: rx, y, w: rw, h: th, fontSize: 11, color: C.slate });
+    y += th + 0.16;
+  }
+  if (y - 0.16 > bottom + 0.02) ctx.warn(`right column ends at ${(y - 0.16).toFixed(2)}" (limit ${bottom.toFixed(2)}")`);
+
+  if (s.takeaway) {
+    const kw = 7.6, kx = (G.W - kw) / 2;
+    sl.addShape("roundRect", { x: kx, y: EX.takeY, w: kw, h: EX.takeH, fill: { color: C.soft }, line: { color: C.navy, width: 1 }, rectRadius: 0.12 });
+    const size = s.takeaway.length > 70 ? 13 : 15;
+    text(sl, s.takeaway, { x: kx + 0.15, y: EX.takeY, w: kw - 0.3, h: EX.takeH, fontSize: size, bold: true, align: "center", valign: "middle" });
+  }
+  demoBar(sl, s.demo);
+};
+
+
+module.exports = { K, defineMasters, MASTER, BLANK, OPENER, STYLE };

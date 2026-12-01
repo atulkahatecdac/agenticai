@@ -42,7 +42,7 @@ powershell -ExecutionPolicy Bypass -File tools\deck_builder\tools\render.ps1 -De
 | `build.js` | `node build.js <deckDir>`: reads `<deckDir>/deck.config.js` and `<deckDir>/content/*.js`, writes the deck. |
 | `lib/theme.js` | Colours, fonts and slide geometry. |
 | `lib/blocks.js` | Content blocks: `text`, `bullets`, `icons`, `steps`, `cards`, `tiles`, `flow`, `tree`, `chain`, `code`, `table`, `compare`, `callout`, `image`, `cols`. |
-| `lib/slides.js` | Slide kinds: `cover`, `map`, `opener`, `content` (default), `image`, `summary`. |
+| `lib/slides.js` | Slide kinds: `cover`, `map`, `opener`, `content` (default), `explainer`, `image`, `summary`. |
 | `lib/icons.js`, `lib/text.js` | Icon rendering and text measurement. |
 | `assets/` | Infographics used by more than one deck. |
 | `tools/render.ps1` | PNG export of every slide for visual QA. |
@@ -66,6 +66,34 @@ and either one column of blocks or two columns (`left` / `right`, widths set wit
   right: [{ type: "icons", items: [{ icon: "FaTag", title: "@tool", text: "..." }] }],
 }
 ```
+
+### Explainer slides (the Advanced deck's style)
+
+One idea per slide, in plain words: a gold-underlined title; on the left a 1–2 sentence `what`, an optional
+`flow` of 2–4 outlined steps and a `why` list; on the right an `example` heading with a monospace `trace`, a
+`code` panel or any `right` blocks, then an optional grey `terms` line that names the jargon; a one-line
+`takeaway` box at the bottom. Plain words come first – the technical term goes in `terms`.
+
+```js
+{
+  kind: "explainer",
+  title: "Pausing for a Human",
+  demo: "08_langgraph_cycles_HIL_persistence/08_2_human_approval_gate.py",
+  what: "The graph stops, asks a person, then carries on with their answer.",
+  flow: [{ icon: "FaRobot", label: "LLM checks it" }, { icon: "FaHand", label: "Pause and ask" }],
+  why: ["Big payments need a human yes.", "The graph waits without losing its place."],
+  exampleTitle: "Example: an expense claim",       // null = no heading
+  trace: "Expense: $650\nGraph:   Paused...",       // or code: "...", or right: [blocks]
+  terms: "In code: **interrupt()** pauses.",
+  takeaway: "Pause, ask a person, then carry on.",
+  split: [1, 1.2],                                  // optional column ratio
+}
+```
+
+`whyTitle` renames "Why use it?"; `left` adds blocks under `why`; `codeSize`/`traceSize` set font sizes.
+The build warns when a column runs into the takeaway box. A deck can put the same gold bar under every
+content-slide title with `titleUnderline: true` in its `deck.config.js` (the Advanced deck does; the PGP deck
+doesn't). Image slides placed with `box` keep their hand-made layout and get no underline.
 
 - In text, `**bold**` is bold and `` `code` `` is shown in the code font.
 - Icon names come from [react-icons](https://react-icons.github.io/react-icons/) (`Fa…` = Font Awesome 6,

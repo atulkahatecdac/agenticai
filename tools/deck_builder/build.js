@@ -9,7 +9,7 @@ const fs = require("fs");
 const path = require("path");
 const pptxgen = require("pptxgenjs");
 const sharp = require("sharp");
-const { K, defineMasters, MASTER, BLANK, OPENER } = require("./lib/slides");
+const { K, defineMasters, MASTER, BLANK, OPENER, STYLE } = require("./lib/slides");
 const { missing } = require("./lib/icons");
 
 const arg = (name) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : null; };
@@ -20,6 +20,7 @@ if (!DECK || !fs.existsSync(path.join(DECK, "deck.config.js"))) {
 }
 const CONFIG = require(path.join(DECK, "deck.config.js"));
 const ONLY = arg("--only");
+STYLE.titleUnderline = !!CONFIG.titleUnderline;
 const OUT = arg("--out") ? path.resolve(arg("--out")) : path.resolve(DECK, CONFIG.out);
 // The deck's own images first, then the ones shared by every deck.
 const ASSET_DIRS = [path.join(DECK, "assets"), path.join(__dirname, "assets")];

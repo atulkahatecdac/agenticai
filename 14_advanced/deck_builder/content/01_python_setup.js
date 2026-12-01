@@ -24,60 +24,88 @@ module.exports = {
     },
     { kind: "image", src: "agent_trip_workflow.png", alt: "What an agent does: understand, plan, use tools, use memory, collaborate, learn, deliver", demo: "Concept" },
     {
+      kind: "explainer",
       title: "The Agentic AI Ecosystem",
-      subtitle: "The major components – most of them get a module of their own in this course",
       demo: "Concept",
-      blocks: [
-        { type: "table", size: 10, widths: [1.7, 2.6, 3.4], head: ["Component", "Purpose", "Examples"], rows: [
-          ["Foundation models", "Reasoning and language understanding", "GPT-5, Claude, Gemini, Llama"],
-          ["Agent frameworks", "Build AI agents", "OpenAI Agents SDK, LangGraph, CrewAI, AutoGen"],
-          ["Tools and APIs", "Perform external actions", "Weather API, Gmail, SQL database, GitHub"],
-          ["MCP servers", "Standard access to tools and data", "Filesystem, PostgreSQL, GitHub, Tavily"],
-          ["A2A protocol", "Agent-to-agent communication", "Multi-agent collaboration"],
-          ["Memory", "Conversation and long-term knowledge", "ChromaDB, FAISS, Redis"],
-          ["Workflow automation", "Orchestrate business processes", "n8n, Make, Zapier"],
-          ["Vector databases", "Semantic document retrieval", "Pinecone, Weaviate, ChromaDB"],
-          ["Observability", "Debugging and monitoring", "LangSmith, OpenTelemetry"],
+      split: [1, 1.5],
+      what: "An agent is built from many parts. Most of them get a module of their own in this course.",
+      whyTitle: "The big four",
+      why: [
+        "A **model** that thinks and writes.",
+        "A **framework** that runs the loop.",
+        "**Tools** that act on the world.",
+        "**Memory** that keeps what matters.",
+      ],
+      exampleTitle: "The parts, with examples",
+      right: [
+        { type: "table", size: 9.5, widths: [1.55, 3.2], head: ["Part", "Examples"], rows: [
+          ["Models", "GPT-5, Claude, Gemini, Llama"],
+          ["Agent frameworks", "OpenAI Agents SDK, LangGraph, CrewAI"],
+          ["Tools and APIs", "Weather API, Gmail, SQL, GitHub"],
+          ["MCP servers", "Filesystem, PostgreSQL, GitHub, Tavily"],
+          ["Agent-to-agent (A2A)", "Agents from different teams talking"],
+          ["Memory, vector DBs", "ChromaDB, FAISS, Redis, Pinecone"],
+          ["Workflow tools", "n8n, Make, Zapier"],
+          ["Observability", "LangSmith, OpenTelemetry"],
         ] },
       ],
+      takeaway: "Model + framework + tools + memory = an agent.",
     },
     {
-      title: "Typical Agent Architecture",
-      subtitle: "Python code in the middle, calling an LLM, memory and tools until it can answer",
+      kind: "explainer",
+      title: "How an Agent Works",
       demo: "Concept",
-      split: [1, 1.05],
-      left: [
-        { type: "tree", boxW: 1.25, size: 10.5, rows: [["User request"], [{ label: "Agent (Python)", fill: "navy" }], ["LLM", "Memory / RAG", "Tools"], [{ label: "Final response", fill: "teal" }]] },
+      split: [1, 1.1],
+      what: "Python code sits in the middle. It sends the request to an LLM, and calls memory and tools until it can answer.",
+      flow: [
+        { icon: "FaUser", label: "Request" },
+        { icon: "FaRobot", label: "Agent loop" },
+        { icon: "FaComment", label: "Answer" },
       ],
+      whyTitle: "Inside the loop",
+      why: [
+        "The **LLM** decides what to do next.",
+        "**Memory / RAG** brings in what it needs to know.",
+        "**Tools** do things: search, query, send.",
+      ],
+      exampleTitle: "Popular Python libraries",
       right: [
-        { type: "table", size: 10, widths: [1.5, 2.6], head: ["Area", "Popular libraries"], rows: [
+        { type: "table", size: 10, widths: [1.4, 3.0], head: ["Area", "Libraries"], rows: [
           ["LLM APIs", "OpenAI, Anthropic, Google GenAI"],
-          ["Agents", "OpenAI Agents SDK, LangGraph, CrewAI, AutoGen"],
+          ["Agents", "OpenAI Agents SDK, LangGraph, CrewAI"],
           ["MCP", "MCP Python SDK, FastMCP"],
           ["RAG", "LangChain, LlamaIndex"],
           ["Vector stores", "ChromaDB, Pinecone, FAISS"],
-          ["Data", "pandas, NumPy"],
           ["Web APIs", "FastAPI, Flask"],
-          ["Plumbing", "requests, asyncio"],
         ] },
       ],
+      takeaway: "An agent = an LLM + tools + memory, in a loop.",
     },
 
     // ---------------------------------------------------------------- environment
     {
+      kind: "explainer",
       title: "Virtual Environments",
-      subtitle: "An isolated Python with its own interpreter, packages and versions – one per project",
       demo: "Terminal: uv venv  ·  .venv\\Scripts\\activate",
-      split: [1.1, 1],
-      left: [
-        { type: "tree", boxW: 1.45, size: 10.5, rows: [[{ label: "System Python", fill: "navy" }], ["Project A  ·  .venv", "Project B  ·  .venv", "Project C  ·  .venv"], ["openai 2.x, requests", "openai 1.x, flask", "pandas 2.x, numpy"]] },
+      what: "A virtual environment is a private copy of Python for one project, with its own packages and versions.",
+      flow: [
+        { icon: "FaPython", label: "System Python" },
+        { icon: "FaFolder", label: "One .venv per project" },
+        { icon: "FaBoxOpen", label: "Its own packages" },
       ],
-      right: [
-        { type: "compare", size: 10.5, cols: [
-          { title: "Without a venv", color: "slate", items: ["Projects fight over package versions", "An upgrade for one breaks another", "The system Python gets cluttered"] },
-          { title: "With a venv", color: "teal", items: ["Each project has its own dependencies", "Different versions side by side", "Reliable dev, test and deploy"] },
-        ] },
+      why: [
+        "Projects stop fighting over package versions.",
+        "Upgrading one project can't break another.",
+        "Dev, test and deploy use the same versions.",
       ],
+      exampleTitle: "Three projects, three .venvs",
+      trace:
+`Project A/.venv   openai 2.x, requests
+Project B/.venv   openai 1.x, flask
+Project C/.venv   pandas 2.x, numpy
+
+Each sees only its own packages.`,
+      takeaway: "One project, one virtual environment.",
     },
     {
       title: "Set Up the Course Repo – Windows",
@@ -186,20 +214,24 @@ Ctrl+Shift+P → Python: Select Interpreter
     },
 
     {
+      kind: "explainer",
       title: "Hello, Agentic AI",
-      subtitle: "Your first LangChain call – to a local model, no API key needed",
       demo: "01_basic_test/01_1_hello_agentic_ai.py",
-      split: [1, 1.3],
-      left: [
-        { type: "code", caption: "Once: install Ollama and get the model", code:
-`winget install Ollama.Ollama   # Windows
-brew install ollama            # macOS
-ollama pull qwen3:8b` },
-        { type: "code", caption: "Run it", code:
-`python 14_advanced/01_basic_test/01_1_hello_agentic_ai.py` },
+      split: [1, 1.25],
+      what: "Your first LangChain call – to a model running on your own laptop. No API key needed.",
+      flow: [
+        { icon: "FaDownload", label: "Install Ollama" },
+        { icon: "FaCloudArrowDown", label: "Pull qwen3:8b" },
+        { icon: "FaPlay", label: "Run the script" },
       ],
-      right: [
-        { type: "code", caption: "01_1_hello_agentic_ai.py", code:
+      whyTitle: "Once, in a terminal",
+      why: [
+        "Windows: winget install Ollama.Ollama",
+        "macOS: brew install ollama",
+        "Then: ollama pull qwen3:8b",
+      ],
+      exampleTitle: "01_1_hello_agentic_ai.py",
+      code:
 `from langchain_ollama import ChatOllama
 
 llm = ChatOllama(model="qwen3:8b", reasoning=False)
@@ -207,37 +239,52 @@ llm = ChatOllama(model="qwen3:8b", reasoning=False)
 response = llm.invoke("Say hello to a student starting "
                       "an Agentic AI course, in one sentence.")
 
-print(response.content)` },
-        { type: "callout", eyebrow: "reasoning=False", text: "qwen3 is a thinking model – this returns just the answer, without its <think> text." },
-      ],
+print(response.content)`,
+      terms: "**reasoning=False**: qwen3 is a thinking model – this returns just the answer, without its <think> text.",
+      takeaway: "One import, one model, one invoke().",
     },
 
     {
+      kind: "explainer",
       title: "Same Code, Any Model",
-      subtitle: "LangChain hides the provider: change the model line, keep everything else",
       demo: "01_basic_test/: 01_1 (Ollama), 01_2 (Google), 01_3 (OpenAI)",
-      blocks: [
-        { type: "table", size: 10.5, widths: [1.3, 2.0, 5.0], head: ["Provider", "Package", "The only line that changes"], rows: [
-          ["Local – Ollama", "`langchain-ollama`", "`llm = ChatOllama(model=\"qwen3:8b\")`"],
-          ["Google – Gemini", "`langchain-google-genai`", "`llm = ChatGoogleGenerativeAI(model=\"gemini-2.5-flash-lite\")`"],
-          ["OpenAI", "`langchain-openai`", "`llm = ChatOpenAI(model=\"gpt-4o\")`"],
-        ] },
-        { type: "code", caption: "The same for all three", code:
-`response = llm.invoke("Say hello to a student starting an Agentic AI course.")
-print(response.content)` },
+      split: [1, 1.4],
+      what: "LangChain hides which company runs the model. Change the line that creates the model; keep everything else.",
+      flow: [
+        { icon: "FaLaptop", label: "Ollama" },
+        { icon: "FaGoogle", label: "Gemini" },
+        { icon: "FaBolt", label: "OpenAI" },
       ],
+      why: [
+        "Try a cheaper or faster model in seconds.",
+        "Run locally for free, in the cloud for quality.",
+        "Your prompts and chains don't change.",
+      ],
+      exampleTitle: "The only line that changes",
+      code:
+`llm = ChatOllama(model="qwen3:8b")
+llm = ChatGoogleGenerativeAI(model="gemini-2.5-flash-lite")
+llm = ChatOpenAI(model="gpt-4o")
+
+# the same for all three
+response = llm.invoke("Say hello to a student starting "
+                      "an Agentic AI course.")
+print(response.content)`,
+      terms: "Packages: **langchain-ollama**, **langchain-google-genai**, **langchain-openai**.",
+      takeaway: "Swap the model line; the rest stays the same.",
     },
     {
+      kind: "explainer",
       title: "Reading Text from an Image",
-      subtitle: "One message with text and an image – the model reads Hindi, French and Japanese, then translates",
       demo: "01_basic_test/01_3_read_image_and_audio_openai.py",
-      split: [1, 1.1],
+      split: [1, 1.25],
+      what: "One message can hold text and a picture. The model reads Hindi, French and Japanese from the image, then translates.",
       left: [
         { type: "image", src: "multilingual_text.png", alt: "The same two sentences about agentic AI in Hindi, French and Japanese" },
-        { type: "callout", eyebrow: "gpt-4o, not gpt-4o-mini", text: "mini got the meaning but misread the Hindi letters – for reading text, use the bigger model." },
+        { type: "text", size: 11, color: "slate", text: "Use **gpt-4o**: gpt-4o-mini got the meaning but misread the Hindi letters." },
       ],
-      right: [
-        { type: "code", caption: "Part 1: the image  (to_base64() reads a file as base64)", code:
+      exampleTitle: "The code",
+      code:
 `vision_llm = ChatOpenAI(model="gpt-4o")
 image_b64 = to_base64("multilingual_text.png")
 
@@ -249,16 +296,23 @@ image_message = HumanMessage(content=[
     {"type": "image_url", "image_url":
         {"url": f"data:image/png;base64,{image_b64}"}},
 ])
-print(vision_llm.invoke([image_message]).content)` },
-      ],
+print(vision_llm.invoke([image_message]).content)`,
+      takeaway: "Text and image travel together in one message.",
     },
     {
+      kind: "explainer",
       title: "Reading the Same Text from Audio",
-      subtitle: "Same pattern, different content block: an audio model transcribes and translates each clip",
       demo: "01_basic_test/01_3_read_image_and_audio_openai.py  ·  hindi.mp3, french.mp3, japanese.mp3",
-      split: [1.25, 1],
-      left: [
-        { type: "code", caption: "Part 2: the audio", code:
+      split: [1, 1.35],
+      what: "Same pattern, different content block. An audio model listens to each clip, writes it out and translates it.",
+      whyTitle: "One block per kind of input",
+      why: [
+        "Text: {\"type\": \"text\", ...}",
+        "Image: {\"type\": \"image_url\", ...}",
+        "Audio: {\"type\": \"input_audio\", ...}",
+      ],
+      exampleTitle: "The code",
+      code:
 `audio_llm = ChatOpenAI(model="gpt-audio-mini")
 
 for file_name in ["hindi.mp3", "french.mp3", "japanese.mp3"]:
@@ -269,46 +323,48 @@ for file_name in ["hindi.mp3", "french.mp3", "japanese.mp3"]:
         {"type": "input_audio", "input_audio":
             {"data": to_base64(file_name), "format": "mp3"}},
     ])
-    print(audio_llm.invoke([audio_message]).content)` },
-      ],
-      right: [
-        { type: "table", size: 10.5, widths: [1.3, 2.7], head: ["Input", "Content block"], rows: [
-          ["Text", "{\"type\": \"text\", ...}"],
-          ["Image", "{\"type\": \"image_url\", ...}"],
-          ["Audio", "{\"type\": \"input_audio\", ...}"],
-        ] },
-        { type: "callout", eyebrow: "Model per input", text: "`gpt-4o` reads images; `gpt-audio-mini` listens to audio. The LangChain code around them doesn't change." },
-      ],
+    print(audio_llm.invoke([audio_message]).content)`,
+      terms: "**gpt-4o** reads images; **gpt-audio-mini** listens to audio.",
+      takeaway: "Change the block and the model; the code stays the same.",
     },
 
     // ---------------------------------------------------------------- asyncio
     {
+      kind: "explainer",
       title: "asyncio: Stop Waiting in Line",
-      subtitle: "AI apps spend most of their time waiting – on LLMs, web searches, databases, MCP tools, file transfers",
       demo: ASYNC,
-      split: [1, 1.2],
-      left: [
-        { type: "text", text: "Asynchronous code lets many **I/O-bound** tasks wait at the same time instead of one after another – better responsiveness and throughput." },
-        { type: "callout", eyebrow: "Not for CPU work", text: "asyncio helps when the program is waiting. Heavy computation still needs processes or threads." },
+      split: [1, 1.15],
+      what: "AI apps spend most of their time waiting – for LLMs, web searches, databases. Async code lets many waits happen at the same time.",
+      flow: [
+        { icon: "FaListOl", label: "One by one: 15 s" },
+        { icon: "FaLayerGroup", label: "Together: 5 s" },
       ],
+      whyTitle: "Good to know",
+      why: [
+        "Great for waiting (I/O): calls, files, databases.",
+        "Not for heavy maths – that needs processes or threads.",
+      ],
+      exampleTitle: "Five words to learn",
       right: [
-        { type: "table", size: 10.5, widths: [1.5, 3], head: ["Concept", "Purpose"], rows: [
-          ["async def", "Define a coroutine (an asynchronous function)"],
-          ["await", "Wait for an operation without blocking the loop"],
-          ["asyncio.run()", "Start the event loop"],
-          ["asyncio.gather()", "Run tasks concurrently; results come back in task order"],
-          ["create_task()", "Schedule a task to run in the background"],
+        { type: "table", size: 10.5, widths: [1.5, 3.0], head: ["Word", "Meaning"], rows: [
+          ["async def", "A function that can wait without blocking"],
+          ["await", "Wait here; let others run meanwhile"],
+          ["asyncio.run()", "Start everything"],
+          ["asyncio.gather()", "Run several at once, results in order"],
+          ["create_task()", "Start one in the background"],
         ] },
       ],
+      takeaway: "Waiting? Wait together, not in line.",
     },
     { kind: "image", src: "sync_vs_async_timing.png", alt: "Sync vs async: total time 15 s vs 6 s", demo: ASYNC },
     {
+      kind: "explainer",
       title: "Sync vs Async in Code",
-      subtitle: "Three tasks that each wait 5 seconds: 15 seconds one by one, 5 seconds together",
       demo: "Concept",
-      blocks: [
-        { type: "compare", size: 11, codeSize: 9, cols: [
-          { title: "Synchronous – about 15 s", color: "slate", items: ["Each call blocks until it finishes"], code:
+      split: [1, 1],
+      left: [
+        { type: "text", text: "**One by one – about 15 s**", size: 12.5 },
+        { type: "code", code:
 `def greet_sync(name):
     print(f"{name}: Hello World")
     time.sleep(5)
@@ -316,7 +372,11 @@ for file_name in ["hindi.mp3", "french.mp3", "japanese.mp3"]:
 greet_sync("Task 1")
 greet_sync("Task 2")
 greet_sync("Task 3")` },
-          { title: "Asynchronous – about 5 s", color: "teal", items: ["The waits overlap"], code:
+      ],
+      exampleTitle: null,
+      right: [
+        { type: "text", text: "**Together – about 5 s**", size: 12.5 },
+        { type: "code", code:
 `async def greet_async(name):
     print(f"{name}: Hello World")
     await asyncio.sleep(5)
@@ -324,28 +384,39 @@ greet_sync("Task 3")` },
 async def main():
     await asyncio.gather(greet_async("Task 1"),
         greet_async("Task 2"), greet_async("Task 3"))
+
 asyncio.run(main())` },
-        ] },
       ],
+      takeaway: "Three 5-second waits: 15 s in line, 5 s together.",
     },
     {
-      title: "Concurrent LLM Calls",
-      subtitle: "Independent prompts don't need to queue – send them together with gather()",
+      kind: "explainer",
+      title: "Several LLM Calls at Once",
       demo: ASYNC,
-      blocks: [
-        { type: "code", caption: "One LangChain model", code:
-`from langchain_google_genai import ChatGoogleGenerativeAI
-
-llm = ChatGoogleGenerativeAI(model="gemini-2.5-flash-lite")` },
-        { type: "compare", size: 11, codeSize: 9, cols: [
-          { title: "Sync – invoke(), times add up", color: "slate", code:
-`for prompt in PROMPTS:
-    print(llm.invoke(prompt).content)` },
-          { title: "Async – ainvoke(), time of the slowest", color: "teal", code:
-`results = await asyncio.gather(
-    *(llm.ainvoke(p) for p in PROMPTS))` },
-        ] },
+      split: [1, 1.2],
+      what: "Five prompts that don't depend on each other don't need to queue. Send them all together with gather().",
+      flow: [
+        { icon: "FaListUl", label: "5 prompts" },
+        { icon: "FaPaperPlane", label: "Sent together" },
+        { icon: "FaClock", label: "Time of the slowest" },
       ],
+      why: [
+        "invoke(): the times add up.",
+        "ainvoke() + gather(): time of the slowest one.",
+        "gemini-2.5-flash-lite: plain flash hits the free quota.",
+      ],
+      exampleTitle: "The code",
+      code:
+`llm = ChatGoogleGenerativeAI(model="gemini-2.5-flash-lite")
+
+# sync - one after another
+for prompt in PROMPTS:
+    print(llm.invoke(prompt).content)
+
+# async - all at once
+results = await asyncio.gather(
+    *(llm.ainvoke(p) for p in PROMPTS))`,
+      takeaway: "invoke() waits in line; ainvoke() + gather() doesn't.",
     },
     {
       kind: "summary",

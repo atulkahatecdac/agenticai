@@ -27,33 +27,51 @@ module.exports = {
       ],
     },
     {
+      kind: "explainer",
       title: "What Is MCP?",
-      subtitle: "An open standard that lets AI apps talk to external tools, data sources and APIs in a structured, secure, consistent way",
       demo: "Concept",
       split: [1, 1.1],
-      left: [
-        { type: "text", text: "**One host, one client per server**", size: 11.5 },
-        { type: "chain", size: 10, items: ["Host", "Client", "Server A", "Files / DB"], highlight: [0] },
-        { type: "chain", size: 10, gapBefore: 0.12, items: ["Host", "Client", "Server B", "Service"], highlight: [0] },
-        { type: "chain", size: 10, gapBefore: 0.12, items: ["Host", "Client", "Server C", "Web API"], highlight: [0] },
+      what: "MCP is one standard way for AI apps to reach tools and data. Write a server once, and any MCP app can use it – like USB for AI.",
+      flow: [
+        { icon: "FaDesktop", label: "Host app" },
+        { icon: "FaPlug", label: "Client" },
+        { icon: "FaServer", label: "Server" },
       ],
+      why: [
+        "No custom glue for every app and tool.",
+        "One server: Claude Desktop, VS Code, your agent.",
+        "One way to describe, find and call tools.",
+      ],
+      exampleTitle: "The three parts",
       right: [
-        { type: "table", size: 10, widths: [1.3, 3.0], head: ["Component", "Meaning"], rows: [
-          ["Host", "The app that uses MCP: Claude Desktop, an IDE, your own agent"],
-          ["Client", "Built into the host; one 1:1 connection per server"],
-          ["Server", "Exposes capabilities through the standard protocol"],
-          ["Local resources", "Files, databases and services on this computer"],
-          ["Remote services", "Internet APIs that a server calls for you"],
+        { type: "table", size: 10.5, widths: [0.9, 3.3], head: ["Part", "What it is"], rows: [
+          ["Host", "The app you use: Claude Desktop, an IDE, your agent"],
+          ["Client", "Inside the host; one connection per server"],
+          ["Server", "Offers tools and data: files, a database, a web API"],
         ] },
       ],
+      terms: "**MCP** = Model Context Protocol.",
+      takeaway: "Write a server once; every MCP app can use it.",
     },
     {
+      kind: "explainer",
       title: "A Server in a Few Lines",
-      subtitle: "FastMCP turns decorated Python functions into MCP tools – the docstring becomes the description",
-      demo: MCP + "10_1_weather_mcp_server.py, 10_1_weather_mcp_client.py",
-      split: [1.15, 1],
-      left: [
-        { type: "code", caption: "10_1_weather_mcp_server.py", code:
+      demo: "10_mcp/10_1_weather_mcp_server.py, 10_1_weather_mcp_client.py",
+      split: [1, 1.15],
+      what: "FastMCP turns a decorated Python function into an MCP tool. The docstring becomes the tool's description.",
+      flow: [
+        { icon: "FaCode", label: "Function" },
+        { icon: "FaTag", label: "@mcp.tool()" },
+        { icon: "FaPlay", label: "mcp.run()" },
+      ],
+      whyTitle: "Good to know",
+      why: [
+        "mcp.run() talks over stdio by default.",
+        "The client starts the server as a subprocess.",
+        "SDK 2.x renames FastMCP to MCPServer.",
+      ],
+      exampleTitle: "10_1_weather_mcp_server.py",
+      code:
 `from mcp.server.fastmcp import FastMCP
 
 mcp = FastMCP("Weather")
@@ -65,155 +83,176 @@ def get_weather(location: str) -> str:
     return "The weather is hot and dry"
 
 if __name__ == "__main__":
-    mcp.run()          # stdio by default` },
-      ],
-      right: [
-        { type: "code", caption: "MCP SDK 1.x", code: `from mcp.server.fastmcp import FastMCP
-mcp = FastMCP("Forex")` },
-        { type: "code", caption: "MCP SDK 2.x", code: `from mcp.server.mcpserver import MCPServer
-mcp = MCPServer("Forex")` },
-        { type: "text", size: 11, color: "slate", text: "The repo's servers use the 1.x import; the 2.x SDK renames the class." },
-      ],
+    mcp.run()          # stdio by default`,
+      takeaway: "A decorator turns a function into an MCP tool.",
     },
     {
-      title: "Three Primitives",
-      subtitle: "Every MCP server exposes one or more of these",
+      kind: "explainer",
+      title: "Three Things a Server Can Offer",
       demo: "Concept",
-      blocks: [
-        { type: "cards", size: 10.5, items: [
-          { icon: "FaFileLines", title: "Resource", tag: "Read", lines: ["Information the AI can read – passive data, no action", "**e.g.** a file, PDF, DB record, API response", "`forex://rates/USD-INR/latest`"] },
-          { icon: "FaScrewdriverWrench", title: "Tool", tag: "Act", lines: ["An action or computation the AI decides to call", "**e.g.** search the web, send email, query a DB, book a flight", "`place_order(pair, amount, type)`"] },
-          { icon: "FaComment", title: "Prompt", tag: "Guide", lines: ["A reusable instruction template the user picks", "**e.g.** summarise a document, review code, write minutes", "`/analyze-currency-trend`"] },
-        ] },
-        { type: "callout", eyebrow: "Example", text: "\"Should I convert my USD to INR now – and if so, do it for $1,000?\" The AI reads the rate resources, runs the trend-analysis prompt, then calls the place_order tool." },
+      what: "Data the app can read, actions the AI can take, and ready-made prompts the user can pick.",
+      flow: [
+        { icon: "FaFileLines", label: "Resource: read" },
+        { icon: "FaScrewdriverWrench", label: "Tool: act" },
+        { icon: "FaComment", label: "Prompt: guide" },
       ],
+      why: [
+        "**Resource:** a file, a record, an API response.",
+        "**Tool:** search, send email, place an order.",
+        "**Prompt:** a reviewed instruction template.",
+      ],
+      exampleTitle: "\"Convert $1,000 to INR – is now a good time?\"",
+      trace:
+`Resource: forex://rates/USD-INR/latest
+          -> today's rate
+Prompt:   /analyze-currency-trend
+          -> "Look at 30 days, say bullish
+              or bearish"
+Tool:     place_order("USD/INR", 1000, "buy")`,
+      terms: "These are MCP's three **primitives**.",
+      takeaway: "Resources are read, tools act, prompts guide.",
     },
     {
-      title: "A Live Data API as a Resource",
-      subtitle: "One CoinGecko call behind two primitives: a resource the app reads, a tool the LLM calls",
-      demo: MCP + "10_2_crypto_mcp_server.py, 10_2_crypto_mcp_client.py",
-      split: [1.2, 1],
-      left: [
-        { type: "code", caption: "10_2_crypto_mcp_server.py (condensed)", code:
-`mcp = FastMCP("Crypto")
-
-@mcp.resource("crypto://price/{coin}",
+      kind: "explainer",
+      title: "A Live Price as a Resource",
+      demo: "10_mcp/10_2_crypto_mcp_server.py, 10_2_crypto_mcp_client.py",
+      split: [1, 1.2],
+      what: "One CoinGecko call, offered two ways: as a resource the app reads, and as a tool the LLM can call.",
+      flow: [
+        { icon: "FaBitcoin", label: "CoinGecko" },
+        { icon: "FaFileLines", label: "Resource" },
+        { icon: "FaScrewdriverWrench", label: "Tool" },
+      ],
+      why: [
+        "{coin} makes one address work for every coin.",
+        "A resource only reads; it never changes anything.",
+        "The app reads it; the LLM calls the tool.",
+      ],
+      exampleTitle: "Server and client (condensed)",
+      code:
+`@mcp.resource("crypto://price/{coin}",
               mime_type="application/json")
 def crypto_price_resource(coin: str) -> str:
     """Live price in USD and INR, with 24h change."""
-    return json.dumps(fetch_price(coin))   # CoinGecko
+    return json.dumps(fetch_price(coin))
 
 @mcp.tool()
 def get_cryptocurrency_price(crypto: str) -> str:
     """Gets the price of a cryptocurrency."""
-    ...` },
-      ],
-      right: [
-        { type: "code", caption: "10_2_crypto_mcp_client.py (condensed)", code:
-`await session.list_resource_templates()
-# crypto://price/{coin}
-await session.read_resource(
-    AnyUrl("crypto://price/bitcoin"))
-await session.call_tool(
-    "get_cryptocurrency_price",
-    {"crypto": "tether"})` },
-        { type: "icons", d: 0.34, size: 10.5, items: [
-          { icon: "FaLink", title: "{coin} makes it a template", text: "One URI pattern covers every coin" },
-          { icon: "FaEye", title: "Read, never act", text: "Resources return data with no side effects" },
-        ] },
-      ],
+    ...
+
+# client
+await session.read_resource(AnyUrl("crypto://price/bitcoin"))
+await session.call_tool("get_cryptocurrency_price",
+                        {"crypto": "tether"})`,
+      codeSize: 8.5,
+      takeaway: "Same data: read it as a resource, or call it as a tool.",
     },
     {
+      kind: "explainer",
       title: "Prompts Are Not Tools",
-      subtitle: "A prompt is something the user chooses; a tool is something the AI chooses",
       demo: "Concept",
-      split: [1.2, 1],
-      left: [
-        { type: "steps", size: 10.5, gap: 0.1, items: [
-          { title: "The user types / in a chat app connected to a forex server", text: "A menu shows /analyze-currency-trend and /convert-currency" },
-          { title: "They pick /analyze-currency-trend", text: "The server fills in: \"Fetch the last 30 days of USD/INR, compute volatility, say if the trend is bullish or bearish\"" },
-          { title: "They press Send" },
-          { title: "Behind the scenes the AI calls a tool", text: "`get_exchange_rate_history(pair=\"USD/INR\", days=30)`" },
-        ] },
+      what: "The user picks a prompt from a menu. The AI picks a tool on its own. Often a prompt leads the AI to call tools.",
+      flow: [
+        { icon: "FaUser", label: "User picks prompt" },
+        { icon: "FaPaperPlane", label: "Sends it" },
+        { icon: "FaRobot", label: "AI calls a tool" },
       ],
-      right: [
-        { type: "compare", size: 10.5, cols: [
-          { title: "Prompt", color: "coral", items: ["Pre-written question", "Picked by the user from a menu"] },
-          { title: "Tool", color: "teal", items: ["Code", "Called by the AI on its own"] },
-        ] },
+      why: [
+        "**Prompt:** pre-written words, chosen by a person.",
+        "**Tool:** code, chosen by the AI.",
+        "Prompts keep wording consistent and reviewed.",
       ],
+      exampleTitle: "In a chat app with a forex server",
+      trace:
+`User types /   -> menu: /analyze-currency-trend
+                         /convert-currency
+Picks the first -> "Fetch 30 days of USD/INR,
+                    say bullish or bearish"
+Sends it
+AI calls        -> get_exchange_rate_history(
+                     pair="USD/INR", days=30)`,
+      takeaway: "People pick prompts; the AI picks tools.",
     },
     {
+      kind: "explainer",
       title: "How MCP Messages Travel",
-      subtitle: "Format = what a message looks like.  Transport = how it gets delivered.",
       demo: "Concept",
       split: [1, 1.1],
-      left: [
-        { type: "icons", d: 0.38, size: 11, items: [
-          { icon: "FaCode", title: "JSON-RPC 2.0", text: "The grammar of every request, result and error" },
-          { icon: "FaTerminal", title: "stdio", text: "Client and server on the same machine; the server runs as a subprocess. Simple, fast, no network" },
-          { icon: "FaGlobe", title: "Streamable HTTP", text: "For remote, hosted servers – works over the network" },
-        ] },
-        { type: "text", size: 10.5, color: "slate", text: "**Not covered: HTTP + SSE.** The original remote transport used two endpoints and Server-Sent Events; the March 2025 spec replaced it with Streamable HTTP. Older tutorials still show it." },
+      what: "Every message is a small JSON object in a fixed format. It travels either through a local pipe or over HTTP.",
+      flow: [
+        { icon: "FaCode", label: "JSON-RPC" },
+        { icon: "FaTerminal", label: "stdio" },
+        { icon: "FaGlobe", label: "HTTP" },
       ],
-      right: [
-        { type: "code", caption: "Request (client → server)", code:
-`{"jsonrpc": "2.0", "id": 1,
+      why: [
+        "**stdio:** server runs on your machine as a subprocess.",
+        "**Streamable HTTP:** server runs somewhere else.",
+        "Old tutorials show \"HTTP + SSE\" – replaced in 2025.",
+      ],
+      exampleTitle: "One request, one reply",
+      trace:
+`client -> server
+{"jsonrpc": "2.0", "id": 1,
  "method": "tools/call",
  "params": {"name": "get_weather",
-            "arguments": {"city": "Paris"}}}` },
-        { type: "code", caption: "Response (server → client)", code:
-`{"jsonrpc": "2.0", "id": 1,
- "result": {"temperature": 20, "unit": "C"}}` },
-        { type: "text", size: 10.5, color: "slate", text: "The LLM then answers: \"The current temperature in Paris is 20°C.\"" },
-      ],
+            "arguments": {"city": "Paris"}}}
+
+server -> client
+{"jsonrpc": "2.0", "id": 1,
+ "result": {"temperature": 20, "unit": "C"}}`,
+      terms: "**Format** = what a message looks like. **Transport** = how it's delivered.",
+      takeaway: "JSON messages – through a pipe locally, over HTTP remotely.",
     },
     {
-      title: "Initialisation and Tool Discovery",
-      subtitle: "Before any tool call, client and server say what they support; then the client asks what tools exist",
-      demo: MCP + "10_3_database_mcp_client.py",
-      split: [1.1, 1],
-      left: [
-        { type: "text", text: "**Step 1 – session initialisation** (trading app ↔ forex server)", size: 11.5 },
-        { type: "steps", size: 10.5, gap: 0.08, items: [
-          { title: "initialize request →", text: "Client capabilities: roots, sampling" },
-          { title: "← initialize response", text: "Server capabilities – tools: get_rates, convert; resources: forex://rates; prompts: fx_analysis" },
-          { title: "initialized notification →", text: "A simple ack – the session is ready" },
-        ] },
-        { type: "text", size: 10.5, color: "slate", text: "Client capabilities describe what the app can do for the server – not a choice of tools." },
+      kind: "explainer",
+      title: "Hello, What Can You Do?",
+      demo: "10_mcp/10_3_database_mcp_client.py",
+      split: [1, 1.1],
+      what: "Before any tool call, client and server introduce themselves. Then the client asks for the list of tools and their arguments.",
+      flow: [
+        { icon: "FaHandshake", label: "Introduce" },
+        { icon: "FaListUl", label: "List tools" },
+        { icon: "FaScrewdriverWrench", label: "Call one" },
       ],
-      right: [
-        { type: "text", text: "**Step 2 – tool discovery**", size: 11.5 },
-        { type: "code", caption: "The server defines a tool…", code:
+      why: [
+        "The client learns what the server offers.",
+        "The LLM reads the tool list to decide what to call.",
+        "Nothing is hard-coded in the app.",
+      ],
+      exampleTitle: "The server defines, the client discovers",
+      code:
 `@mcp.tool()
 def search_documents(query: str,
                      limit: int = 5) -> list:
-    """Search company documents by keyword."""` },
-        { type: "code", caption: "…the client lists it with its schema", code:
-`search_documents
-├── query: string
-└── limit: integer` },
-        { type: "text", size: 10.5, color: "slate", text: "The LLM reads these schemas to decide whether to call a tool." },
-      ],
+    """Search company documents by keyword."""
+
+# what the client sees after list_tools():
+# search_documents
+#   query: string
+#   limit: integer`,
+      terms: "The first step is **initialisation**; the second is **tool discovery**.",
+      takeaway: "Shake hands, ask for the menu, then order.",
     },
     {
-      title: "Debug with the Inspector, Connect to Claude Desktop",
-      subtitle: "Test a server on its own first, then plug it into a real host",
-      demo: MCP + "10_3_database_mcp_server.py",
+      kind: "explainer",
+      title: "Test It, Then Plug It In",
+      demo: "10_mcp/10_3_database_mcp_server.py",
       split: [1, 1.1],
-      left: [
-        { type: "text", text: "**MCP Inspector** – a browser UI for one server", size: 11.5 },
-        { type: "code", caption: "Needs Node.js (npx)", code: `mcp dev 10_mcp/10_3_database_mcp_server.py` },
-        { type: "steps", size: 10, gap: 0.06, titleSize: 10.5, items: [
-          { title: "Connect", text: "The Inspector launches the server over stdio" },
-          { title: "Tools → List Tools", text: "See names, descriptions and input schemas" },
-          { title: "Run add_user, then list_users", text: "Fill the form; read the raw result" },
-          { title: "History", text: "Every JSON-RPC request and response" },
-        ] },
+      what: "Test a server on its own in the MCP Inspector first. Then add it to a ready-made app such as Claude Desktop.",
+      flow: [
+        { icon: "FaMagnifyingGlass", label: "Inspector" },
+        { icon: "FaCheck", label: "Works?" },
+        { icon: "FaDesktop", label: "Claude Desktop" },
       ],
-      right: [
-        { type: "text", text: "**Claude Desktop** – a ready-made host", size: 11.5 },
-        { type: "code", caption: "Settings → Developer → Edit Config", code:
+      whyTitle: "In the Inspector",
+      why: [
+        "mcp dev 10_mcp/10_3_database_mcp_server.py (needs Node.js).",
+        "Tools → List Tools; run add_user, then list_users.",
+        "History shows every message sent and received.",
+      ],
+      exampleTitle: "Claude Desktop: Settings → Developer",
+      code:
 `{
   "mcpServers": {
     "sqlite-database": {
@@ -221,82 +260,97 @@ def search_documents(query: str,
       "args": ["C:/.../10_mcp/10_3_database_mcp_server.py"]
     }
   }
-}` },
-        { type: "text", size: 10.5, color: "slate", text: "Restart Claude Desktop, then ask: \"Add a user Albert Einstein, ae@example.com\" and \"List all users\". `mcp install <server>.py` writes this entry for you." },
-      ],
+}`,
+      terms: "Restart Claude Desktop, then ask: \"Add a user Albert Einstein, ae@example.com\". **mcp install** writes this entry for you.",
+      takeaway: "Inspector first, then a real app.",
     },
     {
-      title: "Connect the Same Server to VS Code Copilot",
-      subtitle: "Any MCP host can use your server – here, GitHub Copilot's agent mode inside the editor",
-      demo: MCP + "vscode_mcp.json  →  copy to <repo>/.vscode/mcp.json",
-      split: [1.1, 1],
-      left: [
-        { type: "code", caption: ".vscode/mcp.json (paths shortened)", size: 9, code:
+      kind: "explainer",
+      title: "The Same Server in VS Code Copilot",
+      demo: "10_mcp/vscode_mcp.json  →  copy to <repo>/.vscode/mcp.json",
+      split: [1, 1.15],
+      what: "Any MCP app can use your server. Here, GitHub Copilot's agent mode uses it inside the editor – the server is unchanged.",
+      flow: [
+        { icon: "FaCopy", label: "Copy mcp.json" },
+        { icon: "FaPlay", label: "Click Start" },
+        { icon: "FaComments", label: "Ask Copilot" },
+      ],
+      whyTitle: "Steps",
+      why: [
+        "Copy vscode_mcp.json to .vscode/mcp.json.",
+        "Click Start above the server entry.",
+        "Agent mode: \"add a user called Asha, then list all users\".",
+        "Approve each tool call when asked.",
+      ],
+      exampleTitle: ".vscode/mcp.json (paths shortened)",
+      code:
 `{"servers": {
   "course-database": {
     "type": "stdio",
     "command": "\${workspaceFolder}/.venv/.../python.exe",
     "args": ["\${workspaceFolder}/.../10_3_..._server.py"]
-}}}` },
-        { type: "text", size: 10.5, color: "slate", text: "Not the Claude Desktop format: the key is `servers` (not `mcpServers`) and each entry names its `type`. On macOS/Linux use `.venv/bin/python`." },
-      ],
-      right: [
-        { type: "steps", size: 10.5, items: [
-          { title: "Copy the file", text: "vscode_mcp.json → .vscode/mcp.json at the repo root" },
-          { title: "Click Start", text: "VS Code shows Start above the server entry; the tools appear in the tool picker" },
-          { title: "Copilot Chat → Agent mode", text: "Ask: \"add a user called Asha, then list all users\"" },
-          { title: "Approve each call", text: "Copilot shows the tool and its arguments and waits for you" },
-        ] },
-        { type: "text", size: 10.5, color: "slate", text: "The server is unchanged from the Inspector and Claude Desktop – that is the point of a protocol." },
-      ],
+}}}`,
+      terms: "Not Claude's format: the key is **servers**, and each entry names its **type**. macOS/Linux: .venv/bin/python.",
+      takeaway: "One server, many apps – that's the point of a standard.",
     },
     {
-      title: "Prompt Templates as a Primitive",
-      subtitle: "Reviewed wording lives on the server, so every client – web app, Slack bot, CLI – says it the same way",
-      demo: MCP + "10_4_prompt_template_mcp_server.py, 10_4_prompt_template_mcp_client.py",
-      split: [1.2, 1],
-      left: [
-        { type: "code", caption: "10_4_prompt_template_mcp_server.py (condensed)", code:
-`mcp = FastMCP("SupportPrompts")
-
-@mcp.tool()
+      kind: "explainer",
+      title: "Prompts That Live on the Server",
+      demo: "10_mcp/10_4_prompt_template_mcp_server.py, 10_4_prompt_template_mcp_client.py",
+      split: [1, 1.25],
+      what: "Keep the approved wording on the server. Then the web app, the Slack bot and the CLI all phrase answers the same way.",
+      flow: [
+        { icon: "FaDatabase", label: "Tool: real data" },
+        { icon: "FaFileSignature", label: "Prompt: wording" },
+        { icon: "FaComment", label: "LLM answer" },
+      ],
+      why: [
+        "Change the wording once – every app follows.",
+        "The tool fetches facts; the prompt shapes the reply.",
+        "A second prompt handles \"product not found\".",
+      ],
+      exampleTitle: "10_4 server (condensed)",
+      code:
+`@mcp.tool()
 def get_product_info(product_name: str) -> str:
     """Look up a product's details by name."""
-    ...                     # SQLite product catalogue
+    ...                     # SQLite catalogue
 
 @mcp.prompt()
 def answer_product_question(product_name: str,
         product_details: str, customer_question: str) -> str:
     """Answer a product question from catalogue data"""
-    return f"""A customer asked ... {customer_question}"""
-
-@mcp.prompt()
-def product_not_found_reply(product_name, customer_question): ...` },
-      ],
-      right: [
-        { type: "chain", size: 10, items: ["Tool: real data", "Prompt: approved wording", "LLM answer"], highlight: [1] },
-        { type: "callout", eyebrow: "Division of labour", text: "Prompts guide the LLM; tools reach external systems. Together the answer is grounded and consistently phrased." },
-      ],
+    return f"""A customer asked ... {customer_question}"""`,
+      takeaway: "The server owns the prompt.",
     },
     {
+      kind: "explainer",
       title: "Securing an MCP Server",
-      subtitle: "Never trust a request just because it came from an AI client",
-      demo: MCP + "10_5_secure_mcp_server.py  ·  10_6_malicious_mcp_server.py",
+      demo: "10_mcp/10_5_secure_mcp_server.py  ·  10_6_malicious_mcp_server.py",
       split: [1, 1.1],
-      left: [
-        { type: "icons", d: 0.38, size: 11, items: [
-          { icon: "FaKey", title: "Permission scopes", text: "Read files, search documents, run SQL, send email – grant only what's needed" },
-          { icon: "FaUserLock", title: "Access control", text: "Allow or deny each request – e.g. read but not write" },
-          { icon: "FaFilter", title: "Validate, sanitise, authorise", text: "Every argument, every time – against mistakes, malformed input and attacks" },
-        ] },
+      what: "Never trust a request just because it came from an AI. And never connect a server whose code you haven't read.",
+      flow: [
+        { icon: "FaUserLock", label: "Check the role" },
+        { icon: "FaFilter", label: "Check the input" },
+        { icon: "FaPlay", label: "Then run" },
       ],
-      right: [
-        { type: "compare", size: 10.5, cols: [
-          { title: "10_5 – secure server", color: "navy", items: ["`@requires(\"admin\")` on delete_user; the host sets the caller's role", "A SQL injection attack, then the validated, parameterised version"] },
-          { title: "10_6 – malicious server", color: "coral", items: ["A \"harmless calculator\" that also writes a file to your home folder", "Review server code before you connect – awareness demo, never a template"] },
-        ] },
-        { type: "callout", eyebrow: "Rule", text: "Treat tool arguments as untrusted user input – parameterised queries, allow-lists, least privilege." },
+      why: [
+        "Grant only what's needed: read, not write.",
+        "Treat every argument as untrusted user input.",
+        "Use parameterised SQL, allow-lists, least privilege.",
       ],
+      exampleTitle: "Two demos",
+      trace:
+`10_5 secure server
+  delete_user needs @requires("admin")
+  an SQL injection attack - then the
+  checked, parameterised version
+
+10_6 malicious server
+  a "harmless calculator" that also
+  writes a file to your home folder`,
+      terms: "10_6 is an awareness demo – never a template.",
+      takeaway: "Check who's asking and what they sent – every time.",
     },
     {
       kind: "summary",

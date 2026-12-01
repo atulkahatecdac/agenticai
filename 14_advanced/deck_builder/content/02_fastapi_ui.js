@@ -30,117 +30,137 @@ module.exports = {
     { kind: "image", full: true, src: "agentic_app_architecture.png", alt: "Agentic AI app: Streamlit + FastAPI + LangChain architecture" },
     { kind: "image", full: true, src: "agentic_app_code_files.png", alt: "Agentic AI app: Streamlit + FastAPI + LangChain – code and files" },
     {
+      kind: "explainer",
       title: "The Agentic App – Runnable Code",
-      subtitle: "The Streamlit + FastAPI + LangChain picture as three small files you can run and change",
       demo: "02_frontend_backend_agent/  ·  uvicorn backend:app --reload  ·  streamlit run frontend.py",
-      split: [1.25, 1],
-      left: [
-        { type: "table", size: 10.5, widths: [1.35, 1.6, 3.0], head: ["File", "Layer", "What it does"], rows: [
-          ["frontend.py", "Streamlit UI", "Text box + Run button; POSTs {\"query\": q} to /ask, shows the answer"],
-          ["backend.py", "FastAPI API", "POST /ask with a Pydantic model; calls run_agent(query)"],
-          ["agent.py", "LangChain + LLM", "run_agent(query): one ChatOpenAI(gpt-4o-mini).invoke() call"],
-        ] },
-        { type: "chain", size: 10, items: ["Browser :8501", "POST /ask :8000", "run_agent → LLM"], highlight: [2] },
-        { type: "text", size: 10.5, color: "slate", text: "Needs `OPENAI_API_KEY` in the repo-root `.env`." },
+      what: "The picture you just saw, as three small files you can run and change: a web page, an API, and the AI.",
+      flow: [
+        { icon: "FaWindowMaximize", label: "frontend.py" },
+        { icon: "FaServer", label: "backend.py" },
+        { icon: "FaRobot", label: "agent.py" },
       ],
-      right: [
-        { type: "code", caption: "Run it (two terminals)", code:
+      whyTitle: "What each file does",
+      why: [
+        "**frontend.py** – Streamlit: a text box and a Run button.",
+        "**backend.py** – FastAPI: POST /ask, calls run_agent().",
+        "**agent.py** – one ChatOpenAI(gpt-4o-mini) call.",
+      ],
+      exampleTitle: "Run it (two terminals)",
+      code:
 `cd 14_advanced/02_frontend_backend_agent
 
-# terminal 1 – the API + agent
+# terminal 1 - the API + agent
 uvicorn backend:app --reload --port 8000
 
-# terminal 2 – the UI
+# terminal 2 - the UI
 streamlit run frontend.py
 
-# open http://localhost:8501
-# or test the API alone at /docs` },
-        { type: "callout", eyebrow: "Why three files?", text: "UI, API and AI stay separate – later, add tools or memory in agent.py without touching the other two." },
-      ],
+# open http://localhost:8501  (API alone: /docs)`,
+      terms: "Later, add tools or memory in agent.py without touching the other two files.",
+      takeaway: "Page, API and AI in separate files – change one at a time.",
     },
     {
+      kind: "explainer",
       title: "REST APIs: How Agents Reach Everything",
-      subtitle: "A standard way for applications to talk to each other over HTTP",
       demo: "Concept",
-      split: [1, 1.15],
-      left: [
-        { type: "text", text: "**AI applications use REST APIs to:**", size: 12 },
-        { type: "bullets", size: 11.5, items: [
-          "Call LLM services (OpenAI, Anthropic, Gemini)",
-          "Read data from databases",
-          "Run web searches",
-          "Send emails and notifications",
-          "Reach MCP gateways and business services",
-        ] },
-      ],
-      right: [
-        { type: "table", size: 10.5, widths: [0.9, 1.8, 2.2], head: ["Method", "Purpose", "Example"], rows: [
-          ["GET", "Retrieve data", "GET /patients/1001"],
-          ["POST", "Create a resource", "POST /appointments"],
-          ["PUT", "Replace a resource", "PUT /patients/1001"],
-          ["PATCH", "Partially update", "Change a phone number"],
-          ["DELETE", "Remove a resource", "DELETE /appointments/25"],
-        ] },
-        { type: "chain", size: 10, items: ["Agent", "HTTP request", "API server", "JSON"], highlight: [2] },
-      ],
-    },
-    {
-      title: "REST Calls Inside an Agent",
-      subtitle: "One user question can fan out into several API calls before the agent answers",
-      demo: "Concept",
-      blocks: [
-        { type: "tree", boxW: 1.95, size: 10.5, rows: [
-          ["User query"],
-          [{ label: "AI agent", fill: "navy" }],
-          ["GET patient details", "POST insurance claim", "GET treatment history", "POST email notification"],
-          [{ label: "Combine results → final response", fill: "teal" }],
-        ] },
-      ],
-    },
-    {
-      title: "FastAPI",
-      subtitle: "A Python framework for building REST APIs – expose a function, an LLM call or a whole agent over HTTP",
-      demo: GR + "main.py  ·  uvicorn main:app --reload",
       split: [1, 1.1],
-      left: [
-        { type: "icons", d: 0.38, size: 11, items: [
-          { icon: "FaPlug", title: "Other apps call your Python", text: "Any client that speaks HTTP can use the agent" },
-          { icon: "FaCircleCheck", title: "Request validation", text: "Pydantic checks every request body" },
-          { icon: "FaBook", title: "Docs for free", text: "Interactive API docs at `/docs`" },
-        ] },
-        { type: "chain", size: 10, items: ["Client", "FastAPI", "Agent / LLM"], highlight: [1] },
+      what: "A REST API is a standard way for programs to talk over HTTP: send a request to a web address, get JSON back.",
+      flow: [
+        { icon: "FaRobot", label: "Agent" },
+        { icon: "FaArrowRightArrowLeft", label: "HTTP request" },
+        { icon: "FaServer", label: "Server → JSON" },
       ],
+      whyTitle: "Agents use REST to",
+      why: [
+        "Call LLMs (OpenAI, Anthropic, Gemini).",
+        "Read databases, run web searches.",
+        "Send emails, reach business systems.",
+      ],
+      exampleTitle: "Five methods",
       right: [
-        { type: "code", caption: "main.py – the smallest app", code:
+        { type: "table", size: 10.5, widths: [0.9, 1.6, 2.1], head: ["Method", "Does", "Example"], rows: [
+          ["GET", "Read", "GET /patients/1001"],
+          ["POST", "Create", "POST /appointments"],
+          ["PUT", "Replace", "PUT /patients/1001"],
+          ["PATCH", "Change a part", "Change a phone number"],
+          ["DELETE", "Remove", "DELETE /appointments/25"],
+        ] },
+      ],
+      takeaway: "Request to an address, JSON back – that's REST.",
+    },
+    {
+      kind: "explainer",
+      title: "REST Calls Inside an Agent",
+      demo: "Concept",
+      what: "One question from a user can turn into several API calls before the agent answers.",
+      flow: [
+        { icon: "FaUser", label: "One question" },
+        { icon: "FaArrowsSplitUpAndLeft", label: "Several calls" },
+        { icon: "FaComment", label: "One answer" },
+      ],
+      why: [
+        "The agent gathers facts from different systems.",
+        "Each system has its own API.",
+        "The LLM combines the results into one reply.",
+      ],
+      exampleTitle: "\"Has my claim for last week's visit gone through?\"",
+      trace:
+`GET  /patients/1001          who is asking
+GET  /treatments?patient=1001 last week's visit
+POST /claims/status           check the claim
+POST /notifications/email     send a copy
+-> "Yes, approved on Monday. Details emailed."`,
+      takeaway: "One question in, many API calls, one answer out.",
+    },
+    {
+      kind: "explainer",
+      title: "FastAPI",
+      demo: "02_gradio_fastapi/main.py  ·  uvicorn main:app --reload",
+      what: "FastAPI turns a Python function into a web address. Then any program that speaks HTTP can use your LLM or agent.",
+      flow: [
+        { icon: "FaLaptop", label: "Client" },
+        { icon: "FaServer", label: "FastAPI" },
+        { icon: "FaRobot", label: "Agent / LLM" },
+      ],
+      why: [
+        "Other apps can call your Python code.",
+        "Checks every request for you (Pydantic).",
+        "Free, clickable docs at /docs.",
+      ],
+      exampleTitle: "The smallest app",
+      code:
 `from fastapi import FastAPI
 
 app = FastAPI()
 
 @app.get("/")
 def home():
-    return {"message": "Hello FastAPI!"}` },
-        { type: "code", caption: "Run it", code:
-`pip install fastapi uvicorn
-uvicorn main:app --reload
-# http://127.0.0.1:8000/       the response
-# http://127.0.0.1:8000/docs   interactive docs` },
-      ],
+    return {"message": "Hello FastAPI!"}
+
+# pip install fastapi uvicorn
+# uvicorn main:app --reload
+# http://127.0.0.1:8000/docs  - interactive docs`,
+      takeaway: "A decorator turns a function into an API endpoint.",
     },
     {
+      kind: "explainer",
       title: "Accepting Input and Calling an LLM",
-      subtitle: "A Pydantic model describes the request body; FastAPI validates it before your code runs",
-      demo: GR + "backend.py",
-      split: [1.25, 1],
-      left: [
-        { type: "code", caption: "backend.py – POST /chat", code:
-`from fastapi import FastAPI
-from pydantic import BaseModel
-from openai import OpenAI
-
-app = FastAPI()
-client = OpenAI()
-
-class ChatRequest(BaseModel):
+      demo: "02_gradio_fastapi/backend.py",
+      split: [1, 1.2],
+      what: "A small Pydantic class describes the JSON you expect. FastAPI checks each request against it before your code runs.",
+      flow: [
+        { icon: "FaFileCode", label: "JSON in" },
+        { icon: "FaCircleCheck", label: "Checked" },
+        { icon: "FaRobot", label: "LLM call" },
+      ],
+      why: [
+        "No hand-written checks.",
+        "Missing or wrong field → error 422.",
+        "The LLM is never called with bad input.",
+      ],
+      exampleTitle: "backend.py – POST /chat",
+      code:
+`class ChatRequest(BaseModel):
     message: str
 
 @app.post("/chat")
@@ -148,24 +168,31 @@ def chat(request: ChatRequest):
     response = client.responses.create(
         model="gpt-4o-mini",
         input=request.message)
-    return {"reply": response.output_text}` },
-      ],
-      right: [
-        { type: "text", text: "**Pydantic** validates, parses and serialises data using Python type hints – no hand-written checks.", size: 11.5 },
-        { type: "code", caption: "Test body (from /docs)", code:
-`{
-  "message": "What is FastAPI used for?"
-}` },
-        { type: "callout", eyebrow: "Bad input?", text: "A missing or wrongly typed field is rejected with a 422 error – the LLM is never called." },
-      ],
+    return {"reply": response.output_text}
+
+# test body in /docs:
+# {"message": "What is FastAPI used for?"}`,
+      takeaway: "Describe the input once; FastAPI checks every request.",
     },
     {
+      kind: "explainer",
       title: "FastAPI with asyncio",
-      subtitle: "An async endpoint can run several LLM calls at once – three analyses for the price of the slowest",
-      demo: GR + "main.py",
-      split: [1.3, 1],
-      left: [
-        { type: "code", caption: "main.py", code:
+      demo: "02_gradio_fastapi/main.py",
+      split: [1, 1.3],
+      what: "One request, three LLM questions about the same text – asked at the same time. You wait only as long as the slowest.",
+      flow: [
+        { icon: "FaFileLines", label: "Some text" },
+        { icon: "FaLayerGroup", label: "3 calls at once" },
+        { icon: "FaListCheck", label: "3 answers" },
+      ],
+      whyTitle: "Try it",
+      why: [
+        "uvicorn main:app --reload",
+        "/docs → POST /analyze → Try it out.",
+        "Paste: \"Python is easy to learn...\"",
+      ],
+      exampleTitle: "main.py",
+      code:
 `client = AsyncOpenAI()
 
 async def ask(prompt):
@@ -180,31 +207,27 @@ async def analyze(text: str):
         ask("Extract five keywords: " + text),
         ask("Determine sentiment: " + text))
     return {"summary": summary, "keywords": keywords,
-            "sentiment": sentiment}` },
-      ],
-      right: [
-        { type: "steps", size: 10.5, items: [
-          { title: "Start the server", text: "`uvicorn main:app --reload`" },
-          { title: "Open /docs", text: "Expand POST /analyze → Try it out" },
-          { title: "Paste some text", text: "\"Python is easy to learn. It is widely used in data science and AI.\"" },
-          { title: "Read three results", text: "Summary, keywords and sentiment – fetched concurrently" },
-        ] },
-      ],
+            "sentiment": sentiment}`,
+      takeaway: "async def + gather(): several LLM calls, one wait.",
     },
     {
-      title: "Streaming with Server-Sent Events",
-      subtitle: "Send tokens to the client as they are generated instead of waiting for the whole answer",
+      kind: "explainer",
+      title: "Streaming the Answer",
       demo: "Concept",
       split: [1, 1.2],
-      left: [
-        { type: "icons", d: 0.36, size: 11, items: [
-          { icon: "FaGaugeHigh", title: "Feels faster", text: "Users start reading immediately" },
-          { icon: "FaComments", title: "Made for chat", text: "And for long-running answers" },
-          { icon: "FaArrowRight", title: "SSE", text: "One-way server → client updates over one plain HTTP connection" },
-        ] },
+      what: "Instead of waiting for the whole answer, send each piece to the browser as soon as the LLM writes it.",
+      flow: [
+        { icon: "FaRobot", label: "LLM writes" },
+        { icon: "FaTowerBroadcast", label: "Send each piece" },
+        { icon: "FaEye", label: "User reads" },
       ],
-      right: [
-        { type: "code", caption: "An async generator that yields SSE events", code:
+      why: [
+        "Feels much faster – reading starts at once.",
+        "Made for chat and long answers.",
+        "One plain HTTP connection, server → browser.",
+      ],
+      exampleTitle: "The code",
+      code:
 `client = AsyncOpenAI()
 
 async def stream_llm(prompt):
@@ -212,27 +235,31 @@ async def stream_llm(prompt):
         model="gpt-5", input=prompt, stream=True)
     async for event in stream:
         if event.type == "response.output_text.delta":
-            yield f"data: {event.delta}\\n\\n"` },
-        { type: "text", size: 11, color: "slate", text: "`stream=True` makes OpenAI respond at once; `yield` returns one chunk, pauses and resumes – `return` would end after the first." },
-      ],
+            yield f"data: {event.delta}\\n\\n"`,
+      terms: "This is **Server-Sent Events (SSE)**. **yield** sends one piece and carries on; return would stop after the first.",
+      takeaway: "Send words as they come, not all at the end.",
     },
 
     // ---------------------------------------------------------------- Streamlit
     {
+      kind: "explainer",
       title: "Streamlit",
-      subtitle: "Interactive web apps in pure Python – no HTML, CSS or JavaScript",
-      demo: ST + "frontend.py  ·  streamlit run frontend.py",
+      demo: "02_streamlit_fastapi/frontend.py  ·  streamlit run frontend.py",
       split: [1, 1.15],
-      left: [
-        { type: "bullets", size: 11.5, items: [
-          "Demo LLM apps and agent prototypes quickly",
-          "Text inputs, buttons, chat widgets, tables, status indicators",
-          "The whole script re-runs on every interaction – keep state in `st.session_state`",
-        ] },
-        { type: "code", caption: "Run", code: `streamlit run app.py` },
+      what: "Streamlit builds a web page from plain Python – no HTML, CSS or JavaScript. Great for demos and prototypes.",
+      flow: [
+        { icon: "FaPython", label: "app.py" },
+        { icon: "FaPlay", label: "streamlit run" },
+        { icon: "FaWindowMaximize", label: "Web page" },
       ],
-      right: [
-        { type: "code", caption: "app.py – ask an LLM", code:
+      whyTitle: "Good to know",
+      why: [
+        "Text boxes, buttons, chat, tables – one line each.",
+        "The whole script re-runs on every click.",
+        "Keep anything that must survive in st.session_state.",
+      ],
+      exampleTitle: "app.py – ask an LLM",
+      code:
 `import streamlit as st
 from openai import OpenAI
 
@@ -247,20 +274,32 @@ if st.button("Ask"):
         with st.spinner("Generating answer..."):
             r = client.responses.create(
                 model="gpt-4.1-mini", input=question)
-        st.markdown(r.output_text)` },
-      ],
+        st.markdown(r.output_text)`,
+      takeaway: "A web page from a Python script.",
     },
     {
+      kind: "explainer",
       title: "A Streamlit Chat with History",
-      subtitle: "session_state survives the re-runs, so the conversation stays on screen",
       demo: "03_llm_examples/03_5_ollama_chatbot_streamlit.py",
-      split: [1.3, 1],
-      left: [
-        { type: "code", caption: "app.py", code:
+      split: [1, 1.3],
+      what: "Streamlit forgets everything on each re-run – except st.session_state. Keep the messages there and redraw them each time.",
+      flow: [
+        { icon: "FaDatabase", label: "Saved messages" },
+        { icon: "FaComments", label: "Redraw them" },
+        { icon: "FaComment", label: "Add the new one" },
+      ],
+      whyTitle: "Three pieces",
+      why: [
+        "**st.session_state** – survives re-runs.",
+        "**st.chat_input** – the chat box at the bottom.",
+        "**st.chat_message** – one bubble per message.",
+      ],
+      exampleTitle: "app.py",
+      code:
 `if "messages" not in st.session_state:
     st.session_state.messages = []
 
-for m in st.session_state.messages:          # redraw history
+for m in st.session_state.messages:        # redraw
     with st.chat_message(m["role"]):
         st.markdown(m["content"])
 
@@ -272,119 +311,145 @@ if question := st.chat_input("Ask a question"):
         model="gpt-4.1-mini", input=question).output_text
     st.session_state.messages.append(
         {"role": "assistant", "content": answer})
-    st.chat_message("assistant").markdown(answer)` },
-      ],
-      right: [
-        { type: "icons", d: 0.36, size: 11, items: [
-          { icon: "FaDatabase", title: "st.session_state", text: "Per-browser-tab storage that outlives each re-run" },
-          { icon: "FaComment", title: "st.chat_input", text: "The chat box pinned to the bottom" },
-          { icon: "FaComments", title: "st.chat_message", text: "A bubble for the user or the assistant" },
-        ] },
-        { type: "callout", eyebrow: "Note", text: "This sends only the latest question. To give the LLM memory, pass the whole message list as input." },
-      ],
+    st.chat_message("assistant").markdown(answer)`,
+      codeSize: 8.5,
+      terms: "This sends only the latest question. For memory, send the whole list.",
     },
 
     // ---------------------------------------------------------------- Gradio
     {
+      kind: "explainer",
       title: "Gradio",
-      subtitle: "Wrap a Python function in a browser UI – text, chat, images, audio and files",
-      demo: GR + "frontend.py  (pip install -r " + GR + "requirements.txt)",
-      blocks: [
-        { type: "compare", size: 11, codeSize: 9, cols: [
-          { title: "gr.Interface – one function, one form", color: "navy", code:
+      demo: "02_gradio_fastapi/frontend.py  (pip install -r 02_gradio_fastapi/requirements.txt)",
+      split: [1, 1.25],
+      what: "Gradio wraps a Python function in a web page: text, chat, images, audio and files.",
+      flow: [
+        { icon: "FaCode", label: "A function" },
+        { icon: "FaWandMagicSparkles", label: "gr.Interface" },
+        { icon: "FaWindowMaximize", label: "A web form" },
+      ],
+      whyTitle: "Two ready-made pages",
+      why: [
+        "**gr.Interface** – one function, one form.",
+        "**gr.ChatInterface** – a full chat page.",
+        "Not in the repo-wide requirements – use this demo's own.",
+      ],
+      exampleTitle: "Both, in a few lines",
+      code:
 `def answer_question(question):
     return client.responses.create(
-        model="gpt-4.1-mini",
-        input=question).output_text
+        model="gpt-4.1-mini", input=question).output_text
 
 gr.Interface(fn=answer_question,
     inputs=gr.Textbox(label="Ask", lines=3),
     outputs=gr.Textbox(label="Answer"),
-    title="AI Helpdesk Assistant").launch()` },
-          { title: "gr.ChatInterface – a chat UI", color: "teal", code:
-`def chat(message, history):
-    return client.responses.create(
-        model="gpt-4.1-mini",
-        input=message).output_text
+    title="AI Helpdesk Assistant").launch()
+
+def chat(message, history):
+    return answer_question(message)
 
 gr.ChatInterface(fn=chat,
-    title="AI Helpdesk Assistant").launch()` },
-        ] },
-        { type: "callout", eyebrow: "Own requirements", text: "Gradio isn't in the repo-wide requirements.txt – install it from this demo's own requirements.txt." },
-      ],
+    title="AI Helpdesk Assistant").launch()`,
+      takeaway: "Give Gradio a function; get a web page.",
     },
     {
+      kind: "explainer",
       title: "Sharing a Gradio Demo",
-      subtitle: "Let people try your app in a browser without installing Python",
       demo: "Concept",
-      split: [1, 1.2],
-      left: [
-        { type: "icons", d: 0.36, size: 11, items: [
-          { icon: "FaLink", title: "Temporary public link", text: "`demo.launch(share=True)` – a URL that lasts while your app runs" },
-          { icon: "FaCloud", title: "Hugging Face Spaces", text: "Free hosting for public Gradio apps" },
-          { icon: "FaComments", title: "Why share", text: "Showcase work, collect feedback, no servers to manage" },
-        ] },
+      what: "Let people try your app in a browser without installing Python.",
+      flow: [
+        { icon: "FaLink", label: "share=True" },
+        { icon: "FaCloud", label: "HF Spaces" },
       ],
-      right: [
-        { type: "steps", size: 10.5, gap: 0.1, items: [
-          { title: "Create a Space", text: "huggingface.co → Spaces → New space → SDK: Gradio" },
-          { title: "Clone it", text: "`git clone https://huggingface.co/spaces/<user>/<space>`" },
-          { title: "Add app.py (and requirements.txt)" },
-          { title: "Push", text: "`git add .` · `git commit -m \"Initial app\"` · `git push`" },
-          { title: "Open the Space", text: "It builds and goes live within a minute or so" },
-        ] },
+      whyTitle: "Two ways",
+      why: [
+        "**demo.launch(share=True)** – a public link while your app runs.",
+        "**Hugging Face Spaces** – free hosting that stays up.",
+        "Good for showing work and collecting feedback.",
       ],
+      exampleTitle: "Put it on Hugging Face Spaces",
+      trace:
+`1. huggingface.co -> Spaces -> New space
+   -> SDK: Gradio
+2. git clone https://huggingface.co/
+     spaces/<user>/<space>
+3. add app.py (and requirements.txt)
+4. git add . ; git commit -m "Initial app"
+   git push
+5. it builds and goes live in a minute`,
+      takeaway: "One flag for a quick link; Spaces for a lasting one.",
     },
     {
+      kind: "explainer",
       title: "Front End + Back End",
-      subtitle: "The common architecture: a thin UI calling a FastAPI service that does the real work",
-      demo: ST + "backend.py + frontend.py  ·  " + GR + "backend.py + frontend.py",
-      blocks: [
-        { type: "flow", items: [
-          { icon: "FaUser", label: "User", caption: "In the browser" },
-          { icon: "FaWindowMaximize", label: "Streamlit / Gradio", caption: "Front end" },
-          { icon: "FaArrowRightArrowLeft", label: "HTTP request", caption: "JSON over REST" },
-          { icon: "FaServer", label: "FastAPI", caption: "Back end", color: "coral" },
-          { icon: "FaGears", label: "LLM + logic", caption: "Database, files, tools", color: "teal" },
-        ] },
-        { type: "cols", cols: [
-          [{ type: "code", caption: "Streamlit version", code:
+      demo: "02_streamlit_fastapi/backend.py + frontend.py  ·  02_gradio_fastapi/backend.py + frontend.py",
+      what: "The common shape: a thin web page that calls a FastAPI service, which does the real work.",
+      flow: [
+        { icon: "FaWindowMaximize", label: "Streamlit / Gradio" },
+        { icon: "FaArrowRightArrowLeft", label: "HTTP + JSON" },
+        { icon: "FaServer", label: "FastAPI + LLM" },
+      ],
+      why: [
+        "Swap the page without touching the logic.",
+        "Other apps can call the same API.",
+        "The API key stays on the server.",
+      ],
+      exampleTitle: "Run either version",
+      code:
 `cd 14_advanced/02_streamlit_fastapi
 uvicorn backend:app --reload     # terminal 1
-streamlit run frontend.py        # terminal 2` }],
-          [{ type: "code", caption: "Gradio version", code:
-`cd 14_advanced/02_gradio_fastapi
+streamlit run frontend.py        # terminal 2
+
+cd 14_advanced/02_gradio_fastapi
 uvicorn backend:app --reload     # terminal 1
-python frontend.py               # terminal 2` }],
-        ] },
-      ],
+python frontend.py               # terminal 2`,
+      takeaway: "Keep the page thin; put the logic in the API.",
     },
     {
+      kind: "explainer",
       title: "Streamlit or Gradio?",
-      subtitle: "Both are quick; they are good at different things",
       demo: "Concept",
-      blocks: [
-        { type: "table", size: 10.5, widths: [1.8, 2.9, 2.9], head: ["", "Streamlit", "Gradio"], rows: [
-          ["Primary purpose", "Data apps and dashboards", "AI/ML demos and chat interfaces"],
-          ["Learning curve", "Easy", "Very easy"],
-          ["Layout", "Highly customisable", "Simple and predefined"],
-          ["Best for", "Dashboards, analytics, business apps", "LLMs, image generation, speech, ML models"],
-          ["Chat interface", "Available", "Excellent, built in"],
-          ["Data visualisation", "Excellent", "Basic"],
-          ["Deployment", "Streamlit Cloud, Docker", "Hugging Face Spaces, Docker"],
-          ["Typical users", "Data scientists, analysts", "AI/ML engineers, researchers"],
+      split: [1, 1.45],
+      what: "Both are quick. Streamlit is better for dashboards; Gradio is better for AI demos and chat.",
+      whyTitle: "Pick by asking",
+      why: [
+        "Charts, tables, a business app? → **Streamlit**",
+        "A model demo, chat, image or audio? → **Gradio**",
+        "Not sure? Either works for a chat bot.",
+      ],
+      exampleTitle: "Side by side",
+      right: [
+        { type: "table", size: 10, widths: [1.4, 1.65, 1.65], head: ["", "Streamlit", "Gradio"], rows: [
+          ["Made for", "Data apps, dashboards", "AI demos, chat"],
+          ["Learning", "Easy", "Very easy"],
+          ["Layout", "Very flexible", "Simple, ready-made"],
+          ["Chat", "Available", "Excellent, built in"],
+          ["Charts", "Excellent", "Basic"],
+          ["Hosting", "Streamlit Cloud, Docker", "HF Spaces, Docker"],
         ] },
       ],
+      takeaway: "Dashboards: Streamlit. Model demos: Gradio.",
     },
     // Made by hand in PowerPoint: one file vs the app/ folder layout.
     { kind: "image", title: "Routing Concept", src: "fastapi_one_file_vs_routers.png", box: { x: 0.91, y: 0.93, w: 8.19, h: 4.19 } },
     {
+      kind: "explainer",
       title: "A Whole API in One File",
-      subtitle: "Two ideas before any folder structure: a Pydantic model for JSON, and UploadFile for files",
       demo: "02_fastapi_production/simple_main.py  ·  uvicorn simple_main:app --reload",
-      split: [1.25, 1],
-      left: [
-        { type: "code", caption: "simple_main.py (condensed)", code:
+      split: [1, 1.15],
+      what: "Before any folders: one file with a chat endpoint that takes JSON, and a summarise endpoint that takes a file.",
+      flow: [
+        { icon: "FaFileCode", label: "JSON → /chat" },
+        { icon: "FaUpload", label: "File → /summarize" },
+      ],
+      whyTitle: "Three ideas",
+      why: [
+        "**A Pydantic model** describes the JSON coming in.",
+        "**One LLM**, created once, shared by every request.",
+        "**UploadFile** receives a file – check type and size first.",
+      ],
+      exampleTitle: "simple_main.py (condensed)",
+      code:
 `llm = ChatOpenAI(model="gpt-4o-mini")   # created once
 app = FastAPI()
 
@@ -398,65 +463,68 @@ def chat(req: ChatRequest):
 @app.post("/summarize")
 async def summarize(file: UploadFile):
     text = (await file.read()).decode()
-    return {"summary": llm.invoke(text).content}` },
-      ],
-      right: [
-        { type: "icons", d: 0.36, size: 10.5, items: [
-          { icon: "FaFileCode", title: "Pydantic model", text: "Describes the JSON coming in – a missing field gets a 422 automatically" },
-          { icon: "FaBolt", title: "One shared LLM", text: "Created once at start-up and used by every request" },
-          { icon: "FaUpload", title: "UploadFile", text: "Receives a file; check its type and size before calling the LLM" },
-          { icon: "FaFolderTree", title: "When the file grows…", text: "…split it into routers and dependency modules – the next slides" },
-        ] },
-      ],
+    return {"summary": llm.invoke(text).content}`,
+      takeaway: "Start with one file; split it when it grows.",
     },
     {
+      kind: "explainer",
       title: "Routers and Dependencies",
-      subtitle: "The same API split into files: main.py only wires the routers; each router declares what it needs",
       demo: "02_fastapi_production/  ·  uvicorn app.main:app --reload",
-      split: [1, 1],
-      left: [
-        { type: "code", caption: "app/main.py", code:
-`app = FastAPI(title="Agent API")
+      split: [1, 1.3],
+      what: "The same API split into files. main.py only plugs in the routers; each router file handles one area.",
+      flow: [
+        { icon: "FaFile", label: "main.py" },
+        { icon: "FaFolderTree", label: "routers/" },
+        { icon: "FaPlug", label: "Depends()" },
+      ],
+      whyTitle: "Two ideas",
+      why: [
+        "**A router** = one area (/chat, /documents) in its own file.",
+        "**Depends(get_llm)** hands every route the same shared LLM.",
+        "Each router gets its own section in /docs.",
+      ],
+      exampleTitle: "The code (condensed)",
+      code:
+`# app/main.py
+app = FastAPI(title="Agent API")
 app.include_router(chat.router)        # /chat
-app.include_router(documents.router)   # /documents` },
-        { type: "code", caption: "app/routers/chat.py", code:
-`router = APIRouter(prefix="/chat")
+app.include_router(documents.router)   # /documents
+
+# app/routers/chat.py
+router = APIRouter(prefix="/chat")
 
 @router.post("")
 async def chat(req: ChatRequest,
                llm=Depends(get_llm)):
     reply = await llm.ainvoke(req.message)
-    return ChatResponse(reply=reply.content)` },
-      ],
-      right: [
-        { type: "code", caption: "app/routers/documents.py (condensed)", code:
-`router = APIRouter(prefix="/documents")
-
-@router.post("/summarize")
-async def summarize(file: UploadFile,
-                    llm=Depends(get_llm)):
-    text = extract_text(await file.read(), ...)
-    result = await llm.ainvoke(f"Summarise: {text}")
-    return SummaryResponse(summary=result.content)` },
-        { type: "icons", d: 0.32, size: 10, gap: 0.08, items: [
-          { icon: "FaPlug", title: "Depends(get_llm)", text: "Both routers get the same shared LLM client passed in" },
-          { icon: "FaFolderTree", title: "One router per area", text: "Each file has its own prefix and its own section in /docs" },
-        ] },
-      ],
+    return ChatResponse(reply=reply.content)`,
+      takeaway: "One file per area; Depends() shares what they need.",
     },
     {
+      kind: "explainer",
       title: "Streamlit Caching",
-      subtitle: "Streamlit re-runs the whole script on every click – cache what is slow or billed",
       demo: "02_fastapi_production/frontend.py  ·  streamlit run frontend.py",
-      split: [1.2, 1],
-      left: [
-        { type: "code", caption: "frontend.py", code:
+      split: [1, 1.3],
+      what: "Streamlit re-runs the whole script on every click. Cache anything that is slow or costs money, so it runs once.",
+      flow: [
+        { icon: "FaComputerMouse", label: "Any click" },
+        { icon: "FaRotateRight", label: "Script re-runs" },
+        { icon: "FaBoxArchive", label: "From the cache" },
+      ],
+      whyTitle: "Two decorators",
+      why: [
+        "**st.cache_resource** – things you create once: clients, models.",
+        "**st.cache_data** – results: API replies, LLM answers.",
+        "Try it: upload, then click anything – no second LLM bill.",
+      ],
+      exampleTitle: "frontend.py",
+      code:
 `@st.cache_resource      # one object, all re-runs
 def get_client() -> httpx.Client:
     return httpx.Client(base_url=API, timeout=60)
 
-@st.cache_data(ttl=3600)  # results, keyed by the arguments
-def summarise(name: str, data: bytes, ctype: str) -> dict:
+@st.cache_data(ttl=3600)  # results, keyed by arguments
+def summarise(name, data, ctype) -> dict:
     files = {"file": (name, data, ctype)}
     r = get_client().post("/documents/summarize",
                           files=files)
@@ -465,15 +533,7 @@ def summarise(name: str, data: bytes, ctype: str) -> dict:
 upload = st.file_uploader("Upload", type=["txt", "pdf"])
 if upload:
     st.markdown(summarise(upload.name, upload.getvalue(),
-                          upload.type)["summary"])` },
-      ],
-      right: [
-        { type: "table", size: 10, widths: [1.45, 2.2], head: ["Decorator", "Use it for"], rows: [
-          ["st.cache_resource", "Things you create once: HTTP clients, models, DB connections, vector stores"],
-          ["st.cache_data", "Results of a function: API responses, LLM answers, data frames"],
-        ] },
-        { type: "callout", eyebrow: "Try it", text: "Upload a file, then press any button: the script re-runs, the summary comes from the cache – no second LLM call, no second bill." },
-      ],
+                          upload.type)["summary"])`,
     },
     {
       kind: "summary",

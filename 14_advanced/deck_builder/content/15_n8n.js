@@ -26,49 +26,71 @@ module.exports = {
       ],
     },
     {
+      kind: "explainer",
       title: "The Three-Hour Plan",
-      subtitle: "Every hour ends with a working workflow; each one reuses what the last one taught",
       demo: M + "README.md",
-      blocks: [
-        { type: "table", size: 10.5, widths: [1.1, 2.4, 2.6, 2.4], head: ["Time", "Block", "Workflows", "New ideas"], rows: [
-          ["0:00", "Concepts and setup check", "–", "Trigger, node, item, execution"],
-          ["0:20", "No-code app", "15_1 Service request intake", "Forms, Sheets, test vs production"],
-          ["0:45", "Business rules", "15_2 Lead capture", "Expressions, Switch, MySQL"],
-          ["1:15", "APIs", "15_3 Service request API", "Webhook, validation, status codes"],
-          ["1:45", "Generative AI", "15_4 Email triage", "Text Classifier, chat model sub-node"],
-          ["2:15", "Capstone", "15_5 + 15_6 AI support desk", "LLM chain + structured output, SLA"],
-          ["2:45", "Reliability", "15_7 Error handler", "Error workflow, backups"],
-        ] },
-        { type: "callout", eyebrow: "Before class", text: "Docker, Google OAuth and the OpenAI key take longer than any workflow – do the README's setup at home." },
+      split: [1, 1.6],
+      what: "Every block ends with a working workflow. Each one reuses what the last one taught.",
+      whyTitle: "Before class",
+      why: [
+        "Docker, Google sign-in and the OpenAI key take longer than any workflow.",
+        "Do the README's setup at home.",
       ],
+      exampleTitle: "The plan",
+      right: [
+        { type: "table", size: 9.5, widths: [0.55, 1.6, 2.7], head: ["Time", "Block", "You build"], rows: [
+          ["0:00", "Ideas and setup", "–"],
+          ["0:20", "No-code app", "15_1 service request form"],
+          ["0:45", "Business rules", "15_2 lead capture"],
+          ["1:15", "APIs", "15_3 your own REST API"],
+          ["1:45", "Generative AI", "15_4 email triage"],
+          ["2:15", "Capstone", "15_5 + 15_6 AI support desk"],
+          ["2:45", "Reliability", "15_7 error handler"],
+        ] },
+      ],
+      takeaway: "Seven workflows, each building on the last.",
     },
     {
+      kind: "explainer",
       title: "n8n in Five Words",
-      subtitle: "Workflow · Trigger · Node · Item · Execution",
       demo: "Concept",
-      blocks: [
-        { type: "flow", items: [
-          { icon: "FaBolt", label: "Form Trigger", caption: "Starts a run" },
-          { icon: "FaPen", label: "Edit Fields", caption: "Adds a ticket ID" },
-          { icon: "FaTable", label: "Google Sheets", caption: "Appends a row" },
-          { icon: "FaReply", label: "Form ending", caption: "Shows the ID" },
-        ] },
-        { type: "tiles", cols: 5, size: 10, items: [
-          { icon: "FaDiagramProject", title: "Workflow", text: "The whole canvas – one automated process" },
-          { icon: "FaBolt", title: "Trigger", text: "The first node: form, schedule, webhook, email" },
-          { icon: "FaCubes", title: "Node", text: "One step that does one job" },
-          { icon: "FaListCheck", title: "Item", text: "One JSON record; 20 rows = 20 items" },
-          { icon: "FaClockRotateLeft", title: "Execution", text: "One run, saved with every node's data" },
-        ] },
+      what: "n8n builds automations from boxes on a canvas. Five words cover almost everything.",
+      flow: [
+        { icon: "FaBolt", label: "Trigger" },
+        { icon: "FaCubes", label: "Nodes" },
+        { icon: "FaClockRotateLeft", label: "Execution" },
       ],
+      whyTitle: "The five words",
+      why: [
+        "**Workflow:** the whole canvas – one process.",
+        "**Trigger:** what starts it (form, schedule…).",
+        "**Node:** one box that does one job.",
+        "**Item:** one record; 20 rows = 20 items.",
+        "**Execution:** one run, saved with all its data.",
+      ],
+      exampleTitle: "Our first workflow",
+      trace:
+`Form Trigger    someone submits the form
+Edit Fields     add a ticket ID
+Google Sheets   append a row
+Form ending     show the ticket ID`,
+      takeaway: "A trigger starts it; nodes do the work.",
     },
     {
+      kind: "explainer",
       title: "Setup: n8n and MySQL in Docker",
-      subtitle: "Two containers; n8n reaches MySQL through host.docker.internal",
       demo: M + "15_schema.sql  ·  Get-Content 15_schema.sql | docker exec -i mysql mysql …",
-      split: [1.3, 1],
-      left: [
-        { type: "code", caption: "PowerShell (first time only)", code:
+      split: [1, 1.35],
+      what: "Two containers: n8n, and a MySQL database for it to use.",
+      whyTitle: "Then",
+      why: [
+        "Open localhost:5678 and create the owner account.",
+        "MySQL host: **host.docker.internal** – localhost is n8n itself.",
+        "One Google sign-in for Sheets and Gmail.",
+        "An OpenAI key with a monthly limit.",
+      ],
+      exampleTitle: "PowerShell (first time only)",
+      code:
 `docker run -d --name n8n -p 5678:5678 \`
   -e GENERIC_TIMEZONE=Asia/Kolkata -e TZ=Asia/Kolkata \`
   -v n8n_data:/home/node/.n8n docker.n8n.io/n8nio/n8n
@@ -79,101 +101,124 @@ docker run -d --name mysql -p 3306:3306 \`
   -v mysql_data:/var/lib/mysql mysql:8.4
 
 Get-Content 15_schema.sql |
-  docker exec -i mysql mysql -un8n -pn8npass bizdb` },
-      ],
-      right: [
-        { type: "steps", size: 10.5, items: [
-          { title: "Open localhost:5678", text: "Create the owner account" },
-          { title: "MySQL credential", text: "Host `host.docker.internal` – `localhost` is the n8n container itself" },
-          { title: "Google credentials", text: "One OAuth client for Sheets and Gmail; add yourself as a test user" },
-          { title: "OpenAI credential", text: "API key with a monthly limit" },
-        ] },
-      ],
+  docker exec -i mysql mysql -un8n -pn8npass bizdb`,
+      takeaway: "Two containers, then three credentials.",
     },
     {
+      kind: "explainer",
       title: "Test vs Production",
-      subtitle: "Every trigger has two URLs – know which one you are using",
       demo: M + "15_1_service_request_intake.json  (form: /form/raise-request)",
-      blocks: [
-        { type: "tiles", cols: 2, size: 10.5, items: [
-          { icon: "FaWrench", title: "Test URL", text: "Listens after **Execute workflow**, for one run; data shows live on the canvas. Contains `/form-test/` or `/webhook-test/`." },
-          { icon: "FaRocket", title: "Production URL", text: "Works any time once the workflow is active – the link you share. Contains `/form/` or `/webhook/`." },
-          { icon: "FaPlay", title: "Activate (Publish)", text: "Switches the workflow on; triggers then run without the editor open." },
-          { icon: "FaClockRotateLeft", title: "Executions", text: "Every production run is logged – open one to see what each node got and returned." },
-        ] },
-        { type: "callout", eyebrow: "Most common beginner mistake", text: "Sharing the test URL. It stops working after one submission." },
+      what: "Every trigger has two web addresses. The test one works once, while you watch. The production one works always – once the workflow is switched on.",
+      flow: [
+        { icon: "FaWrench", label: "Test URL" },
+        { icon: "FaPlay", label: "Activate" },
+        { icon: "FaRocket", label: "Production URL" },
       ],
+      why: [
+        "**Test:** contains /form-test/ or /webhook-test/.",
+        "**Production:** contains /form/ or /webhook/.",
+        "Every production run is saved under Executions.",
+      ],
+      exampleTitle: "The most common mistake",
+      trace:
+`You share:  .../form-test/raise-request
+First person: works
+Second person: "workflow not listening"
+
+Share instead: .../form/raise-request`,
+      takeaway: "Share the production URL, never the test one.",
     },
     {
-      title: "15_1 Service Request Intake",
-      subtitle: "A no-code app: the form is the UI, a Google Sheet is the database",
+      kind: "explainer",
+      title: "15_1 A Service Request Form",
       demo: M + "15_1_service_request_intake.json  ·  tickets_header.csv",
-      blocks: [
-        { type: "flow", items: [
-          { icon: "FaWpforms", label: "Form Trigger", caption: "Name, email, category, priority, description" },
-          { icon: "FaPen", label: "Edit Fields", caption: "ticket_id, created_at, status = Open" },
-          { icon: "FaTable", label: "Save to Tickets Sheet", caption: "Append one row" },
-          { icon: "FaReply", label: "Confirmation Page", caption: "\"Your ticket SR-261109-41\"" },
-        ] },
-        { type: "code", caption: "Edit Fields – a unique, readable ticket ID", code:
+      split: [1, 1.1],
+      what: "A small app with no code: the form is the screen, a Google Sheet is the database.",
+      flow: [
+        { icon: "FaWpforms", label: "Form" },
+        { icon: "FaPen", label: "Add ID" },
+        { icon: "FaTable", label: "Save row" },
+        { icon: "FaReply", label: "Thank you" },
+      ],
+      why: [
+        "The form asks: name, email, category, priority, description.",
+        "Each request gets a unique, readable ticket ID.",
+        "The person sees it: \"Your ticket SR-261109-41\".",
+      ],
+      exampleTitle: "Edit Fields – the ticket ID",
+      code:
 `ticket_id  = SR-{{ $now.toFormat('yyMMdd') }}-{{ $execution.id }}
 created_at = {{ $now.toFormat('yyyy-MM-dd HH:mm') }}
-status     = Open` },
-      ],
+status     = Open`,
+      takeaway: "Form in, row saved, ID shown – no code.",
     },
     {
+      kind: "explainer",
       title: "Expressions: Reading Data Anywhere",
-      subtitle: "Everything inside {{ }} is a small piece of JavaScript",
       demo: M + "15_2_lead_capture.json",
       split: [1, 1.15],
-      left: [
-        { type: "icons", d: 0.38, size: 11, items: [
-          { icon: "FaBolt", title: "Current item", text: "`{{ $json.email }}` – a field from the node just before" },
-          { icon: "FaDiagramProject", title: "Any earlier node", text: "`{{ $('Edit Fields').item.json.email }}`" },
-          { icon: "FaClock", title: "Dates and times", text: "`{{ $now }}`, `{{ $today.minus({days: 1}) }}` (Luxon)" },
-          { icon: "FaCode", title: "JavaScript methods", text: "`{{ $json.Email.trim().toLowerCase() }}`" },
-        ] },
+      what: "Anything inside {{ }} is a small piece of JavaScript. It can read the current item, any earlier node, or today's date.",
+      whyTitle: "Four patterns",
+      why: [
+        "**{{ $json.email }}** – from the node just before.",
+        "**{{ $('Edit Fields').item.json.email }}** – from any earlier node.",
+        "**{{ $now }}**, **{{ $today.minus({days: 1}) }}** – dates.",
+        "**{{ $json.Email.trim().toLowerCase() }}** – JS methods.",
       ],
-      right: [
-        { type: "code", caption: "15_2 Edit Fields – clean and segment a lead", code:
+      exampleTitle: "15_2 – clean and sort a lead",
+      code:
 `name    = {{ $json.Name.trim() }}
 email   = {{ $json.Email.trim().toLowerCase() }}
 segment = {{ $json.Budget == 'Above 5 lakh' ? 'hot'
            : $json.Budget == '1-5 lakh' ? 'warm'
-           : 'cold' }}` },
-        { type: "callout", eyebrow: "Why $('Edit Fields')?", text: "After the MySQL node, `$json` is only `{\"success\": true}` – so the emails read the lead from an earlier node." },
-      ],
+           : 'cold' }}`,
+      terms: "After MySQL, **$json** is only {\"success\": true} – so later emails read the lead from Edit Fields.",
+      takeaway: "{{ }} reads data from anywhere in the workflow.",
     },
     {
-      title: "15_2 Lead Capture and Business Rules",
-      subtitle: "Clean the input, store it, then route each lead by a rule",
+      kind: "explainer",
+      title: "15_2 Leads and Business Rules",
       demo: M + "15_2_lead_capture.json  (form: /form/lead)",
-      blocks: [
-        { type: "flow", items: [
-          { icon: "FaWpforms", label: "Form Trigger", caption: "Name, email, company, budget, source" },
-          { icon: "FaPen", label: "Edit Fields", caption: "Clean + segment" },
-          { icon: "FaDatabase", label: "MySQL", caption: "INSERT into leads" },
-          { icon: "FaShuffle", label: "Switch", caption: "hot / warm / cold" },
-          { icon: "FaEnvelope", label: "Welcome email", caption: "One of three Gmail nodes" },
-        ] },
-        { type: "tiles", cols: 4, size: 10, items: [
-          { icon: "FaCodeBranch", title: "IF", text: "Two paths: true / false" },
-          { icon: "FaShuffle", title: "Switch", text: "One path per rule or value" },
-          { icon: "FaFilter", title: "Filter", text: "Drop items that fail a check" },
-          { icon: "FaCodeMerge", title: "Merge", text: "Join two branches back into one" },
-        ] },
+      what: "Clean the form input, save it to MySQL, then send a different welcome email depending on the budget.",
+      flow: [
+        { icon: "FaPen", label: "Clean" },
+        { icon: "FaDatabase", label: "Save" },
+        { icon: "FaShuffle", label: "Route" },
+        { icon: "FaEnvelope", label: "Email" },
       ],
+      whyTitle: "Routing nodes",
+      why: [
+        "**IF:** two paths, true or false.",
+        "**Switch:** one path per value (hot / warm / cold).",
+        "**Filter:** drop items that fail a check.",
+        "**Merge:** join two paths back into one.",
+      ],
+      exampleTitle: "One lead",
+      trace:
+`Form:   Asha, ASHA@Example.com, "Above 5 lakh"
+Clean:  asha@example.com, segment = hot
+MySQL:  INSERT into leads
+Switch: hot -> "hot lead" email`,
+      takeaway: "Clean it, save it, route it by a rule.",
     },
     {
-      title: "15_3 Publish Your Own REST API",
-      subtitle: "A Webhook trigger turns a workflow into an endpoint other systems can call",
+      kind: "explainer",
+      title: "15_3 Your Own REST API",
       demo: M + "15_3_service_request_api.json  (POST /webhook/service-request)",
-      split: [1, 1.1],
-      left: [
-        { type: "tree", boxW: 1.6, size: 10, rows: [["POST /webhook/service-request"], [{ label: "Valid Request?", fill: "coral" }], [{ label: "Edit Fields → MySQL", fill: "teal" }, "Respond 400"], [{ label: "Respond 201", fill: "teal" }]] },
+      split: [1, 1.15],
+      what: "A Webhook trigger turns a workflow into a web address other programs can call – with proper replies.",
+      flow: [
+        { icon: "FaGlobe", label: "POST" },
+        { icon: "FaCircleCheck", label: "Valid?" },
+        { icon: "FaReply", label: "201 or 400" },
       ],
-      right: [
-        { type: "code", caption: "PowerShell", code:
+      why: [
+        "Valid → save to MySQL → reply 201 with the ticket ID.",
+        "Missing email → reply 400 with the reason.",
+        "Webhook data sits under $json.body.",
+      ],
+      exampleTitle: "Call it from PowerShell",
+      code:
 `$body = @{ name = 'Asha Patil'
            email = 'asha@example.com'
            issue = 'Printer not working' } | ConvertTo-Json
@@ -181,185 +226,218 @@ Invoke-RestMethod -Method Post \`
   -Uri http://localhost:5678/webhook-test/service-request \`
   -ContentType 'application/json' -Body $body
 # status  ticket_id
-# created SR-261109-26` },
-        { type: "text", size: 11, color: "slate", text: "Drop `email` from the body → `400` with `{\"error\": \"name, email and issue are required\"}`. Webhook data sits under `$json.body`." },
-      ],
+# created SR-261109-26`,
+      takeaway: "A webhook makes a workflow into an API.",
     },
     {
-      title: "Generative AI in a Workflow",
-      subtitle: "Each AI step is one node inside an otherwise ordinary workflow",
+      kind: "explainer",
+      title: "AI Inside a Workflow",
       demo: M + "15_4_email_triage.json, 15_6_ai_support_desk.json",
-      blocks: [
-        { type: "tiles", cols: 4, size: 10, items: [
-          { icon: "FaTags", title: "Classify", text: "Email → Billing (15_4)" },
-          { icon: "FaWandMagicSparkles", title: "Extract", text: "Text → typed fields" },
-          { icon: "FaCompress", title: "Summarise", text: "Ticket → 12-word summary (15_6)" },
-          { icon: "FaPen", title: "Generate", text: "Ticket → draft reply (15_6)" },
-        ] },
-        { type: "table", size: 10, widths: [2.2, 3.6, 1.6], head: ["n8n node", "Use it for", "Here"], rows: [
+      split: [1, 1.35],
+      what: "Each AI step is just one node in an otherwise ordinary workflow. The model itself plugs in underneath as a sub-node.",
+      flow: [
+        { icon: "FaTags", label: "Classify" },
+        { icon: "FaCompress", label: "Summarise" },
+        { icon: "FaPen", label: "Write" },
+      ],
+      why: [
+        "Classify an email → Billing (15_4).",
+        "Summarise a ticket in 12 words (15_6).",
+        "Draft a reply (15_6).",
+      ],
+      exampleTitle: "Which node",
+      right: [
+        { type: "table", size: 10, widths: [2.1, 2.1, 0.6], head: ["Node", "Use it for", "Here"], rows: [
           ["Text Classifier", "One output per category", "15_4"],
-          ["Basic LLM Chain + Structured Output Parser", "Prompt in, validated JSON out", "15_6"],
-          ["OpenAI Chat Model (sub-node)", "The model behind both: gpt-4o-mini, temperature 0", "both"],
-          ["AI Agent", "A model that picks tools itself", "Module 06 onward"],
+          ["Basic LLM Chain + Output Parser", "Prompt in, checked JSON out", "15_6"],
+          ["OpenAI Chat Model", "The model under both (gpt-4o-mini, temp 0)", "both"],
+          ["AI Agent", "A model that picks tools", "–"],
         ] },
       ],
+      takeaway: "AI is one more node – with the model plugged in below.",
     },
     {
+      kind: "explainer",
       title: "15_4 AI Email Triage",
-      subtitle: "Every unread email gets a label, a log row – and is never processed twice",
       demo: M + "15_4_email_triage.json  ·  test_emails.txt",
-      blocks: [
-        { type: "flow", items: [
-          { icon: "FaInbox", label: "Gmail Trigger", caption: "Unread mail, every minute" },
-          { icon: "FaTags", label: "Text Classifier", caption: "Sales · Support · Billing · Spam · Other" },
-          { icon: "FaEnvelope", label: "Label …", caption: "AI/Billing etc." },
-          { icon: "FaTable", label: "Log to Sheet", caption: "time, from, subject, category" },
-          { icon: "FaCheck", label: "Mark as Read", caption: "So it is not seen again" },
-        ] },
-        { type: "callout", eyebrow: "Prompts for automation", text: "Exact categories with descriptions, an \"Other\" path for anything unclear, temperature 0 – same input, same answer." },
+      what: "Every unread email gets a category label and a row in a log sheet – and is marked read, so it's never handled twice.",
+      flow: [
+        { icon: "FaInbox", label: "New email" },
+        { icon: "FaTags", label: "Classify" },
+        { icon: "FaTable", label: "Label + log" },
+        { icon: "FaCheck", label: "Mark read" },
       ],
+      whyTitle: "Prompts for automation",
+      why: [
+        "Exact categories, each with a description.",
+        "An \"Other\" path for anything unclear.",
+        "Temperature 0: same email, same answer.",
+      ],
+      exampleTitle: "One email",
+      trace:
+`Subject:  "Charged twice"
+Body:     "I was charged twice for
+           September..."
+Category: Billing
+Label:    AI/Billing
+Log row:  time, from, subject, Billing
+Then:     marked as read`,
+      takeaway: "Classify, label, log – once per email.",
     },
     {
+      kind: "explainer",
       title: "Capstone: 15_6 AI Support Desk",
-      subtitle: "A form, an API call, an LLM with a schema, a rule, a database and two kinds of reply",
       demo: M + "15_5_customer_lookup_api.json → 15_6_ai_support_desk.json  (form: /form/support)",
-      blocks: [
-        { type: "flow", items: [
-          { icon: "FaWpforms", label: "Form Trigger", caption: "Name, email, order no., message" },
-          { icon: "FaIdCard", label: "HTTP Request", caption: "15_5: tier = Gold / Standard" },
-          { icon: "FaBrain", label: "Classify & Draft Reply", caption: "LLM chain + output parser", color: "coral" },
-          { icon: "FaDatabase", label: "Edit Fields → MySQL", caption: "ticket_id, SLA 4 h / 24 h" },
-          { icon: "FaCodeBranch", label: "High Priority?", caption: "Draft + alert lead, or send" },
-        ] },
-        { type: "compare", size: 10.5, cols: [
-          { title: "High priority", color: "coral", items: ["Reply saved as a Gmail **draft** – a human checks it", "Support lead alerted", "Ticket Log: reply_sent = draft"] },
-          { title: "Otherwise", color: "teal", items: ["Reply sent automatically", "Ticket Log: reply_sent = yes", "SLA from the customer's tier"] },
-        ] },
+      what: "A form, a customer lookup, an LLM that sorts and drafts a reply, a database – and a person checks the urgent ones.",
+      flow: [
+        { icon: "FaWpforms", label: "Form" },
+        { icon: "FaIdCard", label: "Look up tier" },
+        { icon: "FaBrain", label: "LLM sorts + drafts" },
+        { icon: "FaCodeBranch", label: "Urgent?" },
       ],
+      why: [
+        "**Urgent:** reply saved as a draft; the lead is alerted.",
+        "**Otherwise:** reply sent automatically.",
+        "Deadline from the tier: Gold 4 h, Standard 24 h.",
+      ],
+      whyTitle: "Two kinds of reply",
+      exampleTitle: "One request",
+      trace:
+`Asha (Gold): "Charged twice for
+              September!"
+LLM:  Billing, High,
+      "Charged twice for September plan"
+MySQL: ticket saved, SLA 4 h
+High -> Gmail draft + alert the lead`,
+      takeaway: "The AI drafts; a person checks what matters.",
     },
     {
-      title: "Structured Output: Text Becomes Data",
-      subtitle: "The output parser forces the LLM's answer into fields later nodes can use",
+      kind: "explainer",
+      title: "Making the LLM Return Fields",
       demo: M + "15_6_ai_support_desk.json",
-      split: [1.1, 1],
-      left: [
-        { type: "code", caption: "System message (condensed)", code:
-`You are the support triage assistant for an online
-electronics store. Return:
-  category  Billing | Technical | Delivery | General
-  priority  Low | Medium | High
-            (High = money lost, service down, very upset)
-  summary   max 12 words
-  reply     polite, max 80 words, greet by first name,
-            do not promise refunds, amounts or dates` },
-      ],
-      right: [
-        { type: "code", caption: "Structured Output Parser – JSON example", code:
-`{
-  "category": "Billing",
-  "priority": "High",
-  "summary": "Charged twice for September plan",
-  "reply": "Dear Asha, ..."
-}` },
-        { type: "text", size: 11, color: "slate", text: "Later nodes read `{{ $json.output.priority }}` – no string parsing, and a malformed answer fails loudly." },
-      ],
-    },
-    {
-      title: "15_7 When Things Fail",
-      subtitle: "Plan for failure from the first workflow",
-      demo: M + "15_7_error_handler.json  (test: docker stop mysql, submit the 15_6 form)",
       split: [1, 1.1],
-      left: [
-        { type: "icons", d: 0.38, size: 11, items: [
-          { icon: "FaArrowsRotate", title: "Retry On Fail", text: "Node settings: retry with a wait – for brief network or API hiccups" },
-          { icon: "FaCodeBranch", title: "Continue (error output)", text: "Failed items take a separate path instead of stopping the run" },
-          { icon: "FaTriangleExclamation", title: "Error workflow", text: "Workflow settings → Error workflow → 15_7" },
-          { icon: "FaMagnifyingGlass", title: "Read the failed execution", text: "The red node shows the error and the input that caused it" },
-        ] },
+      what: "The output parser forces the LLM's answer into fixed fields. Later nodes read a field instead of parsing text.",
+      flow: [
+        { icon: "FaComment", label: "LLM text" },
+        { icon: "FaFilter", label: "Parser" },
+        { icon: "FaTableList", label: "Fields" },
       ],
-      right: [
-        { type: "flow", items: [
-          { icon: "FaTriangleExclamation", label: "Error Trigger", caption: "Any failed production run", color: "coral" },
-          { icon: "FaPen", label: "Edit Fields", caption: "workflow, node, message, URL" },
-          { icon: "FaTable", label: "Log Error", caption: "Error Log sheet" },
-          { icon: "FaBell", label: "Alert Admin", caption: "Email with a link to the run" },
-        ] },
+      why: [
+        "Later nodes read {{ $json.output.priority }}.",
+        "No string parsing.",
+        "A bad answer fails loudly, not quietly.",
       ],
+      exampleTitle: "What the parser expects",
+      code:
+`{
+  "category": "Billing",      // Billing|Technical|
+                              // Delivery|General
+  "priority": "High",         // Low|Medium|High
+  "summary":  "Charged twice for September plan",
+  "reply":    "Dear Asha, ..." // max 80 words, no
+                               // promises of refunds
+}`,
+      takeaway: "Ask for fields, not paragraphs.",
     },
     {
+      kind: "explainer",
+      title: "15_7 When Things Fail",
+      demo: M + "15_7_error_handler.json  (test: docker stop mysql, submit the 15_6 form)",
+      what: "Plan for failure from the first workflow. One error workflow catches every failed run, logs it and emails you.",
+      flow: [
+        { icon: "FaTriangleExclamation", label: "A run fails" },
+        { icon: "FaTable", label: "Log it" },
+        { icon: "FaBell", label: "Email admin" },
+      ],
+      whyTitle: "Four tools",
+      why: [
+        "**Retry on fail:** for brief hiccups.",
+        "**Error output:** failed items take another path.",
+        "**Error workflow:** Settings → Error workflow → 15_7.",
+        "**Executions:** the red node shows what went wrong.",
+      ],
+      exampleTitle: "Try it",
+      trace:
+`docker stop mysql
+submit the 15_6 form
+-> MySQL node fails
+-> 15_7 runs: logs workflow, node,
+   message, link to the run
+-> you get an email
+docker start mysql`,
+      takeaway: "Add an error workflow before you go live.",
+    },
+    {
+      kind: "explainer",
       title: "Running It for Real",
-      subtitle: "Four questions to answer before an AI workflow goes live",
       demo: "Concept  ·  backups: README.md → Backups",
-      blocks: [
-        { type: "tiles", cols: 4, size: 10, items: [
-          { icon: "FaCoins", title: "Cost", text: "gpt-4o-mini costs a fraction of a rupee per email – set a monthly limit anyway" },
-          { icon: "FaTriangleExclamation", title: "Wrong answers", text: "Validate outputs, keep an \"Other\" path, log what the AI decided" },
-          { icon: "FaUserShield", title: "Privacy", text: "Text sent to the model leaves your network – no passwords or card numbers" },
-          { icon: "FaShieldHalved", title: "Prompt injection", text: "An email can contain instructions: treat input as data, keep a human on risky actions" },
-        ] },
-        { type: "tiles", cols: 4, size: 10, items: [
-          { icon: "FaRocket", title: "Activate", text: "Production URLs work only while a workflow is active" },
-          { icon: "FaClock", title: "Time zone", text: "`GENERIC_TIMEZONE` drives every Schedule Trigger" },
-          { icon: "FaLink", title: "Public URL", text: "On a server set `WEBHOOK_URL` so forms and links point to it" },
-          { icon: "FaServer", title: "Back up", text: "Export workflows as JSON (into Git); dump MySQL" },
-        ] },
+      split: [1, 1.15],
+      what: "Before an AI workflow goes live, answer four questions – and get four settings right.",
+      whyTitle: "Four questions",
+      why: [
+        "**Cost:** cheap per email – still set a monthly limit.",
+        "**Wrong answers:** check outputs, keep an Other path.",
+        "**Privacy:** no passwords or card numbers to the model.",
+        "**Prompt injection:** an email can contain instructions.",
       ],
+      exampleTitle: "Four settings",
+      trace:
+`Activate          production URLs need it
+GENERIC_TIMEZONE  drives every schedule
+WEBHOOK_URL       public address on a server
+Back up           export workflows as JSON
+                  (into Git); dump MySQL`,
+      takeaway: "Limit cost, check answers, protect data, back up.",
     },
     {
+      kind: "explainer",
       title: "15_8 Schedule, Claude and Slack",
-      subtitle: "Every weekday at 08:00: read a competitor's catalogue, summarise the prices, post to Slack",
       demo: M + "15_8_scheduled_competitor_monitor.json   (extension)",
-      blocks: [
-        { type: "flow", d: 0.55, size: 9.5, items: [
-          { icon: "FaClock", label: "Schedule Trigger", caption: "cron 0 8 * * 1-5" },
-          { icon: "FaGlobe", label: "HTTP Request", caption: "Retry on fail: 3 tries, 5 s apart" },
-          { icon: "FaCode", label: "HTML", caption: "Titles + prices by CSS selector" },
-          { icon: "FaRobot", label: "LLM Chain", caption: "Anthropic Chat Model (Claude)", color: "coral" },
-          { icon: "FaSlack", label: "Slack", caption: "#competitor-watch", color: "teal" },
-        ] },
-        { type: "cols", cols: [
-          [{ type: "table", size: 10, widths: [1.2, 2.5], head: ["cron field", "0 8 * * 1-5"], rows: [
-            ["minute hour", "0 8 → at 08:00 (GENERIC_TIMEZONE)"],
-            ["day, month", "* * → every day of every month"],
-            ["weekday", "1-5 → Monday to Friday"],
-          ] }],
-          [{ type: "bullets", size: 10.5, items: [
-            "**Error output:** if the page still fails after 3 tries, the HTTP node's second output posts a Slack warning instead of crashing",
-            "**Any model:** swap the Anthropic sub-node for OpenAI – the chain does not change",
-            "Tested: fetch + extract returned 20 titles with prices from books.toscrape.com",
-          ] }],
-        ] },
+      what: "Every weekday at 08:00: read a competitor's catalogue, let Claude summarise the prices, post it to Slack.",
+      flow: [
+        { icon: "FaClock", label: "08:00" },
+        { icon: "FaGlobe", label: "Fetch page" },
+        { icon: "FaRobot", label: "Claude" },
+        { icon: "FaSlack", label: "Slack" },
       ],
+      why: [
+        "Page down after 3 tries? Post a warning instead.",
+        "Swap Claude for OpenAI – the chain stays the same.",
+        "Tested: 20 titles with prices from books.toscrape.com.",
+      ],
+      exampleTitle: "Reading the schedule: 0 8 * * 1-5",
+      trace:
+`0 8   at 08:00 (GENERIC_TIMEZONE)
+* *   every day of every month
+1-5   Monday to Friday`,
+      takeaway: "Schedule it, fetch it, summarise it, post it.",
     },
     {
-      title: "15_9 n8n ↔ LangGraph",
-      subtitle: "When a step needs real code, put the code behind a REST API – and let each side call the other",
+      kind: "explainer",
+      title: "15_9 n8n and LangGraph Together",
       demo: M + "15_9_langgraph_bridge.json  +  15_9_langgraph_agent_service.py",
-      split: [1.05, 1],
-      left: [
-        { type: "flow", boxes: true, size: 9.5, labelSize: 10, items: [
-          { label: "n8n webhook /ask-agent" },
-          { label: "HTTP Request → :8015/agent/run", fill: "teal" },
-          { label: "LangGraph: triage → ticket? → answer", fill: "navy" },
-          { label: "n8n 15_3 webhook → MySQL ticket", fill: "coral" },
-        ] },
-        { type: "code", caption: "What comes back to the caller", code:
-`{"route": "ticket", "ticket_id": "SR-261115-07",
- "answer": "Hi Asha, ticket SR-261115-07 is open -
-            a technician will be in touch..."}` },
+      split: [1, 1.15],
+      what: "When a step needs real code, put the code behind a REST API. n8n calls the LangGraph agent; the agent can call n8n back.",
+      flow: [
+        { icon: "FaBolt", label: "n8n webhook" },
+        { icon: "FaRobot", label: "LangGraph agent" },
+        { icon: "FaDatabase", label: "n8n: save ticket" },
       ],
-      right: [
-        { type: "table", size: 10, widths: [1.05, 2.6], head: ["Side", "Does what it is good at"], rows: [
-          ["n8n", "Triggers, credentials, 400+ app nodes (Slack, Gmail, Sheets, MySQL), retries, error workflow"],
-          ["LangGraph", "Branching reasoning, structured output, loops – awkward to draw as boxes"],
-        ] },
-        { type: "bullets", size: 10.5, items: [
-          "n8n (in Docker) reaches the service as `host.docker.internal:8015`",
-          "The service degrades if n8n is down: it apologises instead of crashing",
-          "Service down? The workflow's error output answers **503**",
-          "Tested end to end: n8n webhook → agent → JSON back in 1.6 s",
-        ] },
+      whyTitle: "Each side does its best job",
+      why: [
+        "**n8n:** triggers, logins, 400+ apps, retries.",
+        "**LangGraph:** branching reasoning, loops.",
+        "Either side down? The other fails politely.",
       ],
+      exampleTitle: "What comes back (in 1.6 s)",
+      code:
+`{"route": "ticket",
+ "ticket_id": "SR-261115-07",
+ "answer": "Hi Asha, ticket SR-261115-07 is
+            open - a technician will be
+            in touch..."}`,
+      terms: "n8n (in Docker) reaches the service at **host.docker.internal:8015**.",
+      takeaway: "Low-code for plumbing, code for reasoning.",
     },
     {
       kind: "summary",

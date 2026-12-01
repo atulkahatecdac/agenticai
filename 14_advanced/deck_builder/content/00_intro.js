@@ -68,30 +68,33 @@ module.exports = {
       ],
     },
     {
+      kind: "explainer",
       title: "Software 1.0 → 2.0 → 3.0",
-      subtitle: "Andrej Karpathy: how we program computers has changed twice",
       demo: "Concept",
-      blocks: [
-        { type: "flow", d: 0.8, labelSize: 14, size: 11, items: [
-          { icon: "FaCode", label: "Software 1.0", caption: "Humans write code" },
-          { icon: "FaBrain", label: "Software 2.0", caption: "Networks learn weights from data" },
-          { icon: "FaComments", label: "Software 3.0", caption: "Prompts in English program an LLM" },
-        ] },
-        { type: "cards", titleSize: 13, codeSize: 9.5, items: [
-          { n: "1", color: "navy", title: "The program is code", code:
-`if "great" in review:
-    return "positive"
-if "awful" in review:
-    return "negative"` },
-          { n: "2", color: "coral", title: "The program is weights", code:
-`model.fit(reviews, labels)
-model.predict(review)` },
-          { n: "3", color: "teal", title: "The program is a prompt", code:
-`Is this review positive
-or negative?
-{review}` },
-        ] },
+      split: [1, 1.05],
+      what: "Andrej Karpathy: how we program computers has changed twice. First rules, then training on data, now instructions in English.",
+      flow: [
+        { icon: "FaCode", label: "1.0: write code" },
+        { icon: "FaBrain", label: "2.0: train on data" },
+        { icon: "FaComments", label: "3.0: write a prompt" },
       ],
+      whyTitle: "Why it matters here",
+      why: [
+        "Agents are 3.0 – the prompt is the program.",
+        "We still write 1.0 code around it: tools, APIs.",
+        "2.0 models do the work underneath.",
+      ],
+      exampleTitle: "One task three ways: is a review positive?",
+      trace:
+`1.0  if "great" in review: return "positive"
+     if "awful" in review: return "negative"
+
+2.0  model.fit(reviews, labels)
+     model.predict(review)
+
+3.0  "Is this review positive or negative?
+      {review}"`,
+      takeaway: "Rules, then data, now plain English.",
     },
     { kind: "image", full: true, src: "software_1_2_3.png", alt: "Software 1.0 → 2.0 → 3.0: the evolution of programming" },
     { kind: "image", full: true, src: "ml_to_agentic_ai.png", alt: "From ML to Agentic AI – key terms with a travel-planning example" },

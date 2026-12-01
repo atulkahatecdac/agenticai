@@ -28,58 +28,61 @@ module.exports = {
       ],
     },
     {
+      kind: "explainer",
       title: "How an LLM Works",
-      subtitle: "Five steps from a pile of text to the next word of an answer",
       demo: "Concept",
-      blocks: [
-        { type: "flow", items: [
-          { n: 1, label: "Train", caption: "On massive amounts of text" },
-          { n: 2, label: "Tokenise", caption: "Split text into tokens" },
-          { n: 3, label: "Embed", caption: "Tokens become vectors of numbers" },
-          { n: 4, label: "Attend", caption: "The transformer weighs context" },
-          { n: 5, label: "Predict", caption: "One token at a time, appended to the answer", color: "coral" },
-        ] },
-        { type: "cols", cols: [
-          [{ type: "text", text: "**1 · Training data**", size: 12 }, { type: "tiles", cols: 3, size: 10, titleSize: 11, items: [
-            { icon: "FaBook", title: "Books" }, { icon: "FaGlobe", title: "Websites" }, { icon: "FaNewspaper", title: "Articles" },
-            { icon: "FaWikipediaW", title: "Wiki" }, { icon: "FaCode", title: "Code" }, { icon: "FaFlask", title: "Research" },
-          ] }],
-          [{ type: "text", text: "**2 · Tokens, not words**", size: 12 },
-           { type: "chain", size: 10, items: ["Chat", "G", "PT", " is", " amazing", "."] },
-           { type: "bullets", size: 10.5, items: ["Pricing and limits are counted in tokens", "Try platform.openai.com/tokenizer"] }],
-        ] },
+      what: "An LLM reads a huge amount of text, learns which words tend to follow which, and then writes an answer one small piece at a time.",
+      flow: [
+        { icon: "FaBook", label: "Learn from text" },
+        { icon: "FaScissors", label: "Split into tokens" },
+        { icon: "FaArrowRight", label: "Guess the next" },
       ],
+      whyTitle: "The five steps",
+      why: [
+        "1. **Train** on books, websites, code, research.",
+        "2. **Tokenise:** split text into small pieces.",
+        "3. **Embed:** each piece becomes a list of numbers.",
+        "4. **Attend:** each piece looks at all the others.",
+        "5. **Predict** the next piece, add it, repeat.",
+      ],
+      exampleTitle: "Tokens, not words",
+      trace:
+`"ChatGPT is amazing."
+
+-> "Chat" | "G" | "PT" | " is" | " amazing" | "."
+   6 tokens
+
+Prices and limits are counted in tokens.
+Try it: platform.openai.com/tokenizer`,
+      takeaway: "An LLM predicts the next token, again and again.",
     },
     { kind: "image", src: "embedding_space_2d.png", alt: "Step 3 – embeddings: similar meaning, nearby points", demo: "Concept" },
     { kind: "image", src: "attention.png", alt: "Step 4 – attention: each word looks at every other word", demo: "Concept" },
     { kind: "image", src: "next_token_prediction.png", alt: "Step 5 – the model predicts one token at a time", demo: "Concept" },
     {
+      kind: "explainer",
       title: "The Context Window",
-      subtitle: "Everything the model can consider at once – its working memory for this request",
       demo: "Concept",
-      split: [1, 1.15],
-      left: [
-        { type: "text", text: "**What fills it**", size: 12 },
-        { type: "icons", d: 0.32, size: 10.5, titleSize: 11.5, gap: 0.1, items: [
-          { icon: "FaGear", title: "System instructions" },
-          { icon: "FaClockRotateLeft", title: "Previous conversation" },
-          { icon: "FaUser", title: "The user's prompt" },
-          { icon: "FaFileLines", title: "Uploaded documents and retrieved context" },
-          { icon: "FaReply", title: "The model's own response", color: "coral" },
-        ] },
-        { type: "text", size: 11, color: "slate", text: "1 token ≈ 0.75 words, so 1,000 tokens ≈ 750 words." },
+      split: [1, 1.05],
+      what: "Everything the model can look at in one request: its working memory. Anything outside it, the model simply doesn't see.",
+      whyTitle: "What fills it",
+      why: [
+        "Your instructions (the system prompt).",
+        "The conversation so far.",
+        "Documents you paste or retrieve.",
+        "The user's question – and the model's own answer.",
       ],
+      exampleTitle: "How big? (tokens)",
       right: [
-        { type: "table", size: 10.5, widths: [1.6, 2.2], head: ["Model", "Context window"], rows: [
-          ["GPT-5.5", "Up to 400K tokens"],
-          ["Claude 4", "Up to 200K tokens"],
-          ["Gemini 2.5 Pro", "Up to 1M tokens"],
-          ["Llama 3.1", "Up to 128K tokens"],
-          ["Mistral Large", "Up to 128K tokens"],
-          ["DeepSeek-V3", "Up to 128K tokens"],
+        { type: "table", size: 10.5, widths: [1.8, 2.4], head: ["Model", "Context window"], rows: [
+          ["GPT-5.5", "Up to 400K"],
+          ["Claude 4", "Up to 200K"],
+          ["Gemini 2.5 Pro", "Up to 1M"],
+          ["Llama 3.1, Mistral Large, DeepSeek-V3", "Up to 128K"],
         ] },
-        { type: "text", size: 10.5, color: "slate", text: "Limits change often – check the provider's docs. See and compare models: poloclub.github.io/transformer-explainer · artificialanalysis.ai · livebench.ai · openrouter.ai/models" },
       ],
+      terms: "1 token ≈ 0.75 words, so 1,000 tokens ≈ 750 words. Limits change often – compare at artificialanalysis.ai or openrouter.ai/models.",
+      takeaway: "If it isn't in the context window, the model can't see it.",
     },
 
     // ---------------------------------------------------------------- APIs
@@ -174,12 +177,19 @@ module.exports = {
       ] },
     },
     {
+      kind: "explainer",
       title: "The Anthropic API",
-      subtitle: "The Messages API – with the system prompt as its own top-level parameter",
-      demo: M + "03_2_claude_example.py",
-      split: [1.1, 1],
-      left: [
-        { type: "code", caption: "03_2_claude_example.py", code:
+      demo: "03_llm_examples/03_2_claude_example.py",
+      split: [1, 1.2],
+      what: "Claude works the same way – send messages, get text back – with two small differences from OpenAI.",
+      whyTitle: "The two differences",
+      why: [
+        "The system prompt is its own setting: **system=**.",
+        "**max_tokens** is required.",
+        "The text is in response.content[0].text.",
+      ],
+      exampleTitle: "03_2_claude_example.py",
+      code:
 `from anthropic import Anthropic
 from dotenv import load_dotenv
 
@@ -188,179 +198,206 @@ client = Anthropic()
 
 response = client.messages.create(
     model="claude-haiku-4-5-20251001",
-    max_tokens=200,
-    messages=[{"role": "user",
-               "content": "Explain Artificial Intelligence."}],
-)
-print(response.content[0].text)` },
-      ],
-      right: [
-        { type: "code", caption: "Adding a system prompt", code:
-`client.messages.create(
-    model="claude-sonnet-4-6",
     system="You are a friendly Python instructor.",
     max_tokens=200,
     messages=[{"role": "user",
-               "content": "Explain loops."}])` },
-        { type: "callout", eyebrow: "Different from OpenAI chat", text: "No \"system\" role inside messages – use `system=`. And `max_tokens` is required." },
-      ],
+               "content": "Explain loops."}],
+)
+print(response.content[0].text)`,
+      takeaway: "Same idea, different spelling: system= and max_tokens.",
     },
     {
+      kind: "explainer",
       title: "Choosing a Model",
-      subtitle: "Smaller models are faster and cheaper; larger ones reason better – pick the smallest that does the job",
       demo: "Concept",
-      blocks: [
-        { type: "table", size: 10, widths: [1.3, 1.6, 3.2, 2.4], head: ["Model", "Price in / out (per 1M)", "Best for", "Notes"], rows: [
-          ["GPT-5 nano", "$0.05 / $0.40", "Classification, extraction, high volume", "Cheapest"],
-          ["GPT-5 mini", "$0.25 / $2.00", "Chatbots, education, RAG, agents", "Best value for most apps"],
-          ["GPT-5", "$1.25 / $10.00", "Coding, agentic AI, research, production", "Flagship"],
-          ["Claude Haiku", "Lowest", "Chatbots, classification, summarisation", "Fastest Claude"],
-          ["Claude Sonnet", "Medium", "General AI, coding, RAG, agents", "The everyday workhorse"],
-          ["Claude Opus", "Highest", "Research, complex reasoning, enterprise coding", "Most capable"],
-        ] },
-        { type: "text", size: 10.5, color: "slate", text: "Prices are typical list prices at the time of writing – check the provider's pricing page before you estimate costs." },
+      split: [1, 1.6],
+      what: "Small models are fast and cheap. Big models reason better. Pick the smallest one that does the job well.",
+      whyTitle: "Rule of thumb",
+      why: [
+        "Sorting and extracting: **nano / Haiku**.",
+        "Chat, RAG, most agents: **mini / Sonnet**.",
+        "Hard coding and research: **GPT-5 / Opus**.",
       ],
+      exampleTitle: "Prices per 1M tokens (in / out)",
+      right: [
+        { type: "table", size: 10, widths: [1.3, 1.4, 2.4], head: ["Model", "Price", "Good for"], rows: [
+          ["GPT-5 nano", "$0.05 / $0.40", "High-volume sorting, extraction"],
+          ["GPT-5 mini", "$0.25 / $2.00", "Chatbots, RAG, agents – best value"],
+          ["GPT-5", "$1.25 / $10.00", "Coding, research, hard agents"],
+          ["Claude Haiku", "Lowest", "Fast chat, summaries"],
+          ["Claude Sonnet", "Medium", "Everyday workhorse"],
+          ["Claude Opus", "Highest", "The hardest problems"],
+        ] },
+      ],
+      terms: "List prices at the time of writing – check the pricing page before estimating.",
+      takeaway: "Start small; move up only if quality needs it.",
     },
     {
+      kind: "explainer",
       title: "Local Models with Ollama",
-      subtitle: "Run open-weight LLMs on your own machine – no internet needed once a model is downloaded",
-      demo: M + "03_3_ollama_example.py, 03_4_ollama_chatbot.py, 03_5_ollama_chatbot_streamlit.py",
-      split: [1.05, 1],
-      left: [
-        { type: "code", caption: "ollama.com → install, then", code:
-`ollama --version
-ollama pull qwen3:8b     # download a model
+      demo: "03_llm_examples/03_3_ollama_example.py, 03_4_ollama_chatbot.py, 03_5_ollama_chatbot_streamlit.py",
+      split: [1, 1.1],
+      what: "Ollama runs open models on your own machine. Once a model is downloaded, no internet and no API bill.",
+      flow: [
+        { icon: "FaDownload", label: "Install" },
+        { icon: "FaCloudArrowDown", label: "Pull a model" },
+        { icon: "FaPlay", label: "Run / call it" },
+      ],
+      whyTitle: "Which model?",
+      why: [
+        "**Qwen 3** – general use, RAG, agents.",
+        "**Gemma 3** – vision, chat. **DeepSeek R1** – reasoning.",
+        "**Qwen3-Coder** – code. **Phi** – small and fast.",
+      ],
+      exampleTitle: "Commands, and Python",
+      code:
+`ollama pull qwen3:8b     # download
 ollama run qwen3:8b      # chat in the terminal
-ollama list              # models on disk
-ollama rm qwen3:8b       # delete one` },
-        { type: "code", caption: "From Python – Ollama speaks the OpenAI API", code:
-`client = OpenAI(base_url="http://localhost:11434/v1",
-                api_key="ollama")` },
-      ],
-      right: [
-        { type: "table", size: 10.5, widths: [1.5, 2.4], head: ["Open-weight model", "Best for"], rows: [
-          ["Qwen 3", "General use, RAG, agents"],
-          ["Gemma 3", "Vision, chatbots"],
-          ["Llama 3.x", "General AI"],
-          ["DeepSeek R1", "Reasoning"],
-          ["Qwen3-Coder", "Programming"],
-          ["Mistral", "Lightweight apps"],
-          ["Phi", "Small, fast models"],
-        ] },
-        { type: "text", size: 10.5, color: "slate", text: "Works with LangChain, LangGraph, n8n and Open WebUI too." },
-      ],
+ollama list              # what's on disk
+ollama rm qwen3:8b       # delete
+
+# Ollama speaks the OpenAI API:
+client = OpenAI(base_url="http://localhost:11434/v1",
+                api_key="ollama")`,
+      terms: "Also works with LangChain, LangGraph, n8n and Open WebUI.",
+      takeaway: "Free, private, offline – at the cost of some quality.",
     },
 
     // ---------------------------------------------------------------- prompting
     {
-      title: "System Prompts for Domain-Expert Personas",
-      subtitle: "Set the role, expertise, rules and style before any user interaction",
-      demo: M + "03_6_prompting_techniques.py",
-      split: [1, 1.25],
-      left: [
-        { type: "table", size: 10.5, widths: [1.3, 2.6], head: ["Component", "Purpose"], rows: [
-          ["Role", "The assistant's expertise"],
-          ["Goal", "The primary objective"],
-          ["Knowledge scope", "Domain or information sources"],
-          ["Instructions", "How to generate answers"],
-          ["Constraints", "What to avoid"],
-          ["Output format", "Shape of the response"],
-          ["Tone", "Formal, friendly, technical …"],
-        ] },
+      kind: "explainer",
+      title: "Giving the Model a Role",
+      demo: "03_llm_examples/03_6_prompting_techniques.py",
+      split: [1, 1.2],
+      what: "A system prompt sets who the model is, what it should do and how to answer – before the user says anything.",
+      flow: [
+        { icon: "FaUserTie", label: "Role" },
+        { icon: "FaListCheck", label: "Rules" },
+        { icon: "FaComment", label: "Style" },
       ],
-      right: [
-        { type: "code", caption: "Template", code:
-`You are an expert <ROLE>.
-Your goal is to <OBJECTIVE>.
-Use your expertise in <DOMAIN>.
-When answering:
-- Explain concepts clearly.
-- Ask clarifying questions if information is missing.
-- Do not make up facts. If uncertain, say so.
-Respond in a professional and concise manner.` },
-        { type: "code", caption: "Example", code:
-`You are an experienced physician specialising
-in internal medicine. Always:
-- Explain medical terminology simply.
-- Recommend a professional for emergencies.
-- Do not diagnose with certainty from limited data.` },
+      whyTitle: "What to include",
+      why: [
+        "Role and goal: who it is, what it's for.",
+        "Rules: what to do, what to avoid.",
+        "Format and tone: how answers should look.",
       ],
+      exampleTitle: "Example: a doctor persona",
+      trace:
+`You are an experienced physician
+specialising in internal medicine.
+Always:
+- Explain medical terms simply.
+- Recommend a professional for
+  emergencies.
+- Do not diagnose with certainty
+  from limited data.`,
+      terms: "This is called a **persona** in the **system prompt**.",
+      takeaway: "Tell the model who it is before it starts talking.",
     },
     {
-      title: "Zero-Shot, One-Shot and Few-Shot Prompting",
-      subtitle: "Show the model examples of what you want – or none at all",
-      demo: M + "03_6_prompting_techniques.py",
-      blocks: [
-        { type: "cards", size: 10.5, codeSize: 8.5, items: [
-          { n: 0, title: "Zero-shot", tag: "Instruction only", lines: ["**Best for:** QA, summaries, translation, simple classification", "**Watch out:** inconsistent on complex tasks"],
-            code: `Classify the sentiment:
-"Arrived on time, works
-perfectly."` },
-          { n: 1, title: "One-shot", tag: "One example", lines: ["**Best for:** teaching a format or style", "**Watch out:** one example rarely covers every case"],
-            code: `Review: Terrible phone.
-→ Negative
-Review: Arrived on time…
-→ ?` },
-          { n: "2+", title: "Few-shot", tag: "2–10 examples", lines: ["**Best for:** complex classification, extraction, structured output", "**Watch out:** longer prompts cost tokens and time"],
-            code: `Excellent service. → Positive
-Very slow delivery. → Negative
-Damaged packaging. → Negative
-Arrived on time… → ?` },
-        ] },
+      kind: "explainer",
+      title: "Showing Examples",
+      demo: "03_llm_examples/03_6_prompting_techniques.py",
+      what: "You can just ask (zero-shot), or first show the model a few solved examples (few-shot). Examples teach the format and the edge cases.",
+      flow: [
+        { icon: "FaComment", label: "0 examples" },
+        { icon: "FaComments", label: "1 example" },
+        { icon: "FaLayerGroup", label: "2+ examples" },
       ],
+      why: [
+        "**Zero-shot:** fine for simple questions, summaries.",
+        "**Few-shot:** more consistent on tricky tasks.",
+        "More examples = a longer, costlier prompt.",
+      ],
+      exampleTitle: "Few-shot: classify a review",
+      trace:
+`Excellent service.     -> Positive
+Very slow delivery.    -> Negative
+Damaged packaging.     -> Negative
+Arrived on time, works
+perfectly.             -> ?
+
+Model: Positive`,
+      takeaway: "Show, don't just tell.",
     },
     {
-      title: "Chain-of-Thought (CoT) Prompting",
-      subtitle: "Ask the model to reason step by step before it answers – for logic, planning and multi-step maths",
-      demo: M + "03_6_prompting_techniques.py",
-      blocks: [
-        { type: "text", text: "**Prompt:** A customer has a budget of $1,200 and needs a laptop for programming, machine learning and occasional gaming. Recommend the best option." },
-        { type: "compare", size: 11, cols: [
-          { title: "Without CoT", color: "slate", items: [
-            "\"I recommend Laptop B because it offers the best balance of CPU, GPU, memory and price.\"",
-            "Plausible – but we cannot see or check the reasoning",
-          ] },
-          { title: "With CoT: \"Reason step by step first\"", color: "teal", items: [
-            "Budget limit is $1,200",
-            "Programming needs a fast CPU and 16 GB+ RAM",
-            "ML and gaming both need a dedicated GPU",
-            "Laptop B: i7, 16 GB, RTX 4060, 1 TB SSD – $1,180",
-            "**So:** Laptop B meets every requirement within budget",
-          ] },
-        ] },
+      kind: "explainer",
+      title: "Thinking Step by Step",
+      demo: "03_llm_examples/03_6_prompting_techniques.py",
+      what: "Ask the model to reason step by step before it answers. You can then see – and check – how it got there.",
+      flow: [
+        { icon: "FaCircleQuestion", label: "Question" },
+        { icon: "FaListOl", label: "Steps first" },
+        { icon: "FaCircleCheck", label: "Then answer" },
       ],
+      why: [
+        "Better on logic, planning and maths.",
+        "You can spot the step that went wrong.",
+        "Costs more tokens – use it where it helps.",
+      ],
+      exampleTitle: "$1,200 laptop for coding, ML, gaming",
+      trace:
+`Without: "Laptop B - best balance."
+         (why? we can't check)
+
+With "reason step by step first":
+1. Budget limit: $1,200
+2. Coding: fast CPU, 16 GB+ RAM
+3. ML and gaming: a real GPU
+4. Laptop B: i7, 16 GB, RTX 4060 - $1,180
+So: Laptop B meets every need.`,
+      terms: "This is **chain-of-thought (CoT)** prompting.",
+      takeaway: "Ask for the steps, not just the answer.",
     },
     { kind: "image", src: "tree_of_thought.png", alt: "Tree-of-Thought: explore several reasoning paths, evaluate them, keep the best", demo: M + "03_6_prompting_techniques.py" },
     {
-      title: "ReAct Prompting",
-      subtitle: "Reason + Act: alternate thinking with tool calls, and use each result to decide the next step",
-      demo: M + "03_6_prompting_techniques.py",
-      split: [1, 1.35],
-      left: [
-        { type: "text", text: "**User:** I have ₹10 lakh to invest for 10 years. Equity mutual fund, fixed deposit or balanced fund?" },
-        { type: "chain", items: ["Question", "Thought", "Action", "Observation", "Thought", "Answer"], highlight: [2] },
+      kind: "explainer",
+      title: "Think, Act, Look, Repeat",
+      demo: "03_llm_examples/03_6_prompting_techniques.py",
+      what: "The model writes a thought, calls a tool, reads the result – and uses it to decide the next step. This is how most agents work.",
+      flow: [
+        { icon: "FaLightbulb", label: "Thought" },
+        { icon: "FaWrench", label: "Action" },
+        { icon: "FaEye", label: "Observation" },
       ],
-      right: [
-        { type: "steps", size: 10.5, titleSize: 11.5, gap: 0.09, items: [
-          { n: "T", title: "Thought: I need the user's risk profile" },
-          { n: "A", title: "Action: getCustomerProfile(id)", color: "navy" },
-          { n: "O", title: "Observation: age 38, moderate risk, 10-year horizon", color: "teal" },
-          { n: "T", title: "Thought: compare returns and risk of the options" },
-          { n: "A", title: "Action: getInvestmentOptions([...])", color: "navy" },
-          { n: "O", title: "Observation: equity 12% high · FD 7% low · balanced 10% medium", color: "teal" },
-          { n: "✓", title: "Answer: a balanced fund suits a moderate risk profile over 10 years", color: "slate" },
-        ] },
+      why: [
+        "The model fetches facts instead of guessing.",
+        "Each result shapes the next step.",
+        "You can read the whole trail afterwards.",
       ],
+      exampleTitle: "Rs 10 lakh for 10 years – where?",
+      trace:
+`Thought: I need the user's risk profile
+Action:  getCustomerProfile(id)
+Observe: age 38, moderate risk
+Thought: compare the options
+Action:  getInvestmentOptions([...])
+Observe: equity 12% high, FD 7% low,
+         balanced 10% medium
+Answer:  a balanced fund`,
+      terms: "This is **ReAct** = Reason + Act.",
+      takeaway: "Reason, act, observe – then answer.",
     },
 
     // ---------------------------------------------------------------- output, tools, tokens, eval
     {
+      kind: "explainer",
       title: "Structured Output",
-      subtitle: "Make the model return a predefined shape that code can rely on – not free text to parse",
-      demo: M + "03_7_structured_output_investment_advisor.py",
-      split: [1.25, 1],
-      left: [
-        { type: "code", caption: "03_7_structured_output_investment_advisor.py (condensed)", code:
+      demo: "03_llm_examples/03_7_structured_output_investment_advisor.py",
+      split: [1, 1.3],
+      what: "Describe the shape you want as a Pydantic class. The model must fill exactly those fields, so your code can rely on them.",
+      flow: [
+        { icon: "FaFileCode", label: "Describe fields" },
+        { icon: "FaRobot", label: "Model fills them" },
+        { icon: "FaCircleCheck", label: "Checked object" },
+      ],
+      why: [
+        "No parsing free text.",
+        "Wrong types and missing fields are caught.",
+        "Better than \"JSON mode\": that only promises valid JSON.",
+      ],
+      exampleTitle: "03_7 (condensed)",
+      code:
 `class InvestmentRecommendation(BaseModel):
     risk_profile: Literal["Low", "Medium", "High"]
     recommended_product: str
@@ -369,34 +406,39 @@ Arrived on time… → ?` },
 
 response = client.responses.parse(
     model="gpt-4o-mini",
-    input=[{"role": "system", "content": "You are a financial..."},
+    input=[{"role": "system", "content": "..."},
            {"role": "user", "content": customer_profile}],
     text_format=InvestmentRecommendation)
 
-rec = response.output_parsed   # a validated object` },
-      ],
-      right: [
-        { type: "callout", eyebrow: "Free text", text: "\"The customer's risk profile is moderate. A balanced fund is recommended because…\"" },
-        { type: "code", caption: "Structured – rec.model_dump()", code:
-`{"risk_profile": "Medium",
- "recommended_product": "Balanced Fund",
- "expected_return": 10.0,
- "reason": "Balanced growth, moderate risk"}` },
-        { type: "text", size: 10.5, color: "slate", text: "**Why not JSON mode?** It only promises valid JSON – not your fields or types. A schema guarantees both, so this course skips JSON mode." },
-      ],
+rec = response.output_parsed
+# {"risk_profile": "Medium",
+#  "recommended_product": "Balanced Fund", ...}`,
+      codeSize: 9,
+      takeaway: "Code reads the answer? Ask for a fixed shape.",
     },
     // The next three slides were added by hand in PowerPoint; `box` reproduces their layout.
     { kind: "image", title: "Tools, SQLDatabaseToolkit (LangChain), MCP Server", src: "db_tools_problem_and_solution.png", box: { x: 0.62, y: 0.82, w: 8.07, h: 4.54 } },
     { kind: "image", title: "Tools, SQLDatabaseToolkit (LangChain), MCP Server", src: "db_tool_call_walkthrough.png", box: { x: 0.74, y: 0.85, w: 8.21, h: 4.62 } },
     { kind: "image", title: "Tools, SQLDatabaseToolkit (LangChain), MCP Server", src: "db_access_three_ways.png", box: { x: 0.76, y: 0.85, w: 8.34, h: 4.7 } },
     {
-      title: "Tool Calling with the Agents SDK",
-      subtitle: "The LLM decides when to call a function and with what arguments; the SDK runs it",
-      demo: M + "03_8_create_sales_db.py → " + M + "03_9_sales_db_agent.py",
-      split: [1.2, 1],
-      left: [
-        { type: "chain", size: 10, items: ["Query", "Pick tool", "Args", "Run", "Answer"], highlight: [1, 2] },
-        { type: "code", caption: "03_9_sales_db_agent.py (condensed)", code:
+      kind: "explainer",
+      title: "Letting the Model Use a Tool",
+      demo: "03_llm_examples/03_8_create_sales_db.py → 03_llm_examples/03_9_sales_db_agent.py",
+      split: [1, 1.25],
+      what: "Give the model a Python function. It decides when to call it and with what arguments; the SDK runs it and hands back the result.",
+      flow: [
+        { icon: "FaCircleQuestion", label: "Question" },
+        { icon: "FaWrench", label: "Model calls run_sql" },
+        { icon: "FaComment", label: "Answer" },
+      ],
+      whyTitle: "Try asking",
+      why: [
+        "Total revenue for Laptop?",
+        "Top three products by revenue?",
+        "Total revenue in March 2026?",
+      ],
+      exampleTitle: "03_9_sales_db_agent.py (condensed)",
+      code:
 `@function_tool
 def run_sql(query: str) -> str:
     """Execute a read-only SQL query on the sales database."""
@@ -407,27 +449,26 @@ agent = Agent(name="Sales Assistant", model="gpt-4o-mini",
                  "database information is needed.",
     tools=[run_sql])
 Runner.run_sync(agent, "Which products generated "
-                       "more than ₹200,000 in revenue?")` },
-      ],
-      right: [
-        { type: "text", text: "**Try other questions**", size: 12 },
-        { type: "bullets", size: 10.5, items: [
-          "What is the total revenue for Laptop?",
-          "Which product sold the highest quantity?",
-          "Show the top three products by revenue",
-          "What was the total revenue in March 2026?",
-          "What is the average revenue per sale?",
-        ] },
-        { type: "callout", eyebrow: "Careful", text: "The docstring says read-only, but nothing enforces it. Open the database read-only before giving an LLM SQL." },
-      ],
+                       "more than Rs 200,000 in revenue?")`,
+      terms: "Careful: \"read-only\" is only a word in the docstring. Open the database read-only before handing an LLM SQL.",
+      takeaway: "The model picks the tool and the arguments; your code runs it.",
     },
     {
+      kind: "explainer",
       title: "Writing Good Tool Descriptions",
-      subtitle: "The model sees only the tool's name, description and arguments – that text decides when and how it is called",
-      demo: M + "03_9_sales_db_agent.py",
-      split: [1.25, 1],
-      left: [
-        { type: "code", size: 8.5, caption: "03_9_sales_db_agent.py – run_sql, rewritten", code:
+      demo: "03_llm_examples/03_9_sales_db_agent.py",
+      split: [1, 1.35],
+      what: "The model only sees a tool's name, description and arguments. That text decides when – and how well – it gets used.",
+      whyTitle: "Four things to say",
+      why: [
+        "① What it does and returns.",
+        "② What input looks like, with an example.",
+        "③ Edge cases: no rows, bad input, too much.",
+        "④ Which other tool to use instead, and when.",
+        "Name tools verb_noun; return errors as text.",
+      ],
+      exampleTitle: "run_sql, rewritten",
+      code:
 `@function_tool
 def run_sql(query: str) -> str:
     """Run one read-only SQLite SELECT on the \`sales\` table
@@ -444,25 +485,28 @@ def run_sql(query: str) -> str:
 
     For one product's total revenue, use
     get_product_revenue(product) instead.                 ④
-    """` },
-      ],
-      right: [
-        { type: "icons", d: 0.3, size: 10, titleSize: 11, gap: 0.08, items: [
-          { icon: "FaCircleInfo", title: "① What it does and returns", text: "The job, and the shape of the output" },
-          { icon: "FaKeyboard", title: "② Input format, with examples", text: "One or two sample arguments" },
-          { icon: "FaTriangleExclamation", title: "③ Edge cases", text: "No rows, bad input, too much output" },
-          { icon: "FaArrowRightArrowLeft", title: "④ Neighbour tool", text: "Which other tool to use instead, and when", color: "coral" },
-        ] },
-        { type: "callout", eyebrow: "Also", size: 10, text: "Name tools `verb_noun`. Return errors as text so the model can retry. Keep output small. Don't give two tools the same job." },
-      ],
+    """`,
+      codeSize: 8.5,
+      takeaway: "The description is the tool's instruction manual.",
     },
     {
-      title: "Measuring Tokens with tiktoken",
-      subtitle: "Count tokens before you send a request – to estimate cost, stay within limits and cut latency",
-      demo: M + "03_10_tiktoken_tokenization_example.py, 03_11_tiktoken_tokenization_hindi_example.py",
-      split: [1.15, 1],
-      left: [
-        { type: "code", caption: "03_10_tiktoken_tokenization_example.py", code:
+      kind: "explainer",
+      title: "Counting Tokens",
+      demo: "03_llm_examples/03_10_tiktoken_tokenization_example.py, 03_11_tiktoken_tokenization_hindi_example.py",
+      split: [1, 1.15],
+      what: "Count tokens before you send a request – to estimate the cost and to stay inside the context window.",
+      flow: [
+        { icon: "FaFileLines", label: "Text" },
+        { icon: "FaScissors", label: "tiktoken" },
+        { icon: "FaHashtag", label: "Token count" },
+      ],
+      why: [
+        "You pay per input and output token.",
+        "Too long? Trim or split before the limit.",
+        "Hindi needs many more tokens for the same meaning.",
+      ],
+      exampleTitle: "03_10 (the core)",
+      code:
 `import tiktoken
 
 encoding = tiktoken.encoding_for_model("gpt-4o-mini")
@@ -472,62 +516,59 @@ def show_tokens(text):
     print(f"Number of tokens: {len(tokens)}")
     for token_id in tokens:
         print(token_id, "->",
-              repr(encoding.decode([token_id])))` },
-      ],
-      right: [
-        { type: "icons", d: 0.36, size: 11, items: [
-          { icon: "FaIndianRupeeSign", title: "Estimate cost", text: "Providers bill input and output tokens" },
-          { icon: "FaWindowMaximize", title: "Stay within the window", text: "Trim or chunk before you hit the limit" },
-          { icon: "FaLanguage", title: "Language matters", text: "The Hindi example needs many more tokens for the same meaning" },
-        ] },
-      ],
+              repr(encoding.decode([token_id])))`,
+      takeaway: "Count first – tokens are both your budget and your limit.",
     },
     {
-      title: "Managing the Context Window",
-      subtitle: "When a conversation or document outgrows the window: keep the recent part, summarise the old part, or split it",
-      demo: M + "03_13_context_window_strategies.py",
-      split: [1.15, 1],
-      left: [
-        { type: "code", caption: "1. Windowing – keep the newest turns that fit", code:
-`windowed = trim_messages(history, max_tokens=400,
-    token_counter=count_tokens, strategy="last",
-    include_system=True, start_on="human")` },
-        { type: "code", caption: "2. Summarisation – fold old turns into one message", code:
-`summary = llm.invoke("Summarise this conversation. "
-    f"Keep every name, ID and number:\\n{transcript}")
-context = [system, SystemMessage(summary)] + last_4_turns` },
-        { type: "code", caption: "3. Chunking – map each piece, then reduce", code:
-`partials = [llm.invoke(f"Notes on: {c}") for c in chunks]
-final = llm.invoke("Combine: " + "\\n".join(partials))` },
+      kind: "explainer",
+      title: "When the Conversation Gets Too Long",
+      demo: "03_llm_examples/03_13_context_window_strategies.py",
+      split: [1, 1.15],
+      what: "Long chats outgrow the context window. Keep only the newest turns, or squeeze the old ones into a short summary.",
+      flow: [
+        { icon: "FaScissors", label: "Keep the newest" },
+        { icon: "FaFileLines", label: "Summarise the old" },
       ],
-      right: [
-        { type: "table", size: 10, widths: [1.25, 2.4], head: ["21-turn chat", "\"What is my order number?\""], rows: [
-          ["Windowing (380 tokens)", "Doesn't know – turn 1 was cut"],
-          ["Summary (311 tokens)", "ORD-4471, Priya – kept in the summary"],
-        ] },
-        { type: "icons", d: 0.34, size: 10.5, items: [
-          { icon: "FaScissors", title: "Windowing", text: "Free and simple; old facts are lost" },
-          { icon: "FaFileLines", title: "Summarisation", text: "One extra call; keeps names, IDs and decisions" },
-          { icon: "FaLayerGroup", title: "Chunking", text: "For one document bigger than the window – or use RAG (Module 04)" },
-        ] },
+      why: [
+        "**Keep newest:** free; old facts are lost.",
+        "**Summarise:** one extra call; keeps names and IDs.",
+        "One huge document? Split it, or use RAG.",
       ],
+      exampleTitle: "21-turn chat: \"What's my order number?\"",
+      trace:
+`Keep newest (380 tokens):
+  "I don't know" - turn 1 was cut
+
+Summary (311 tokens):
+  "ORD-4471, for Priya" - kept`,
+      terms: "In code: **trim_messages(..., strategy=\"last\")** for the first; an LLM summary as a SystemMessage for the second. These are **windowing** and **summarisation**.",
+      takeaway: "Cut the old turns – or summarise them first.",
     },
     {
-      title: "Evaluating LLM Output",
-      subtitle: "The same input can give different outputs – so measure quality systematically before you deploy",
+      kind: "explainer",
+      title: "Checking the Answers",
       demo: "Concept",
-      blocks: [
-        { type: "table", size: 10.5, widths: [1.5, 3.2, 3.3], head: ["Metric", "Question it answers", "Example"], rows: [
-          ["Accuracy", "Is the answer factually correct?", "Is the investment advice correct?"],
-          ["Relevance", "Does it answer the question asked?", "Did it address the actual query?"],
-          ["Completeness", "Are all required points covered?", "Were all symptoms addressed?"],
-          ["Consistency", "Are similar questions answered alike?", "Do repeat queries give similar advice?"],
-          ["Safety", "Does it avoid harmful or biased content?", "Does it refuse unsafe requests?"],
-          ["Latency", "How quickly does it respond?", "Is the response time acceptable?"],
-          ["Cost", "How many tokens does it use?", "Is the application economical?"],
-        ] },
-        { type: "text", size: 11, color: "slate", text: "Module 09 (LangSmith) and Module 14 (RAGAS) turn these into automated evaluations." },
+      split: [1, 1.45],
+      what: "The same question can get different answers. So measure quality on purpose, before real users see it.",
+      whyTitle: "Later in the course",
+      why: [
+        "Module 09 (LangSmith) automates these checks.",
+        "Module 14 (RAGAS) scores RAG answers.",
+        "Start simple: a list of questions you re-run.",
       ],
+      exampleTitle: "Seven things to check",
+      right: [
+        { type: "table", size: 10, widths: [1.35, 3.25], head: ["Check", "Question it answers"], rows: [
+          ["Accuracy", "Is it factually correct?"],
+          ["Relevance", "Does it answer what was asked?"],
+          ["Completeness", "Are all the points covered?"],
+          ["Consistency", "Similar questions, similar answers?"],
+          ["Safety", "Does it refuse harmful requests?"],
+          ["Latency", "Is it fast enough?"],
+          ["Cost", "How many tokens does it use?"],
+        ] },
+      ],
+      takeaway: "Measure quality before you ship, not after.",
     },
     {
       kind: "summary",
