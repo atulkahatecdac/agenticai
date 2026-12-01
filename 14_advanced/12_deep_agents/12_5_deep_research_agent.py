@@ -1,54 +1,33 @@
-import warnings
-warnings.filterwarnings("ignore", category=DeprecationWarning)
-warnings.filterwarnings("ignore", category=PendingDeprecationWarning)
-warnings.filterwarnings("ignore", category=FutureWarning)
+# A "deep agent", 2025 style (like Claude Code or Deep Research): a normal tool-calling
+# loop plus four extras that let it work on a long, open task without losing track:
+#   1. a to-do list it writes and updates itself      (write_todos)
+#   2. files for long notes, outside its context      (write_file, read_file, ls)
+#   3. sub-agents, each with a fresh, empty context   (task)
+#   4. a detailed prompt that says how to use them
+# Needs OPENAI_API_KEY and TAVILY_API_KEY. LangChain's "deepagents" package needs
+# LangChain 1.x, so we build the four parts by hand here.
 
 import json
 import os
-import sys
 from typing import Literal
 from dotenv import load_dotenv
 from pydantic import BaseModel
-from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage, ToolMessage
+from langchain_core.messages import HumanMessage, SystemMessage, ToolMessage
 from langchain_core.tools import tool
 from langchain_openai import ChatOpenAI
 from langchain_tavily import TavilySearch
 
 load_dotenv(override=True)
-sys.stdout.reconfigure(encoding="utf-8")
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 llm = ChatOpenAI(model="gpt-4o-mini", temperature=0)
 
-# =====================================================================
-# A "deep agent" (the 2025 meaning of the term, popularised by Claude
-# Code, Deep Research and LangChain's `deepagents` package) is a plain
-# tool-calling loop with four extra parts that let it work on a long,
-# open-ended task without losing the plot:
-#
-#   1. A PLANNING tool   - write_todos keeps a to-do list the agent
-#                          re-reads and updates as it works
-#   2. SUB-AGENTS        - task() hands one sub-question to a fresh
-#                          agent with its own empty context; only a
-#                          short answer comes back
-#   3. A FILE SYSTEM     - write_file / read_file / ls let it park long
-#                          notes outside the context window
-#   4. A DETAILED PROMPT - says how to use the three tools above
-#
-# `deepagents` needs LangChain 1.x and this course is pinned to 0.3, so
-# the four parts are built by hand here - about 100 lines.
-# (12_2/12_3 plan-and-execute: the PLAN is fixed code. Here the agent
-#  writes and revises its own plan with a tool.)
-# =====================================================================
-
-TODOS: list[dict] = []          # the agent's plan
-FILES: dict[str, str] = {}      # a virtual file system (a dict, saved to disk at the end)
+TODOS = []      # the agent's to-do list
+FILES = {}      # its "file system": a dict, saved to disk at the end
 search = TavilySearch(max_results=4)
 
 
-# ---------------------------------------------------------------------
-# 1. Planning
-# ---------------------------------------------------------------------
+# 1. Planning: a to-do list the agent writes and updates itself
 class Todo(BaseModel):
     task: str
     status: Literal["pending", "in_progress", "completed"]
@@ -64,9 +43,7 @@ def write_todos(todos: list[Todo]) -> str:
     return "To-do list saved."
 
 
-# ---------------------------------------------------------------------
-# 3. File system - long notes live here, not in the context window
-# ---------------------------------------------------------------------
+# 2. Files: long notes live here, not in the context window
 @tool
 def write_file(path: str, content: str) -> str:
     """Save text to a file in your workspace (overwrites)."""
@@ -87,9 +64,7 @@ def ls() -> str:
     return "\n".join(f"{p} ({len(c)} chars)" for p, c in FILES.items()) or "(empty)"
 
 
-# ---------------------------------------------------------------------
-# 2. Sub-agents - a fresh, isolated context per sub-question
-# ---------------------------------------------------------------------
+# 3. Sub-agents: each sub-question gets a fresh, empty context
 @tool
 def web_search(query: str) -> str:
     """Search the web. Returns titles, URLs and snippets."""
@@ -105,11 +80,11 @@ RESEARCHER_PROMPT = (
 )
 
 
-def run_loop(system: str, user: str, tools: list, max_steps: int, label: str) -> str:
+def run_loop(system, user, tools, max_steps, label):
     """The same tool-calling loop as 06_3 - used by the main agent and every sub-agent."""
     model = llm.bind_tools(tools)
     by_name = {t.name: t for t in tools}
-    messages: list[BaseMessage] = [SystemMessage(system), HumanMessage(user)]
+    messages = [SystemMessage(system), HumanMessage(user)]
     for _ in range(max_steps):
         ai = model.invoke(messages)
         messages.append(ai)
@@ -147,9 +122,7 @@ def task(question: str) -> str:
     return pointer
 
 
-# ---------------------------------------------------------------------
-# 4. The main agent's prompt - how to use planning, sub-agents and files
-# ---------------------------------------------------------------------
+# 4. The main agent's prompt: how to use the to-do list, sub-agents and files
 MAIN_PROMPT = """You are a deep research agent for a streaming-media analytics team.
 Work like this:
 1. Call write_todos with a plan of 3-4 sub-questions, then a final 'write report' item.
@@ -160,25 +133,22 @@ Work like this:
    a title, a 3-sentence executive summary, one section per sub-question, and sources.
    Then reply with just: DONE."""
 
-if __name__ == "__main__":
-    question = (
-        "What is driving the rise of particular genres on video streaming platforms this year, "
-        "and what should a content team do about it?"
-    )
-    print("QUESTION:", question, "\n")
-    status = run_loop(MAIN_PROMPT, question, [write_todos, task, write_file, read_file, ls],
-                      max_steps=20, label="   main -> ")
+# 5. Run it
+question = (
+    "What is driving the rise of particular genres on video streaming platforms this year, "
+    "and what should a content team do about it?"
+)
+print("QUESTION:", question, "\n")
+status = run_loop(MAIN_PROMPT, question, [write_todos, task, write_file, read_file, ls],
+                  max_steps=20, label="   main -> ")
 
-    out_dir = os.path.join(BASE_DIR, "deep_research_output")
-    os.makedirs(out_dir, exist_ok=True)
-    for path, content in FILES.items():
-        full = os.path.join(out_dir, *path.split("/"))
-        os.makedirs(os.path.dirname(full), exist_ok=True)
-        with open(full, "w", encoding="utf-8") as f:
-            f.write(content)
+out_dir = os.path.join(BASE_DIR, "deep_research_output")
+os.makedirs(out_dir, exist_ok=True)
+for path, content in FILES.items():
+    full = os.path.join(out_dir, *path.split("/"))
+    os.makedirs(os.path.dirname(full), exist_ok=True)
+    with open(full, "w", encoding="utf-8") as f:
+        f.write(content)
 
-    print("\n" + "=" * 70)
-    print(f"Agent says: {status}   |   files: {', '.join(FILES) or 'none'}")
-    print(f"Saved to: {out_dir}")
-    print("=" * 70)
-    print(FILES.get("report.md", "(no report.md written)")[:2500])
+print(f"\nAgent says: {status}. Files saved to: {out_dir}\n")
+print(FILES.get("report.md", "(no report.md written)")[:2500])

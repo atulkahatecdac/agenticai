@@ -161,13 +161,13 @@ All demos share one story: the SecureBank support desk.
 
 | File | Copied from |
 |---|---|
-| `session_9/9_1_meal_plan_reflection.py` | `14_advanced/12_deep_agents/12_1_meal_plan_reflection.py` |
-| `session_9/9_2_pathology_report_replanning.py` | `14_advanced/12_deep_agents/12_3_pathology_report_replanning.py` |
+| `session_9/9_1_meal_plan_reflection.py` | `14_advanced/12_deep_agents/12_1_meal_plan_reflection.py` (since replaced there by 12_1_reflection.py) |
+| `session_9/9_2_pathology_report_replanning.py` | `14_advanced/12_deep_agents/12_3_pathology_report_replanning.py` (since replaced there by 12_2_plan_execute_replan.py) |
 | `session_9/9_3_agent_memory_short_term_langgraph.py` | `15_real/agent_memory_short_term_langgraph.py` |
 | `session_9/9_4_agent_memory_short_to_external_sqlite_langgraph.py` | `15_real/agent_memory_short_to_external_sqlite_langgraph.py` |
 | `session_9/9_5_agent_memory_semantic_langgraph.py` | `15_real/agent_memory_semantic_langgraph.py` |
 | `session_9/9_6_agent_memory_procedural_langgraph.py` | `15_real/agent_memory_procedural_langgraph.py` |
-| `session_9/9_7_episodic_memory_store.py` | `14_advanced/12_deep_agents/12_4_episodic_memory_store.py` |
-| `session_9/9_8_memory_consolidation.py` | `14_advanced/12_deep_agents/12_5_memory_consolidation.py` |
+| `session_9/9_7_episodic_memory_store.py` | `14_advanced/12_deep_agents/12_4_episodic_memory_store.py` (since simplified there as 12_3_episodic_memory.py) |
+| `session_9/9_8_memory_consolidation.py` | `14_advanced/12_deep_agents/12_5_memory_consolidation.py` (since removed there) |
 | `session_9/9_9_context_management_strategies.py` | `15_real/context_management_strategies.py` |
-| `session_9/9_10_self_improving_agent.py` | `14_advanced/12_deep_agents/12_6_self_improving_agent.py` |
+| `session_9/9_10_self_improving_agent.py` | `14_advanced/12_deep_agents/12_6_self_improving_agent.py` (since simplified there as 12_4_learning_from_mistakes.py) |
