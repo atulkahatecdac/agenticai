@@ -55,10 +55,10 @@ langfuse==4.13.0
 langchain-google-genai==2.0.8  # pinned below latest (like langchain-core) since 2.1.x+ needs google-ai-generativelanguage>=0.7, which conflicts with google-generativeai==0.8.6's hard pin of 0.6.15; 3.0.0+ needs langchain-core>=1.0
 
 # Observability / tracing
-opentelemetry-api==1.42.1  # used by 14_advanced/17_Monitoring_Evaluation_and_Fine_Tuning/17_1_opentelemetry_langgraph.py
+opentelemetry-api==1.42.1  # used by 14_advanced/17_Monitoring_Evaluation_and_Fine_Tuning/17_1_tracing_with_jaeger.py
 opentelemetry-sdk==1.42.1
-opentelemetry-exporter-otlp-proto-http==1.42.1  # OTLP/HTTP exporter, used by 14_advanced/17_Monitoring_Evaluation_and_Fine_Tuning/17_2_jaeger_trace_waterfall.py to ship spans to a local Jaeger container
-prometheus-client==0.21.1  # used by 14_advanced/17_Monitoring_Evaluation_and_Fine_Tuning/17_3_prometheus_metrics_agent.py to expose a /metrics endpoint for a local Prometheus container to scrape
+opentelemetry-exporter-otlp-proto-http==1.42.1  # OTLP/HTTP exporter, used by 14_advanced/17_Monitoring_Evaluation_and_Fine_Tuning/17_1_tracing_with_jaeger.py to ship spans to a local Jaeger container
+prometheus-client==0.21.1  # used by 14_advanced/17_Monitoring_Evaluation_and_Fine_Tuning/17_2_prometheus_metrics_agent.py to expose a /metrics endpoint for a local Prometheus container to scrape
 
 # MCP
 mcp==1.28.1
@@ -107,7 +107,7 @@ lime==0.2.0.1
 joblib==1.5.3
 matplotlib==3.11.0
 datasets==5.0.0
-peft==0.21.0  # LoRA adapters, used by 14_advanced/17_Monitoring_Evaluation_and_Fine_Tuning/17_4_lora_sentiment_finetuning.py
+peft==0.21.0  # LoRA adapters, used by 14_advanced/17_Monitoring_Evaluation_and_Fine_Tuning/17_6_lora_finetuning.py
 accelerate==1.15.0  # required by transformers.Trainer, used by the same script
 yfinance==1.5.1
 polars==1.40.1  # fast Parquet scans over the 37M-row AMFI NAV file, used by 6_mcp/mf_nav/mf_nav_server.py

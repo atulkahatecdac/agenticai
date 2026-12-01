@@ -19,13 +19,11 @@
   "loftq_config": {},
   "lora_alpha": 16,
   "lora_bias": false,
-  "lora_dropout": 0.1,
+  "lora_dropout": 0.0,
   "lora_ga_config": null,
   "megatron_config": null,
   "megatron_core": "megatron.core",
   "modules_to_save": [
-    "pre_classifier",
-    "classifier",
     "classifier",
     "score"
   ],

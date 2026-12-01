@@ -11,6 +11,6 @@ rule_files:
 scrape_configs:
   - job_name: securelife-insurance-agent
     static_configs:
-      # 17_3_prometheus_metrics_agent.py exposes /metrics on the HOST via
+      # 17_2_prometheus_metrics_agent.py exposes /metrics on the HOST via
       # prometheus_client.start_http_server(8000) - see that file's SETUP comment.
       - targets: ["host.docker.internal:8000"]

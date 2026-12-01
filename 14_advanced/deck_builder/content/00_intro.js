@@ -61,7 +61,7 @@ module.exports = {
           ["JSON mode (03)", "Guarantees valid JSON, not your fields or types", "Structured output with a Pydantic schema"],
           ["MCP's HTTP + SSE transport (10)", "Replaced by Streamable HTTP in the March 2025 MCP spec", "stdio and Streamable HTTP"],
           ["pyenv, venv + pip, conda (01)", "Three tools for what one now does, ten times faster", "uv (plain pip kept as a fallback)"],
-          ["Phoenix \"Inferences\" drift view (17)", "Removed from Arize Phoenix; current Phoenix (v21) is tracing and evals", "Drift checks in code (17_5), Phoenix for tracing (17_6)"],
+          ["Phoenix \"Inferences\" drift view (17)", "Removed from Arize Phoenix; current Phoenix (v21) is tracing and evals", "Drift checks in code (17_3)"],
           ["IBM ACP, ANP (24, self-paced)", "ACP merged into A2A under the Linux Foundation in 2025; ANP has little adoption", "A2A (repo folder 13_a2a)"],
           ["StructuredTool (06)", "@tool with a Pydantic argument schema does the same, more simply", "@tool + bind_tools"],
         ] },
