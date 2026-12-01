@@ -144,70 +144,72 @@ result = app.invoke({"message": "", "sentiment": ""})`,
       kind: "explainer",
       title: "Letting the Graph Choose",
       demo: M + "07_3_stock_news_sentiment_graph.py",
-      split: [1, 1.1],
-      what: "A conditional edge calls a small function after a node. The function reads the state and names the next node.",
+      split: [1, 1.15],
+      what: "A conditional edge reads the state after a node and names the next node. Here the news decides the ending.",
       flow: [
         { icon: "FaNewspaper", label: "Fetch news" },
         { icon: "FaScaleBalanced", label: "Good or bad?" },
         { icon: "FaRoute", label: "Pick an ending" },
       ],
       why: [
-        "Loan approved? → send the papers. Rejected? → explain why.",
-        "Enough balance? → transfer. Not enough? → decline.",
-        "Logged in? → continue. Not? → ask again.",
+        "Loan approved? → papers. Rejected? → explain.",
+        "Enough balance? → transfer. Else → decline.",
+        "07_2: plain edges only, no choice.",
       ],
-      exampleTitle: "Example: \"hdfcbank\"",
+      exampleTitle: "Our run: \"HDFC Bank\"",
       trace:
-`normalize_symbol:   hdfcbank -> HDFC Bank
-fetch_news:         latest Google News headlines
-classify_sentiment: positive
-route:              positive -> invest_summary
-                    negative -> alternatives_summary`,
-      terms: "In code: **add_conditional_edges(\"classify_sentiment\", route_by_sentiment, {...})**. 07_2 is the same idea with plain edges only; 07_4 routes questions to specialists.",
+`fetch_news: 5 Google News headlines
+  - HDFC Bank vaults 30% from Oct low...
+  - Share Price Rallies Nearly 25% in Nov...
+classify:   positive
+route:      positive -> why_buy
+            (negative -> alternatives)`,
+      terms: "In code: **add_conditional_edges(\"classify\", lambda state: state[\"sentiment\"], {...})**.",
       takeaway: "A function looks at the state and picks the next step.",
     },
     {
       kind: "explainer",
       title: "Chat Graphs",
-      demo: M + "07_5_message_graph_bank_faq.py",
+      demo: M + "07_4_chat_graph_bank_faq.py",
       split: [1, 1.1],
       what: "For a chat assistant, the state is simply the conversation: a list of messages. Each turn adds to the list.",
       flow: [
         { icon: "FaUser", label: "Question" },
         { icon: "FaMagnifyingGlass", label: "Find FAQ" },
-        { icon: "FaComments", label: "Reply" },
+        { icon: "FaComments", label: "Answer" },
       ],
       why: [
         "Follow-up questions work: the history is in the state.",
         "No separate fields for question, answer, context.",
         "Off-topic questions get a polite \"no\".",
       ],
-      exampleTitle: "Example: a bank FAQ bot",
+      exampleTitle: "Our run: a bank FAQ bot",
       trace:
 `User: How do I report a lost debit card?
-Bot:  Call 1-800-123-4567 or use the app.
+  (FAQ match 0.94)
+Bot:  Call customer service or use the app.
 User: And how long until I get a new one?
-Bot:  (uses the history: "a new one" = card)
+Bot:  Usually 5 to 10 business days.
 User: What's the weather like today?
-Bot:  Sorry, I can only help with banking.`,
-      terms: "In code: a state with **messages: Annotated[list, add_messages]** (or the ready-made **MessagesState**).",
+Bot:  I'm unable to provide weather info.`,
+      terms: "In code: **messages: Annotated[list, add_messages]** – append, don't replace.",
       takeaway: "In a chat graph, the conversation is the state.",
     },
     {
       kind: "explainer",
       title: "Watching a Graph Run",
-      demo: M + "07_6_streaming_stock_recommendation.py  ·  " + M + "langgraph.json",
+      demo: M + "07_5_streaming_price_history.py  ·  " + M + "langgraph.json",
       split: [1, 1.15],
-      what: "Normally invoke() waits for the whole graph to finish. Streaming shows each step – or each word – as soon as it is ready.",
+      what: "Normally invoke() waits for the whole graph. Streaming shows each step – or each word – as soon as it is ready.",
       flow: [
-        { icon: "FaPlay", label: "Step done" },
-        { icon: "FaTowerBroadcast", label: "Sent at once" },
-        { icon: "FaDesktop", label: "User sees it" },
+        { icon: "FaChartLine", label: "Fetch 1 year" },
+        { icon: "FaRobot", label: "LLM summary" },
+        { icon: "FaDesktop", label: "Shown live" },
       ],
       why: [
-        "Users see progress instead of a spinner.",
-        "stream_mode=\"updates\": one message per finished step.",
-        "stream_mode=\"messages\": the LLM's words as they come.",
+        "**\"updates\":** one message per finished step.",
+        "**\"messages\":** the LLM's words as they come.",
+        "Our run: INFY Rs 1,546 → 978 → 1,184.",
       ],
       exampleTitle: "LangGraph Studio: see the graph",
       code:
@@ -216,14 +218,14 @@ uv pip install "langgraph-cli[inmem]"
 langgraph dev --tunnel      # opens Studio
 # "domain not allowed"? Advanced settings ->
 #   Allowed domains: *.trycloudflare.com
-# pick stock_news, input: hdfcbank`,
-      terms: "Studio draws the graph, runs it, and shows the state after every step.",
+# pick stock_news, input: HDFC Bank`,
+      terms: "Studio draws the graph from 07_3, runs it, and shows the state after every step.",
       takeaway: "Stream to show progress; open Studio to see inside.",
     },
     {
       kind: "explainer",
       title: "Testing a Node",
-      demo: M + "07_7_testing_nodes_in_isolation.py   (2 tests, no API key)",
+      demo: M + "07_6_testing_a_node.py   (2 tests, no API key)",
       split: [1, 1.2],
       what: "A node is just a function, so you can test it like one. Give it a fake LLM that always answers the same thing.",
       flow: [
@@ -243,6 +245,8 @@ langgraph dev --tunnel      # opens Studio
     if label not in CATEGORIES:
         label = "general"
     return {"category": label}
+
+graph.add_node("classify", lambda state: classify(state, llm))
 
 def test_classify_falls_back_on_an_unexpected_label():
     fake_llm = FakeListChatModel(responses=["Billing"])
