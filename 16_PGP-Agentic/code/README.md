@@ -115,13 +115,13 @@ Run `3_4_create_sales_db.py` first: it creates the `sales.db` that `3_5` and `3_
 
 | File | Copied from |
 |---|---|
-| `session_6/6_1_crewai_basics.py` | `14_advanced/13_crew_ai/13_1_crewai_basics.py` (one agent, one task, local `qwen3:8b` via Ollama) |
-| `session_6/6_2_crewai_context_and_memory.py` | `14_advanced/13_crew_ai/13_2_crewai_context_and_memory.py` |
-| `session_6/6_3_crew_vs_flow.py` | `14_advanced/13_crew_ai/13_3_crew_vs_flow.py` |
-| `session_6/6_4_hierarchical_crew.py` | `14_advanced/13_crew_ai/13_4_hierarchical_crew.py` |
-| `session_6/6_5_human_in_the_loop.py` | `14_advanced/13_crew_ai/13_5_human_in_the_loop.py` |
-| `session_6/6_6_guardrails_and_reliability.py` | `14_advanced/13_crew_ai/13_8_guardrails_and_reliability.py` |
-| `session_6/6_7_crewai_observability.py` | `4_crewai/4_5_crewai_observability.py` (also `14_advanced/13_crew_ai/13_9_crewai_observability.py`) |
+| `session_6/6_1_crewai_basics.py` | `14_advanced/13_crew_ai/13_1_crewai_basics.py` (since simplified there; this copy uses local `qwen3:8b` via Ollama) |
+| `session_6/6_2_crewai_context_and_memory.py` | `14_advanced/13_crew_ai/13_2_context_and_memory.py` (since simplified there) |
+| `session_6/6_3_crew_vs_flow.py` | `14_advanced/13_crew_ai/13_3_crew_vs_flow.py` (since simplified there) |
+| `session_6/6_4_hierarchical_crew.py` | `14_advanced/13_crew_ai/13_4_hierarchical_crew.py` (since simplified there) |
+| `session_6/6_5_human_in_the_loop.py` | `14_advanced/13_crew_ai/13_5_human_in_the_loop.py` (since removed there) |
+| `session_6/6_6_guardrails_and_reliability.py` | `14_advanced/13_crew_ai/13_8_guardrails_and_reliability.py` (since removed there) |
+| `session_6/6_7_crewai_observability.py` | `4_crewai/4_5_crewai_observability.py` (also `14_advanced/13_crew_ai/13_9_crewai_observability.py`, since removed there) |
 
 ## Session 7: Microsoft Agent Framework and AutoGen
 
