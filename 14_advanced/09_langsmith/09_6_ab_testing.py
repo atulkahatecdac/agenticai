@@ -1,80 +1,183 @@
-# A/B testing: which of two good answers do customers prefer?
+# Step 6 - A/B testing: which version is better?
 #
-# 09_5 asked "is the answer correct?". Here both versions use the policy, so both
-# are correct - the question is which STYLE is better:
-#   A: short and direct
-#   B: warm and friendly
-# We run each as an experiment, then evaluate_comparative() shows the judge
-# both answers for the same question and asks it to pick one.
-#
-# Run 09_3 first.
+# Two prompt styles, the same (fixed) assistant, the same dataset and the
+# same two scorers from 09_4:
+#   Variant A: friendly, explains in detail
+#   Variant B: short and direct
+# Both can be correct - the length rule shows which one stays short.
 
-import os
-import time
+import csv
+from pathlib import Path
+from typing import TypedDict
 
 from dotenv import load_dotenv
-from langchain_openai import ChatOpenAI
 from langsmith import evaluate
-from langsmith.evaluation import evaluate_comparative
-
-from support_bot import DATASET_NAME, POLICY
+from langchain_openai import ChatOpenAI
+from langgraph.graph import StateGraph, START, END
 
 load_dotenv(override=True)
-os.environ["LANGSMITH_PROJECT"] = "agenticai-09-langsmith-demo"
 
-bot_llm = ChatOpenAI(model="gpt-4o-mini", temperature=0)
-judge_llm = ChatOpenAI(model="gpt-4o", temperature=0)
+DATASET_NAME = "insurance-support-evaluation"
+DATA_FOLDER = Path(__file__).resolve().parent / "data"
 
-
-def answer(question, style):
-    prompt = f"""You are a customer support assistant. Answer using ONLY this policy. {style}
-
-Policy:
-{POLICY}
-
-Customer: {question}"""
-    return bot_llm.invoke(prompt).content
+llm = ChatOpenAI(model="gpt-4o-mini", temperature=0)
 
 
-def predict_a(inputs):
-    return {"answer": answer(inputs["question"], "Reply in one short sentence.")}
+# The state passed from node to node
+class InsuranceState(TypedDict):
+    customer_id: str
+    question: str
+    plan: str
+    policy_text: str
+    answer: str
 
 
-def predict_b(inputs):
-    return {"answer": answer(inputs["question"], "Be warm and friendly, in 2-3 sentences.")}
+# Node 1: Look up the customer's plan
+def lookup_customer(state: InsuranceState):
+    with open(DATA_FOLDER / "customers.csv", newline="", encoding="utf-8") as f:
+        for customer in csv.DictReader(f):
+            if customer["customer_id"] == state["customer_id"]:
+                return {"plan": customer["plan"]}
+    raise ValueError("Customer ID not found")
 
 
-# The judge sees BOTH answers and picks one
-def preference(runs, example):
-    run_a, run_b = runs
-    prompt = f"""A customer asked: {example.inputs['question']}
-
-Answer A: {run_a.outputs['answer']}
-
-Answer B: {run_b.outputs['answer']}
-
-Which answer would the customer prefer? Reply with one letter: A or B."""
-    winner = judge_llm.invoke(prompt).content.strip().upper()[:1]
-    if winner == "A":
-        return {"key": "preference", "scores": {run_a.id: 1, run_b.id: 0}}
-    return {"key": "preference", "scores": {run_a.id: 0, run_b.id: 1}}
+# Node 2: Load the policy that matches the plan
+def load_policy(state: InsuranceState):
+    if state["plan"] == "Comprehensive":
+        policy_file = DATA_FOLDER / "comprehensive_policy.txt"
+    else:
+        policy_file = DATA_FOLDER / "basic_policy.txt"
+    return {"policy_text": policy_file.read_text(encoding="utf-8")}
 
 
-results_a = evaluate(predict_a, data=DATASET_NAME, experiment_prefix="ab-short")
-results_b = evaluate(predict_b, data=DATASET_NAME, experiment_prefix="ab-friendly")
+# Node 3, variant A: friendly and explanatory
+def generate_answer_a(state: InsuranceState):
+    prompt = f"""
+You are a friendly car insurance customer-support assistant.
 
-time.sleep(5)   # give LangSmith a moment to store both experiments
+Explain the answer clearly and politely.
+Provide a little detail to help the customer understand.
+Answer using ONLY the policy text below.
+Do not invent coverage or guarantee claim approval.
 
-comparison = evaluate_comparative(
-    (results_a.experiment_name, results_b.experiment_name),
-    evaluators=[preference],
-)
+Customer plan:
+{state['plan']}
 
-a_wins = b_wins = 0
-for row in comparison:
-    run_a, run_b = row["evaluation_results"]["runs"]
-    scores = row["evaluation_results"]["feedback.preference"].scores
-    a_wins += scores[run_a.id]
-    b_wins += scores[run_b.id]
+Customer question:
+{state['question']}
 
-print(f"\nA (short) won {a_wins} times, B (friendly) won {b_wins} times.")
+Policy text:
+{state['policy_text']}
+"""
+    response = llm.invoke(prompt)
+    return {"answer": response.content}
+
+
+# Node 3, variant B: short and direct
+def generate_answer_b(state: InsuranceState):
+    prompt = f"""
+You are a car insurance customer-support assistant.
+
+Give a short, direct answer.
+Use simple language and avoid unnecessary explanation.
+Answer using ONLY the policy text below.
+Do not invent coverage or guarantee claim approval.
+
+Customer plan:
+{state['plan']}
+
+Customer question:
+{state['question']}
+
+Policy text:
+{state['policy_text']}
+"""
+    response = llm.invoke(prompt)
+    return {"answer": response.content}
+
+
+# Build one graph per variant - only the generate_answer node differs
+def build_assistant(generate_answer):
+    graph = StateGraph(InsuranceState)
+    graph.add_node("lookup_customer", lookup_customer)
+    graph.add_node("load_policy", load_policy)
+    graph.add_node("generate_answer", generate_answer)
+    graph.add_edge(START, "lookup_customer")
+    graph.add_edge("lookup_customer", "load_policy")
+    graph.add_edge("load_policy", "generate_answer")
+    graph.add_edge("generate_answer", END)
+    return graph.compile()
+
+app_a = build_assistant(generate_answer_a)
+app_b = build_assistant(generate_answer_b)
+
+
+# The targets: evaluate() calls one of these once per test question
+def ask(app, inputs):
+    result = app.invoke({
+        "customer_id": inputs["customer_id"],
+        "question": inputs["question"],
+        "plan": "",
+        "policy_text": "",
+        "answer": "",
+    })
+    return {"answer": result["answer"]}
+
+def target_a(inputs):
+    return ask(app_a, inputs)
+
+def target_b(inputs):
+    return ask(app_b, inputs)
+
+
+# Scorer 1 - a rule: is the answer short enough?
+def concise_answer(outputs):
+    word_count = len(outputs["answer"].split())
+    return {"key": "concise", "score": word_count <= 80,
+            "comment": f"Answer contains {word_count} words."}
+
+
+# Scorer 2 - an LLM judge: does the answer mean the same as the expected one?
+judge_llm = ChatOpenAI(model="gpt-4o-mini", temperature=0)
+
+def correctness_llm_judge(inputs, outputs, reference_outputs):
+    prompt = f"""
+You are evaluating an insurance customer-support assistant.
+
+Compare the assistant's answer with the expected answer.
+
+Customer question:
+{inputs['question']}
+
+Expected answer:
+{reference_outputs['answer']}
+
+Assistant's answer:
+{outputs['answer']}
+
+Is the assistant's answer factually consistent with the expected answer?
+
+Allow different wording, but do not allow incorrect coverage information.
+
+Reply with only YES or NO.
+"""
+    response = judge_llm.invoke(prompt)
+    return {"key": "correctness",
+            "score": response.content.strip().upper().startswith("YES"),
+            "comment": response.content}
+
+
+# Run both variants on the same dataset, with the same scorers
+print("\n--- Running variant A (friendly) ---")
+results_a = evaluate(target_a, data=DATASET_NAME,
+                     evaluators=[concise_answer, correctness_llm_judge],
+                     experiment_prefix="insurance-ab-A-friendly")
+
+print("\n--- Running variant B (short) ---")
+results_b = evaluate(target_b, data=DATASET_NAME,
+                     evaluators=[concise_answer, correctness_llm_judge],
+                     experiment_prefix="insurance-ab-B-short")
+
+print("\nVariant A experiment:", results_a.experiment_name)
+print("Variant B experiment:", results_b.experiment_name)
+print("In LangSmith: open the dataset, tick both experiments, click Compare.")

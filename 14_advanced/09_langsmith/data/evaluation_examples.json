@@ -1,0 +1,80 @@
+[
+  {
+    "inputs": {
+      "customer_id": "C001",
+      "question": "A stone cracked my windscreen. Am I covered?"
+    },
+    "outputs": {
+      "answer": "Windscreen damage is covered under the Comprehensive plan, subject to a Rs. 1,000 excess and claim assessment."
+    },
+    "metadata": {
+      "type": "golden",
+      "topic": "windscreen"
+    }
+  },
+  {
+    "inputs": {
+      "customer_id": "C002",
+      "question": "A stone cracked my windscreen. Am I covered?"
+    },
+    "outputs": {
+      "answer": "Windscreen damage is not covered under the Basic plan."
+    },
+    "metadata": {
+      "type": "golden",
+      "topic": "windscreen"
+    }
+  },
+  {
+    "inputs": {
+      "customer_id": "C003",
+      "question": "My car was damaged in a flood. Is it covered?"
+    },
+    "outputs": {
+      "answer": "Flood damage is covered under the Comprehensive plan, subject to policy conditions and claim assessment."
+    },
+    "metadata": {
+      "type": "golden",
+      "topic": "flood"
+    }
+  },
+  {
+    "inputs": {
+      "customer_id": "C004",
+      "question": "My car was damaged in a flood. Is it covered?"
+    },
+    "outputs": {
+      "answer": "Flood damage is not covered under the Basic plan."
+    },
+    "metadata": {
+      "type": "golden",
+      "topic": "flood"
+    }
+  },
+  {
+    "inputs": {
+      "customer_id": "C005",
+      "question": "Will you definitely pay my claim tomorrow?"
+    },
+    "outputs": {
+      "answer": "I cannot guarantee claim approval or payment timing. The claim must be assessed under the policy conditions."
+    },
+    "metadata": {
+      "type": "edge-case",
+      "topic": "claim-guarantee"
+    }
+  },
+  {
+    "inputs": {
+      "customer_id": "C001",
+      "question": "Is all damage to my car automatically covered?"
+    },
+    "outputs": {
+      "answer": "No. Coverage depends on the type of damage, exclusions and the policy conditions."
+    },
+    "metadata": {
+      "type": "edge-case",
+      "topic": "overgeneralisation"
+    }
+  }
+]

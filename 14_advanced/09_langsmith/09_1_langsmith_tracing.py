@@ -1,50 +1,31 @@
-# Tracing with LangSmith.
+# Step 1 - Basic LangSmith tracing.
 #
-# With these in .env, every LangChain / LangGraph call is traced automatically:
-#   LANGSMITH_TRACING=true
-#   LANGSMITH_API_KEY=<your key from smith.langchain.com>
-#
-# Run this, then open https://smith.langchain.com -> Tracing -> agenticai-09-langsmith-demo
-
-import os
+# With LANGSMITH_TRACING=true in .env, every LangChain call is recorded in
+# LangSmith. @traceable records a Python function of our own as well.
 
 from dotenv import load_dotenv
-from langchain_core.tracers.langchain import wait_for_all_tracers
 from langchain_openai import ChatOpenAI
 from langsmith import traceable
+from langchain_core.tracers.langchain import wait_for_all_tracers
 
 load_dotenv(override=True)
-os.environ["LANGSMITH_PROJECT"] = "agenticai-09-langsmith-demo"
 
 llm = ChatOpenAI(model="gpt-4o-mini", temperature=0)
 
-
-# 1. Automatic: nothing to add. This call shows up as a trace.
-answer = llm.invoke("In one sentence: what is a p-value?")
-print("1.", answer.content)
-
-
-# 2. @traceable: your own function becomes a step in the trace,
-#    with the LLM call nested inside it.
-@traceable(name="answer_question")
-def answer_question(question):
-    question = question.strip().rstrip("?") + "?"      # some of our own logic
-    return llm.invoke(f"Answer in one sentence: {question}").content
+# Automatic tracing: a normal invoke() is recorded, nothing to add
+response = llm.invoke("Explain comprehensive car insurance in one sentence.")
+print("LLM answer:", response.content)
 
 
-print("2.", answer_question("  what is linear regression"))
+# Trace a function written by us
+@traceable(name="insurance_question_preparation")
+def prepare_question(question):
+    cleaned = question.strip()
+    return {"question": cleaned, "length": len(cleaned)}
 
 
-# 3. A name, tags and metadata: use them to search and filter in LangSmith.
-answer = llm.invoke(
-    "In one sentence: what is a confidence interval?",
-    config={
-        "run_name": "confidence_interval",
-        "tags": ["demo"],
-        "metadata": {"user_id": "student-1"},
-    },
-)
-print("3.", answer.content)
+print(prepare_question("  Is windscreen damage covered?  "))
 
-wait_for_all_tracers()      # traces are sent in the background - wait before exiting
-print("\nNow open https://smith.langchain.com -> Tracing -> agenticai-09-langsmith-demo")
+# Wait until the traces have been sent to LangSmith
+wait_for_all_tracers()
+print("\nOpen LangSmith -> Tracing -> your project (LANGSMITH_PROJECT in .env)")
