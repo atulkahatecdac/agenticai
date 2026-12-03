@@ -25,8 +25,8 @@ warnings.filterwarnings("ignore", category=LangChainPendingDeprecationWarning)
 load_dotenv(override=True)
 
 # .env's LANGSMITH_PROJECT is shared with other exercises in this repo (a
-# CrewAI market-research demo) - use a dedicated project here, same reasoning
-# as 14_advanced/09_langsmith/09_1_langsmith_tracing.py, so traces don't mix.
+# CrewAI market-research demo) - use a dedicated project here, so traces
+# don't mix.
 os.environ["LANGSMITH_PROJECT"] = "agenticai-15-real-support-rag"
 
 sys.stdout.reconfigure(encoding="utf-8")
@@ -45,8 +45,8 @@ sys.stdout.reconfigure(encoding="utf-8")
 #     LANGSMITH_API_KEY set (already in .env), every LangChain run in this
 #     process is traced automatically. tracing_v2_enabled() below is only
 #     used to grab each run's URL afterward to prove it landed there - not
-#     to turn tracing on (it's already on). Same distinction drawn in
-#     14_advanced/09_langsmith/09_1_langsmith_tracing.py's part 1.
+#     to turn tracing on (it's already on). Same point as
+#     14_advanced/09_langsmith/09_1_langsmith_tracing.py.
 #
 # LangSmith also builds the retriever-then-LLM tree automatically, the
 # same way Langfuse's CallbackHandler does - open a run in the LangSmith

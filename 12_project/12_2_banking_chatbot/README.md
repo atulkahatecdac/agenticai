@@ -98,7 +98,7 @@ demo prompts against the new code (regression check) before moving on.
 10. **`12_2_10_eval_and_observability/`** — A baseline eval suite (the deck's four
     canonical prompts: balance / last-5-transactions / balance+transactions /
     address-change, checked for correct routing + tool selection) plus LangSmith
-    tracing, following `14_advanced/09_langsmith/09_2_trace_langgraph_agent_end_to_end.py`.
+    tracing, as in `14_advanced/09_langsmith/09_2_trace_langgraph_agent.py`.
     Demo failure case: a stale-cache balance discrepancy, found via trace.
     *(slides 13-14)*
 
