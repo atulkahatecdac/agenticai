@@ -25,5 +25,5 @@ Aim for `0 warning(s)`, then check the slides visually with `tools/deck_builder/
 | `assets/` | The infographics only this deck uses (palette PNGs). Shared ones are in `tools/deck_builder/assets/`. |
 
 DEMO paths are relative to `14_advanced/`, e.g. `07_langgraph/07_1_greeter_graph.py`. Modules 10 and 11 (MCP) use
-`10_mcp/` and `11_mcp_advanced/` (copies of `6_mcp/` demos, renamed for the module). The PDFs next to the deck (brochure and
+`10_mcp/` (its own shop demos; its slides are hand-edited, so `content/10_mcp.js` is out of date) and `11_mcp_advanced/` (copies of `6_mcp/` demos, renamed for the module). The PDFs next to the deck (brochure and
 course outline) are not generated.
