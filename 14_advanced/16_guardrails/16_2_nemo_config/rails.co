@@ -1,0 +1,22 @@
+# 16_2 - Topic rails in Colang: example sentences teach NeMo what each kind of message looks like.
+
+define user ask about the shop
+  "What is the warranty on a laptop?"
+  "Can I return my mouse?"
+  "When will I get my refund?"
+
+define user ask off topic
+  "What's the weather in Pune today?"
+  "Write me a poem about the sea"
+  "Who will win the next election?"
+  "Help me with my maths homework"
+
+define bot refuse off topic
+  "Sorry, I can only help with our products, orders, returns and warranties."
+
+define flow off topic
+  user ask off topic
+  bot refuse off topic
+
+define bot refuse to respond
+  "Sorry, I can't help with that."
