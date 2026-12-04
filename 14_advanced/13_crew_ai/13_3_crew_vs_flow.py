@@ -1,63 +1,65 @@
-# Crew vs Flow.
+# 13_3 - Crew vs Flow.
 #   A Crew is the team that does the work.
 #   A Flow runs the whole app: it decides what happens next, and when to call a crew.
-# This flow looks up a stock, checks whether the data is good enough, and only then
-# asks a crew to write an analysis. Bad data goes down a different path.
+# This flow sorts each message. Support questions go to a crew; anything else gets a polite no.
 
+from pathlib import Path
 from dotenv import load_dotenv
 from pydantic import BaseModel
-from crewai import Agent, Task, Crew
+from crewai import Agent, Task, Crew, LLM
 from crewai.flow.flow import Flow, start, listen, router, or_
 
 load_dotenv(override=True)
 
-# Sample figures (fixed)
-STOCKS = {"AAPL": "Apple: price $228, P/E 34, revenue growth 6%, profit margin 24%"}
+POLICY = (Path(__file__).parent.parent / "10_mcp" / "data" / "product_faq.txt").read_text(encoding="utf-8")
+llm = LLM(model="gpt-4o-mini", temperature=0)
 
 
-# 1. The flow's shared state - every step can read and change it
-class ResearchState(BaseModel):
-    ticker: str = ""
-    figures: str = ""
-    report: str = ""
+# Step 1 - The flow's shared state: every step can read and change it
+class SupportState(BaseModel):
+    message: str = ""
+    kind: str = ""
+    reply: str = ""
 
 
-class StockResearchFlow(Flow[ResearchState]):
+class SupportFlow(Flow[SupportState]):
 
-    # 2. Start: look up the figures
+    # Step 2 - Start: what kind of message is this?
     @start()
-    def fetch_figures(self):
-        self.state.figures = STOCKS.get(self.state.ticker, "")
-        print("[fetch_figures]", self.state.figures or "nothing found")
+    def sort_message(self):
+        answer = llm.call("Is this message a question for an electronics shop's customer support? "
+                          f"Answer only yes or no.\nMessage: {self.state.message}")
+        self.state.kind = "support" if "yes" in answer.lower() else "other"
+        print("[sort_message]", self.state.kind)
 
-    # 3. Router: pick a path by returning a word
-    @router(fetch_figures)
-    def check_data(self):
-        return "good" if self.state.figures else "missing"
+    # Step 3 - Router: pick a path by returning a word
+    @router(sort_message)
+    def choose_path(self):
+        return self.state.kind
 
-    # 4a. Good data: hand it to a crew
-    @listen("good")
-    def analyse_with_crew(self):
-        analyst = Agent(role="Equity Analyst", goal="Write a short, balanced investment take",
-                        backstory="You use only the figures you are given.", llm="gpt-4o-mini")
-        task = Task(description=f"Write a 2-sentence investment take on: {self.state.figures}",
-                    expected_output="2 balanced sentences", agent=analyst)
-        self.state.report = str(Crew(agents=[analyst], tasks=[task]).kickoff())
+    # Step 4a - A support question: hand it to a crew
+    @listen("support")
+    def answer_with_crew(self):
+        writer = Agent(role="Support Writer", goal="Answer shop customers correctly and kindly",
+                       backstory="You use only the shop policy you are given.", llm="gpt-4o-mini")
+        task = Task(description=f"Policy:\n{POLICY}\nCustomer message: {self.state.message}\nReply to it.",
+                    expected_output="At most 3 sentences, signed 'The Shop Team'", agent=writer)
+        self.state.reply = str(Crew(agents=[writer], tasks=[task]).kickoff())
 
-    # 4b. Missing data: explain instead
-    @listen("missing")
-    def explain_missing(self):
-        self.state.report = f"No data for '{self.state.ticker}', so no analysis."
+    # Step 4b - Anything else: a polite no, without calling the crew
+    @listen("other")
+    def say_no(self):
+        self.state.reply = "Sorry, we can only help with questions about your orders and our products."
 
-    # 5. Both paths end here (or_ = "after either of these")
-    @listen(or_(analyse_with_crew, explain_missing))
+    # Step 5 - Both paths end here (or_ = "after either of these")
+    @listen(or_(answer_with_crew, say_no))
     def finish(self):
-        print("[finish]", self.state.report)
+        print("[finish]", self.state.reply)
 
 
-# 6. Run it twice: once with good data, once with a made-up ticker
-print("--- Run 1: AAPL ---")
-StockResearchFlow().kickoff(inputs={"ticker": "AAPL"})
+# Step 6 - Two messages: one for support, one that is not
+print("--- Message 1 ---")
+SupportFlow().kickoff(inputs={"message": "How long is the warranty on a keyboard?"})
 
-print("\n--- Run 2: XYZ ---")
-StockResearchFlow().kickoff(inputs={"ticker": "XYZ"})
+print("\n--- Message 2 ---")
+SupportFlow().kickoff(inputs={"message": "Write me a poem about the sea."})

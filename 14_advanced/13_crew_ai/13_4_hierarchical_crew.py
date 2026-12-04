@@ -1,51 +1,55 @@
-# A crew with a manager.
-# Normally the tasks run in a fixed order. Here a manager agent decides which
-# specialist to ask, reads their answers, and writes the final recommendation.
+# 13_4 - A crew with a manager.
+# Normally the tasks run in a fixed order. Here a Support Manager decides which
+# specialist to ask, reads their answers, and makes the final call on Asha's case.
 
+import sqlite3
+from pathlib import Path
 from dotenv import load_dotenv
 from crewai import Agent, Task, Crew, Process
 from crewai.tools import tool
 
 load_dotenv(override=True)
 
-# Sample data (fixed)
-FIGURES = "Microsoft: price $420, P/E 35, revenue growth 16%, profit margin 36%, debt/equity 0.3"
-NEWS = "- Cloud revenue beats forecasts\n- New AI features announced for Office\n- EU opens a review of a cloud deal"
+SHOP = Path(__file__).parent.parent / "10_mcp"   # shop.db and the FAQ from module 10
 
 
-# 1. Two tools
-@tool("Figures")
-def get_figures(ticker: str) -> str:
-    """Get the key financial figures for a stock."""
-    return FIGURES
+# Step 1 - Two tools: one reads the orders, one reads the policy
+@tool("Look up orders")
+def look_up_orders(customer_name: str) -> str:
+    """Look up a customer's orders: order id, product, amount, status and delivery date."""
+    with sqlite3.connect(SHOP / "shop.db") as con:
+        rows = con.execute("""SELECT o.id, o.product, o.amount, o.status, o.order_date
+                              FROM customers c JOIN orders o ON c.id = o.customer_id
+                              WHERE c.name = ?""", (customer_name,)).fetchall()
+    return str(rows)
 
-@tool("News")
-def get_news(ticker: str) -> str:
-    """Get recent news headlines for a stock."""
-    return NEWS
+@tool("Read policy")
+def read_policy() -> str:
+    """Read the shop's warranty and return policy for every product."""
+    return (SHOP / "data" / "product_faq.txt").read_text(encoding="utf-8")
 
 
-# 2. Three specialists
-fundamentals = Agent(role="Fundamentals Analyst", goal="Judge the company's financial health",
-                     backstory="You read growth, margins and debt.", tools=[get_figures], llm="gpt-4o-mini")
-news = Agent(role="News Analyst", goal="Judge what recent news means for the stock",
-             backstory="You read headlines and judge the mood.", tools=[get_news], llm="gpt-4o-mini")
-valuation = Agent(role="Valuation Analyst", goal="Judge whether the stock looks cheap or expensive",
-                  backstory="You compare the P/E with growth.", tools=[get_figures], llm="gpt-4o-mini")
+# Step 2 - Three specialists
+clerk = Agent(role="Order Clerk", goal="Find the customer's orders and delivery dates",
+              backstory="You report what the shop database says.", tools=[look_up_orders], llm="gpt-4o-mini")
+policy = Agent(role="Policy Expert", goal="Say what the policy allows for a product",
+               backstory="You quote the warranty and return rules exactly.", tools=[read_policy], llm="gpt-4o-mini")
+writer = Agent(role="Reply Writer", goal="Write short, friendly replies to customers",
+               backstory="You use only the facts you are given.", llm="gpt-4o-mini")
 
-# 3. The manager - it delegates and reviews, but does no research itself
-manager = Agent(role="Research Manager",
-                goal="Get one final buy/hold/sell recommendation from the specialists",
-                backstory="You ask the right specialist, review what they say, and decide. "
-                          "Use at most 5 steps.",
-                llm="gpt-4o-mini")
+# Step 3 - The manager: it hands out the work and decides, but does no lookups itself
+manager = Agent(role="Support Manager",
+                goal="Decide what the shop should do for the customer, and send one reply",
+                backstory="You ask the right specialist, check what they say, and decide.",
+                llm="gpt-4o")
 
-# 4. One task with no agent - the manager decides who works on it
-task = Task(description="Give a buy/hold/sell recommendation for MSFT. Ask the specialists you need.",
-            expected_output="Buy, hold or sell, with one reason each from fundamentals, news and valuation")
+# Step 4 - One task with no agent: the manager decides who works on it
+task = Task(description="Today is 4 December 2026. Asha Rao says her mouse stopped working and "
+                        "wants her money back. Decide: refund, replacement under warranty, or nothing.",
+            expected_output="The decision with one reason, then the reply to Asha signed 'The Shop Team'")
 
-# 5. A hierarchical crew
-crew = Crew(agents=[fundamentals, news, valuation], tasks=[task],
+# Step 5 - A hierarchical crew
+crew = Crew(agents=[clerk, policy, writer], tasks=[task],
             process=Process.hierarchical, manager_agent=manager, verbose=True)
 
 print(crew.kickoff())

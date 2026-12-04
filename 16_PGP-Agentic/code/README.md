@@ -116,7 +116,7 @@ Run `3_4_create_sales_db.py` first: it creates the `sales.db` that `3_5` and `3_
 | File | Copied from |
 |---|---|
 | `session_6/6_1_crewai_basics.py` | `14_advanced/13_crew_ai/13_1_crewai_basics.py` (since simplified there; this copy uses local `qwen3:8b` via Ollama) |
-| `session_6/6_2_crewai_context_and_memory.py` | `14_advanced/13_crew_ai/13_2_context_and_memory.py` (since simplified there) |
+| `session_6/6_2_crewai_context_and_memory.py` | `14_advanced/13_crew_ai/13_2_context_and_memory.py` (since rewritten there as `13_2_context.py`, without memory) |
 | `session_6/6_3_crew_vs_flow.py` | `14_advanced/13_crew_ai/13_3_crew_vs_flow.py` (since simplified there) |
 | `session_6/6_4_hierarchical_crew.py` | `14_advanced/13_crew_ai/13_4_hierarchical_crew.py` (since simplified there) |
 | `session_6/6_5_human_in_the_loop.py` | `14_advanced/13_crew_ai/13_5_human_in_the_loop.py` (since removed there) |
