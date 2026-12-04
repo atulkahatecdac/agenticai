@@ -1,61 +1,49 @@
-# Better queries: rewrite the question before searching.
-#
-# A customer's casual question often uses different words from the formal policy text,
-# so a plain vector search can miss the right statement. Two fixes:
-#   HyDE        - ask the LLM for a FAKE answer in policy style, and search with that
-#   Multi-query - ask the LLM for several rephrasings, search with each, merge the results
+# 14_4 - Better searches: change the question before searching.
+# Customers write casually; the help centre is written formally, so plain search
+# can miss the right statement. Two fixes:
+#   HyDE        - ask the LLM for a FAKE answer in help-centre style, and search with that
+#   Multi-query - ask the LLM for 3 rewordings, search with each, merge the results
 
 import warnings
-
 from dotenv import load_dotenv
 from pydantic import BaseModel
 from langchain_openai import ChatOpenAI
 
-from policy_kb import search
+from shop_kb import search
 
 load_dotenv(override=True)
 warnings.filterwarnings("ignore", category=UserWarning)   # hide a harmless Pydantic warning
 
 llm = ChatOpenAI(model="gpt-4o-mini", temperature=0)
 
-question = ("I used up my whole cover in March. Is there any money left for a "
-            "new illness in June?")
+question = "My mouse keeps disconnecting. Is that something you fix for free?"
 print("QUESTION:", question)
 
-
-def show(title, docs):
-    print(f"\n{title}")
-    for d in docs:
-        print("  -", d)
-
-
-# 1. Plain search with the question itself
+# Step 1 - Plain search with the question itself
 plain = search(question)
-show("PLAIN SEARCH:", plain)
+print("\nPLAIN SEARCH:\n" + "\n".join(f"  - {s}" for s in plain))
 
-# 2. HyDE: search with a hypothetical answer (it doesn't have to be correct)
-fake_answer = llm.invoke(
-    "Write one sentence from a health insurance policy document describing the policy "
-    f"feature that answers this customer's question: {question}"
-).content
-print("\nHYPOTHETICAL ANSWER:", fake_answer)
-show("HyDE SEARCH:", search(fake_answer))
-
-
-# 3. Multi-query: search with several rephrasings and merge
-class Rephrasings(BaseModel):
-    queries: list[str]
+# Step 2 - HyDE: search with a made-up answer (it does not have to be right)
+fake = llm.invoke("Write the one sentence of an electronics shop's warranty and returns policy that "
+                  "would answer this question. Use formal policy wording, not a reply to the customer.\n"
+                  + question).content
+print("\nFAKE ANSWER:", fake)
+print("HyDE SEARCH:\n" + "\n".join(f"  - {s}" for s in search(fake)))
 
 
-rephrasings = llm.with_structured_output(Rephrasings).invoke(
-    f"Rewrite this question 3 ways, using the terms a health insurance policy document would use: {question}"
-).queries
-print("\nREPHRASINGS:\n" + "\n".join(f"  - {q}" for q in rephrasings))
+# Step 3 - Multi-query: search with 3 rewordings and merge, without duplicates
+class Rewordings(BaseModel):
+    questions: list[str]
+
+rewordings = llm.with_structured_output(Rewordings).invoke(
+    "Reword this question 3 ways, in the formal words of a shop's warranty and returns policy:\n"
+    + question).questions
+print("\nREWORDINGS:\n" + "\n".join(f"  - {q}" for q in rewordings))
 
 merged = []
-for q in [question] + rephrasings:
-    for doc in search(q):
-        if doc not in merged:          # the same document often comes back more than once
-            merged.append(doc)
-show(f"MULTI-QUERY: {len(merged)} unique results, these are NEW compared with the plain search:",
-     [d for d in merged if d not in plain])
+for q in [question] + rewordings:
+    for s in search(q):
+        if s not in merged:
+            merged.append(s)
+print(f"MULTI-QUERY: {len(merged)} different statements; new ones:")
+print("\n".join(f"  - {s}" for s in merged if s not in plain))

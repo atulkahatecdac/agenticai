@@ -1,18 +1,15 @@
-# Corrective RAG (CRAG): grade what was retrieved, then choose a source.
-#
-#   relevant chunks found -> answer from the knowledge base
-#   nothing relevant      -> search the web instead of guessing
-#
-# Self-RAG (14_2) checks the ANSWER. CRAG checks the RETRIEVED DOCUMENTS.
+# 14_3 - Corrective RAG: check the found statements first, then choose a source.
+#   something useful found -> answer from the help centre
+#   nothing useful         -> search the web instead of guessing
+# Self-RAG (14_2) checks the ANSWER. Corrective RAG checks what the search FOUND.
 
 import warnings
-
 from dotenv import load_dotenv
 from pydantic import BaseModel
 from langchain_openai import ChatOpenAI
 from langchain_tavily import TavilySearch
 
-from policy_kb import search
+from shop_kb import search
 
 load_dotenv(override=True)
 warnings.filterwarnings("ignore", category=UserWarning)   # hide a harmless Pydantic warning
@@ -22,40 +19,37 @@ web = TavilySearch(max_results=3)
 
 
 class Grade(BaseModel):
-    relevant: bool
+    useful: bool
 
 
-def is_relevant(question, doc):
+# Step 1 - Does one statement help answer the question?
+def is_useful(question, statement):
     return llm.with_structured_output(Grade).invoke(
-        f"Question: {question}\n\nDocument: {doc}\n\nDoes this document help answer the question?"
-    ).relevant
+        f"Question: {question}\nStatement: {statement}\nDoes this statement help answer the question?"
+    ).useful
 
 
+# Step 2 - Answer from the given text only
+def answer(question, text):
+    return llm.invoke("Answer using ONLY this text. Be brief.\n\nText:\n" + "\n".join(text)
+                      + f"\n\nQuestion: {question}").content
+
+
+# Step 3 - Corrective RAG: grade what was found, fall back to the web if nothing is useful
 def corrective_rag(question):
-    docs = search(question, k=3)
-    relevant = [d for d in docs if is_relevant(question, d)]
-    print(f"[grade] {len(relevant)} of {len(docs)} chunks are relevant")
-
-    if relevant:
-        print("[source] knowledge base")
-        context = relevant
-    else:
-        print("[source] web search")
-        context = [r["content"] for r in web.invoke({"query": question})["results"]]
-
-    return llm.invoke(
-        "Answer using ONLY the context. Be brief.\n\nContext:\n"
-        + "\n".join(context) + f"\n\nQuestion: {question}"
-    ).content
+    found = search(question, k=3)
+    useful = [s for s in found if is_useful(question, s)]
+    print(f"[grade] {len(useful)} of {len(found)} statements are useful")
+    if useful:
+        print("[source] help centre")
+        return answer(question, useful)
+    print("[source] web search")
+    return answer(question, [r["content"] for r in web.invoke({"query": question})["results"]])
 
 
-questions = [
-    # In the knowledge base
-    "What is the grace period if I miss my health insurance premium payment?",
-    # Not in the knowledge base -> web search
-    "What is Star Health Insurance's latest published claim settlement ratio?",
-]
-
-for q in questions:
-    print("\nQUESTION:", q)
-    print("ANSWER:", corrective_rag(q))
+# Step 4 - Two questions: one the help centre answers, one it does not
+for question in ["Is delivery free if my order is Rs. 1,200?",
+                 "What does a Logitech M240 wireless mouse cost in India?"]:
+    print("\nQUESTION:", question)
+    print("PLAIN RAG:", answer(question, search(question, k=3)))
+    print("CORRECTIVE RAG:", corrective_rag(question))
