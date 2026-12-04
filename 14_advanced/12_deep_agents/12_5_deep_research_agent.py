@@ -1,17 +1,14 @@
-# A "deep agent", 2025 style (like Claude Code or Deep Research): a normal tool-calling
-# loop plus four extras that let it work on a long, open task without losing track:
-#   1. a to-do list it writes and updates itself      (write_todos)
-#   2. files for long notes, outside its context      (write_file, read_file, ls)
-#   3. sub-agents, each with a fresh, empty context   (task)
+# 12_5 - A "deep agent", 2025 style (like Claude Code or Deep Research).
+# A normal tool-calling loop plus four extras, so it can work on a long, open task:
+#   1. a to-do list it writes and updates itself   (write_todos)
+#   2. files for long notes, outside its context   (write_file, read_file)
+#   3. sub-agents, each with a fresh, empty context (research)
 #   4. a detailed prompt that says how to use them
-# Needs OPENAI_API_KEY and TAVILY_API_KEY. LangChain's "deepagents" package needs
-# LangChain 1.x, so we build the four parts by hand here.
+# Needs OPENAI_API_KEY and TAVILY_API_KEY.
 
 import json
-import os
-from typing import Literal
+from pathlib import Path
 from dotenv import load_dotenv
-from pydantic import BaseModel
 from langchain_core.messages import HumanMessage, SystemMessage, ToolMessage
 from langchain_core.tools import tool
 from langchain_openai import ChatOpenAI
@@ -19,69 +16,43 @@ from langchain_tavily import TavilySearch
 
 load_dotenv(override=True)
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 llm = ChatOpenAI(model="gpt-4o-mini", temperature=0)
-
-TODOS = []      # the agent's to-do list
-FILES = {}      # its "file system": a dict, saved to disk at the end
 search = TavilySearch(max_results=4)
+FILES = {}      # the agent's "file system": a dict, saved to disk at the end
 
 
-# 1. Planning: a to-do list the agent writes and updates itself
-class Todo(BaseModel):
-    task: str
-    status: Literal["pending", "in_progress", "completed"]
-
-
+# Step 1 - The to-do list
 @tool
-def write_todos(todos: list[Todo]) -> str:
-    """Replace the whole to-do list (send every item each time, with its status).
-    Call it first to make the plan, and again after each step to update it."""
-    TODOS[:] = [t.model_dump() if isinstance(t, BaseModel) else dict(t) for t in todos]
-    mark = {"pending": "[ ]", "in_progress": "[>]", "completed": "[x]"}
-    print("   PLAN: " + " | ".join(f"{mark[t['status']]} {t['task']}" for t in TODOS))
+def write_todos(todos: list[str]) -> str:
+    """Replace the whole to-do list. Mark finished items with [x], open ones with [ ]."""
+    print("   TO-DO: " + " | ".join(todos))
     return "To-do list saved."
 
 
-# 2. Files: long notes live here, not in the context window
+# Step 2 - Files: long notes live here, not in the conversation
 @tool
 def write_file(path: str, content: str) -> str:
-    """Save text to a file in your workspace (overwrites)."""
+    """Save text to a file in your workspace."""
     FILES[path] = content
-    print(f"   FILE: wrote {path} ({len(content)} chars)")
+    print(f"   FILE: wrote {path} ({len(content)} characters)")
     return f"Saved {path}."
 
 
 @tool
 def read_file(path: str) -> str:
-    """Read a file from your workspace."""
-    return FILES.get(path, f"No file named {path}. Use ls().")
+    """Read a file from your workspace. Files so far are listed in every research() reply."""
+    return FILES.get(path, f"No file named {path}.")
 
 
-@tool
-def ls() -> str:
-    """List the files in your workspace."""
-    return "\n".join(f"{p} ({len(c)} chars)" for p, c in FILES.items()) or "(empty)"
-
-
-# 3. Sub-agents: each sub-question gets a fresh, empty context
 @tool
 def web_search(query: str) -> str:
     """Search the web. Returns titles, URLs and snippets."""
-    hits = search.invoke(query).get("results", [])
-    return "\n\n".join(f"{h['title']} ({h['url']})\n{h['content'][:500]}" for h in hits) or "No results."
+    hits = search.invoke(query)["results"]
+    return "\n\n".join(f"{h['title']} ({h['url']})\n{h['content'][:400]}" for h in hits)
 
 
-RESEARCHER_PROMPT = (
-    "You are a research sub-agent. Answer ONE question from the search results you are given; "
-    "call web_search once or twice more only if something important is missing. Reply with 4-6 "
-    "bullet points of facts, each with the source URL it came from - use only URLs that appear "
-    "in the search results. No introduction."
-)
-
-
+# Step 3 - One tool-calling loop, used by the main agent and by every sub-agent
 def run_loop(system, user, tools, max_steps, label):
-    """The same tool-calling loop as 06_3 - used by the main agent and every sub-agent."""
     model = llm.bind_tools(tools)
     by_name = {t.name: t for t in tools}
     messages = [SystemMessage(system), HumanMessage(user)]
@@ -92,63 +63,43 @@ def run_loop(system, user, tools, max_steps, label):
             return ai.content
         for call in ai.tool_calls:
             if call["name"] not in ("write_todos", "write_file"):
-                print(f"{label}{call['name']}({json.dumps(call['args'])[:90]})")
-            try:
-                result = by_name[call["name"]].invoke(call["args"])
-            except Exception as e:
-                result = f"Error: {e}"
-                print(f"{label}{call['name']} failed: {str(e)[:150]}")
-            messages.append(ToolMessage(str(result), tool_call_id=call["id"]))
+                print(f"{label}{call['name']}({json.dumps(call['args'])[:80]})")
+            messages.append(ToolMessage(str(by_name[call["name"]].invoke(call["args"])), tool_call_id=call["id"]))
     return "Stopped: step limit reached."
 
 
+# Step 4 - A sub-agent: one question, a fresh context, its findings go to a file
 @tool
-def task(question: str) -> str:
-    """Delegate ONE focused research question to a sub-agent with its own fresh context.
-    It searches the web and returns a short list of sourced facts."""
+def research(question: str) -> str:
+    """Give ONE focused question to a research sub-agent. It searches the web and saves its findings to a file."""
     print(f"\n   SUB-AGENT starts: {question}")
-    # Search first, so the facts come from the web and not from the model's
-    # memory; the sub-agent can still search again for anything missing.
-    print("      sub-agent -> web_search (the question itself)")
-    first_results = web_search.invoke({"query": question})
-    brief = f"Question: {question}\n\nFirst search results:\n{first_results}"
-    answer = run_loop(RESEARCHER_PROMPT, brief, [web_search], max_steps=5, label="      sub-agent -> ")
-    # The full answer goes to a file; the main agent gets a short pointer,
-    # so its own context stays small however much research piles up.
-    path = f"notes/{len([p for p in FILES if p.startswith('notes/')]) + 1}.md"
-    write_file.invoke({"path": path, "content": f"# {question}\n\n{answer}"})
-    pointer = f"Done. Full findings saved to {path} ({len(answer)} chars). First line: {answer.strip().splitlines()[0][:150]}"
-    print(f"   SUB-AGENT done -> main agent gets {len(pointer)} chars, not {len(answer)}")
-    return pointer
+    findings = run_loop("You are a research sub-agent. Search the web first, then reply with 4-6 bullet "
+                        "points of facts, each with its source URL. No introduction.",
+                        question, [web_search], max_steps=4, label="      sub-agent -> ")
+    path = f"notes/{len(FILES) + 1}.md"
+    write_file.invoke({"path": path, "content": f"# {question}\n\n{findings}"})
+    # The main agent gets a short pointer, not the full findings: its context stays small
+    return f"Findings saved to {path}. Files so far: {list(FILES)}"
 
 
-# 4. The main agent's prompt: how to use the to-do list, sub-agents and files
-MAIN_PROMPT = """You are a deep research agent for a streaming-media analytics team.
-Work like this:
-1. Call write_todos with a plan of 3-4 sub-questions, then a final 'write report' item.
-2. For each sub-question call task() - never search yourself. A sub-agent saves its
-   findings to a notes/ file and tells you which one.
-3. After each step call write_todos again with the updated statuses.
-4. Finally ls() and read_file every note, then write the report with write_file('report.md', ...):
-   a title, a 3-sentence executive summary, one section per sub-question, and sources.
-   Then reply with just: DONE."""
+# Step 5 - The main agent's prompt: how to use the to-do list, sub-agents and files
+MAIN_PROMPT = """You are a research agent for a small electronics shop.
+1. Call write_todos with 3 research questions, then a final 'write report' item.
+2. For each question call research() - never search yourself.
+3. After each step call write_todos again with the items marked done.
+4. Finally read_file every note and write report.md with write_file: a title, a
+   3-sentence summary, one short section per question, and sources. Then reply DONE."""
 
-# 5. Run it
-question = (
-    "What is driving the rise of particular genres on video streaming platforms this year, "
-    "and what should a content team do about it?"
-)
+question = "Which budget wireless mice (under Rs. 1,500) should our shop stock in 2026, and why?"
 print("QUESTION:", question, "\n")
-status = run_loop(MAIN_PROMPT, question, [write_todos, task, write_file, read_file, ls],
+status = run_loop(MAIN_PROMPT, question, [write_todos, research, write_file, read_file],
                   max_steps=20, label="   main -> ")
 
-out_dir = os.path.join(BASE_DIR, "deep_research_output")
-os.makedirs(out_dir, exist_ok=True)
+# Step 6 - Save the workspace to disk and show the report
+out_dir = Path(__file__).parent / "deep_research_output"
 for path, content in FILES.items():
-    full = os.path.join(out_dir, *path.split("/"))
-    os.makedirs(os.path.dirname(full), exist_ok=True)
-    with open(full, "w", encoding="utf-8") as f:
-        f.write(content)
+    (out_dir / path).parent.mkdir(parents=True, exist_ok=True)
+    (out_dir / path).write_text(content, encoding="utf-8")
 
-print(f"\nAgent says: {status}. Files saved to: {out_dir}\n")
-print(FILES.get("report.md", "(no report.md written)")[:2500])
+print(f"\nAgent says: {status}. Files saved to {out_dir}\n")
+print(FILES.get("report.md", "(no report.md written)")[:2000])
