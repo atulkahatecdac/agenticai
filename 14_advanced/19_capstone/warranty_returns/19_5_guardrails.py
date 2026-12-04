@@ -26,7 +26,7 @@ import sys
 # These are plain Python functions on purpose: a guardrail has to be
 # deterministic and testable. An LLM is not asked to police itself.
 #
-# PII scrubbing uses Microsoft Presidio (same library as 16_3_presidio.py)
+# PII scrubbing uses Microsoft Presidio (same library as 16_4_pii_presidio.py)
 # with a custom recogniser for Indian mobile numbers; if Presidio or its
 # spaCy model is not installed it falls back to regular expressions, so
 # the script always runs. Set CAPSTONE_PII=regex to force the fallback.

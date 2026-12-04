@@ -41,12 +41,13 @@ SEPARATE_ENV_DIRS = {
     os.path.join("12_project", "12_1_openai_agents_diet_agent"),  # ships its own venv/
     os.path.join("14_advanced", "02_gradio_fastapi"),  # own requirements.txt
     os.path.join("14_advanced", "07_langgraph"),  # own requirements.txt
+    os.path.join("14_advanced", "16_guardrails"),  # own requirements.txt (guardrails-ai needs langchain-core 1.x)
     os.path.join("14_advanced", "18_Dockerizing"),  # runs inside Docker images
     os.path.join("14_advanced", "19_capstone"),  # each capstone has its own setup
 }
 # Packages documented as needing a separate venv wherever they appear.
-# guardrails (14_advanced/16_guardrails/16_5) and phoenix (no longer used in the repo) pull
-# langchain-core 1.x / newer OpenTelemetry; guardrails has its own 16_5_requirements.txt.
+# guardrails (14_advanced/16_guardrails) and phoenix (no longer used in the repo) pull
+# langchain-core 1.x / newer OpenTelemetry; 16_guardrails has its own requirements.txt.
 SEPARATE_ENV_MODULES = {"dspy", "docling", "langchain_docling", "guardrails", "phoenix"}
 
 # A string literal that starts with a drive letter, e.g. "C:\..." or 'd:/...'

@@ -1,0 +1,15 @@
+# Module 16 has its own venv: guardrails-ai needs langchain-core 1.x, the rest of the repo is pinned to 0.3.x.
+#   cd 14_advanced/16_guardrails
+#   uv venv --python 3.12 .venv
+#   .venv\Scripts\activate                  (macOS/Linux: source .venv/bin/activate)
+#   uv pip install -r requirements.txt
+#   guardrails configure --disable-metrics --disable-remote-inferencing --clear-token
+guardrails-ai==0.11.0
+nemoguardrails==0.24.0
+presidio-analyzer==2.2.364
+presidio-anonymizer==2.2.364
+langchain-openai==1.8.6
+openai==2.54.0
+python-dotenv==1.2.4
+# spaCy's small English model (12 MB), used by Presidio to find names
+en_core_web_sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl
