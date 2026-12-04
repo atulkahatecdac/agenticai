@@ -74,3 +74,6 @@ loan_checkpoints/
 14_advanced/12_deep_agents/deep_research_output/
 14_advanced/17_Monitoring_Evaluation_and_Fine_Tuning/data/finetune_*.jsonl
 14_advanced/17_Monitoring_Evaluation_and_Fine_Tuning/embedding_drift.png
+
+# Module 11 demos write their output here
+14_advanced/11_mcp_advanced/reports/

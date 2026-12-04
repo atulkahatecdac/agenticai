@@ -1,8 +1,8 @@
 # 6_mcp — Model Context Protocol demos
 
 Numbered in teaching order. The order follows modules 10 (MCP) and 11 (MCP ecosystem) of the advanced deck
-(`14_advanced/Agentic AI - Advanced Engineering.pptx`). The deck itself uses renamed copies in `14_advanced/10_mcp/`
-(module 10) and `14_advanced/11_mcp_advanced/` (module 11), so a fix here may need repeating there. Run each script from anywhere, for example
+(`14_advanced/Agentic AI - Advanced Engineering.pptx`). The deck itself now uses its own, simpler shop demos in
+`14_advanced/10_mcp/` and `14_advanced/11_mcp_advanced/`. Run each script from anywhere, for example
 `python 6_mcp/6_2_database_mcp_client.py`. Clients launch their own server as a subprocess.
 
 | # | Script(s) | What it shows | Needs |
