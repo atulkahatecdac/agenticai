@@ -1,0 +1,333 @@
+{
+  "name": "15_5 n8n and LangGraph",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 15_5 n8n and LangGraph\n1. Start the agent: `python 15_5_langgraph_agent_service.py`\n2. **Save to Tickets Sheet**: Google Sheets credential, **Shop** spreadsheet\n3. **Publish** (both webhooks go live)\n4. POST a question to /webhook/ask-agent",
+        "height": 300,
+        "width": 420,
+        "color": 4
+      },
+      "id": "db2fa5ee-383b-413c-94b8-006102a87906",
+      "name": "Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -280
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ask-agent",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "8233032c-4724-4821-afaa-fb26ed59c882",
+      "name": "Ask Agent",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        100
+      ],
+      "webhookId": "4844cce7-6204-47c3-9a04-5e3dafb25311"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:8015/agent/run",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ question: $json.body.question, name: $json.body.name || 'Customer', email: $json.body.email || '' }) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "c3af67d6-9878-4c0f-a64b-d4eae780549d",
+      "name": "Call LangGraph Agent",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        100
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "edeaed70-490b-4997-b6fa-a9364e83f58e",
+      "name": "Respond 200",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        480,
+        20
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\n  \"error\": \"The agent is not running - start 15_5_langgraph_agent_service.py\"\n}",
+        "options": {
+          "responseCode": 503
+        }
+      },
+      "id": "62459d3e-f5ac-4782-a592-303f59013f3a",
+      "name": "Respond 503",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        480,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "save-ticket",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "e9bd80a2-1101-4cdd-b67a-76d16c2c13aa",
+      "name": "Save Ticket",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        420
+      ],
+      "webhookId": "6ca9c27b-aecc-4513-b3b2-e828d0db69f4"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f8b12c13-a507-4aa7-86c1-10730ca2b972",
+              "name": "ticket_id",
+              "value": "=TK-{{ $now.toFormat('yyMMdd') }}-{{ $execution.id }}",
+              "type": "string"
+            },
+            {
+              "id": "f4382289-5886-492c-a6f4-944232b76d59",
+              "name": "created_at",
+              "value": "={{ $now.toFormat('yyyy-MM-dd HH:mm') }}",
+              "type": "string"
+            },
+            {
+              "id": "9b0f6ead-55ef-42e5-802c-654923214cd3",
+              "name": "name",
+              "value": "={{ $json.body.name }}",
+              "type": "string"
+            },
+            {
+              "id": "91ba1151-1bdf-4ea3-a7d4-cbefe36eeb95",
+              "name": "email",
+              "value": "={{ $json.body.email }}",
+              "type": "string"
+            },
+            {
+              "id": "608d85e8-57db-4cbd-9c9e-c2f113d35b2a",
+              "name": "issue",
+              "value": "={{ $json.body.issue }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      },
+      "id": "652fe41f-74ec-4018-94a9-18e559178758",
+      "name": "Ticket Row",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Tickets",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ticket_id": "={{ $json.ticket_id }}",
+            "created_at": "={{ $json.created_at }}",
+            "name": "={{ $json.name }}",
+            "email": "={{ $json.email }}",
+            "issue": "={{ $json.issue }}"
+          },
+          "schema": [
+            {
+              "id": "ticket_id",
+              "displayName": "ticket_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "issue",
+              "displayName": "issue",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "be3022fd-83db-4b3e-9b8f-4215d0d48b94",
+      "name": "Save to Tickets Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        480,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ticket_id: $('Ticket Row').item.json.ticket_id } }}",
+        "options": {
+          "responseCode": 201
+        }
+      },
+      "id": "565cbf04-ec86-4bc8-bbad-a20233a9e01f",
+      "name": "Respond Ticket ID",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        720,
+        420
+      ]
+    }
+  ],
+  "connections": {
+    "Ask Agent": {
+      "main": [
+        [
+          {
+            "node": "Call LangGraph Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call LangGraph Agent": {
+      "main": [
+        [
+          {
+            "node": "Respond 200",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 503",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Ticket": {
+      "main": [
+        [
+          {
+            "node": "Ticket Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ticket Row": {
+      "main": [
+        [
+          {
+            "node": "Save to Tickets Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save to Tickets Sheet": {
+      "main": [
+        [
+          {
+            "node": "Respond Ticket ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

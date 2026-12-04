@@ -1,31 +1,31 @@
 {
-  "name": "15_7 Error Handler",
+  "name": "15_3 Error Handler",
   "nodes": [
     {
       "parameters": {
-        "content": "## 15_7 Error Handler\n**Setup**\n1. Pick Google Sheets and Gmail credentials; change the admin address (admin@example.com).\n2. Create a tab **Error Log** with headers: time, workflow, node, message, execution_url.\n3. In 15_6: Settings → Error workflow → this workflow.\n4. Test: `docker stop mysql`, submit the 15_6 form, then `docker start mysql`.",
-        "width": 480,
-        "height": 270,
-        "color": 5
+        "content": "## 15_3 Error Handler\n1. **Log Error**: Google Sheets credential, **Shop** spreadsheet\n2. **Alert on Slack**: Slack credential, channel #alerts\n3. **Publish** it\n4. In 15_2 (and 15_4, 15_5): **Settings -> Error workflow -> 15_3 Error Handler**\nIt runs only for failed *production* runs.",
+        "height": 300,
+        "width": 420,
+        "color": 4
       },
-      "id": "39cfa4fc-a629-44af-8fab-5a3c4ac00c9c",
-      "name": "Note 0",
+      "id": "839a5924-367f-4f46-b3fa-fe376e19f609",
+      "name": "Setup",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -60,
-        -340
+        -40,
+        -280
       ]
     },
     {
       "parameters": {},
-      "id": "43cb0f6f-95be-45ce-9f7e-29d13a6ca982",
+      "id": "b1bb5146-dcfa-4846-8392-9066eab87f83",
       "name": "Error Trigger",
       "type": "n8n-nodes-base.errorTrigger",
       "typeVersion": 1,
       "position": [
         0,
-        0
+        100
       ]
     },
     {
@@ -33,31 +33,31 @@
         "assignments": {
           "assignments": [
             {
-              "id": "cdd5a331-2066-4173-bbfc-48beace53221",
+              "id": "b277591d-494c-41e7-967e-f1fd6dcfa9bb",
               "name": "time",
               "value": "={{ $now.toFormat('yyyy-MM-dd HH:mm:ss') }}",
               "type": "string"
             },
             {
-              "id": "b303613c-0d72-4010-842a-d39c6121ff5e",
+              "id": "c264ed73-af5a-44b8-b8fa-8491f2e6956e",
               "name": "workflow",
               "value": "={{ $json.workflow.name }}",
               "type": "string"
             },
             {
-              "id": "c58263be-adc0-4cdb-8d08-83f6ab89315d",
+              "id": "2c6add8a-2bb9-4ae6-ae5f-dfd906455ffd",
               "name": "node",
               "value": "={{ $json.execution.lastNodeExecuted }}",
               "type": "string"
             },
             {
-              "id": "29b0357a-e7a0-49de-8a05-75166a5c7e15",
+              "id": "fd14566a-1011-4f04-9dd9-6783b0ada98d",
               "name": "message",
               "value": "={{ $json.execution.error.message }}",
               "type": "string"
             },
             {
-              "id": "db41bc4d-02ac-43f9-b3a5-b830528ba2e0",
+              "id": "8968d488-7572-4881-bf16-d7b5a6181e18",
               "name": "execution_url",
               "value": "={{ $json.execution.url }}",
               "type": "string"
@@ -67,13 +67,13 @@
         "includeOtherFields": false,
         "options": {}
       },
-      "id": "e1979ade-5d2f-461d-8dda-18eb1b74f18c",
-      "name": "Edit Fields",
+      "id": "20b0f0a5-3fc2-4e5c-a363-109df076d739",
+      "name": "Error Details",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
         240,
-        0
+        100
       ]
     },
     {
@@ -86,7 +86,7 @@
         },
         "sheetName": {
           "__rl": true,
-          "value": "Error Log",
+          "value": "Errors",
           "mode": "name"
         },
         "columns": {
@@ -150,34 +150,34 @@
         },
         "options": {}
       },
-      "id": "21d0109d-4d3e-4c55-a441-fd7e24e8fc4c",
+      "id": "91775f6b-a8e8-4bef-a81b-a9ffe5b94aa9",
       "name": "Log Error",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
       "position": [
         480,
-        0
+        100
       ]
     },
     {
       "parameters": {
-        "sendTo": "admin@example.com",
-        "subject": "=[n8n ERROR] {{ $('Edit Fields').item.json.workflow }}",
-        "emailType": "html",
-        "message": "=<p><b>Workflow:</b> {{ $('Edit Fields').item.json.workflow }}<br><b>Failed node:</b> {{ $('Edit Fields').item.json.node }}<br><b>Error:</b> {{ $('Edit Fields').item.json.message }}</p><p><a href=\"{{ $('Edit Fields').item.json.execution_url }}\">Open the failed execution</a></p>",
-        "options": {
-          "appendAttribution": false
-        }
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "#alerts",
+          "mode": "name"
+        },
+        "text": "=:rotating_light: *{{ $('Error Details').item.json.workflow }}* failed at *{{ $('Error Details').item.json.node }}*\n{{ $('Error Details').item.json.message }}\n<{{ $('Error Details').item.json.execution_url }}|Open the failed run>",
+        "otherOptions": {}
       },
-      "id": "9d3e22e6-4b00-4912-a580-5c66beab4c4f",
-      "name": "Alert Admin",
-      "type": "n8n-nodes-base.gmail",
-      "typeVersion": 2.1,
+      "id": "1eef126b-b82e-4cbc-a1bb-b88ef3f7ac75",
+      "name": "Alert on Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
       "position": [
         720,
-        0
-      ],
-      "webhookId": "058f8548-d895-48a4-886a-4808f0585515"
+        100
+      ]
     }
   ],
   "connections": {
@@ -185,14 +185,14 @@
       "main": [
         [
           {
-            "node": "Edit Fields",
+            "node": "Error Details",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Edit Fields": {
+    "Error Details": {
       "main": [
         [
           {
@@ -207,7 +207,7 @@
       "main": [
         [
           {
-            "node": "Alert Admin",
+            "node": "Alert on Slack",
             "type": "main",
             "index": 0
           }

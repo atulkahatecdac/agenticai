@@ -1,0 +1,701 @@
+{
+  "name": "15_2 Lead Enrichment",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 15_2 Lead Enrichment\n1. **Enrich Lead**: pick your OpenAI credential\n2. **Save to Leads Sheet**: Google Sheets credential, **Shop** spreadsheet\n3. **Alert Sales on Slack**: Slack credential, channel #sales\n4. Optional: enable **Save to Airtable** or **Save to Notion** instead of the Sheet\n5. **Settings -> Error workflow -> 15_3 Error Handler**, then **Publish**",
+        "height": 320,
+        "width": 460,
+        "color": 4
+      },
+      "id": "60cdd879-e474-45dd-ab61-9337df03811a",
+      "name": "Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -300
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lead",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "d6815dd0-0fa7-4438-9d55-623e6645540b",
+      "name": "New Lead",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        120
+      ],
+      "webhookId": "8d688856-3d8d-496a-b5ad-f148acef71fe"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "b9beb297-001d-4b6e-8861-6b9297ea2486",
+              "leftValue": "={{ $json.body.email }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "b3b72a33-755e-48c7-84a4-e407321099cd",
+      "name": "Has Email?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        220,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "errorMessage": "=Lead without an email address: {{ JSON.stringify($json.body) }}"
+      },
+      "id": "a56a4d47-88f5-47d4-bd95-a71e5403d2a9",
+      "name": "Stop: No Email",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        440,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.body.website }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          },
+          "timeout": 10000
+        }
+      },
+      "id": "c6572db8-3981-457f-abe4-d671fcd140bd",
+      "name": "Read Company Website",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        100
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "21bb95a1-440b-4632-b19f-cc14fe4ba693",
+              "name": "website_text",
+              "value": "={{ $json.data.replace(/<script[\\s\\S]*?<\\/script>|<style[\\s\\S]*?<\\/style>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\\s+/g, ' ').slice(0, 2000) }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      },
+      "id": "f164a270-6469-4342-a93f-afd72638c4c6",
+      "name": "Website Text",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        680,
+        20
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c0a2b3d3-e85f-437a-b0e0-83d206f5bfab",
+              "name": "website_text",
+              "value": "(the website could not be read)",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      },
+      "id": "ecdc8dea-c5b6-40e3-918c-d406c66adfeb",
+      "name": "No Website",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        680,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "text",
+        "operation": "response",
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "id"
+        },
+        "responses": {
+          "values": [
+            {
+              "type": "text",
+              "role": "system",
+              "content": "You qualify business leads for a small electronics shop that sells laptops, mobiles, keyboards and mice in bulk to offices. Use only the lead's message and website text. hot = clear bulk need and a real company; warm = some need; cold = no real need or spam. The reply: at most 3 friendly sentences to the lead, signed 'The Shop Team'."
+            },
+            {
+              "type": "text",
+              "role": "user",
+              "content": "=Name: {{ $('New Lead').item.json.body.name }}\nCompany: {{ $('New Lead').item.json.body.company }}\nMessage: {{ $('New Lead').item.json.body.message }}\nWebsite text: {{ $json.website_text }}"
+            }
+          ]
+        },
+        "simplify": true,
+        "options": {
+          "temperature": 0,
+          "textFormat": {
+            "textOptions": {
+              "type": "json_schema",
+              "name": "lead",
+              "schema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"industry\": {\n      \"type\": \"string\"\n    },\n    \"company_size\": {\n      \"type\": \"string\",\n      \"enum\": [\n        \"small\",\n        \"medium\",\n        \"large\",\n        \"unknown\"\n      ]\n    },\n    \"what_they_want\": {\n      \"type\": \"string\"\n    },\n    \"score\": {\n      \"type\": \"integer\",\n      \"description\": \"0-100: how likely and how big a sale this is\"\n    },\n    \"segment\": {\n      \"type\": \"string\",\n      \"enum\": [\n        \"hot\",\n        \"warm\",\n        \"cold\"\n      ]\n    },\n    \"reply\": {\n      \"type\": \"string\"\n    }\n  },\n  \"required\": [\n    \"industry\",\n    \"company_size\",\n    \"what_they_want\",\n    \"score\",\n    \"segment\",\n    \"reply\"\n  ],\n  \"additionalProperties\": false\n}",
+              "strict": true
+            }
+          }
+        }
+      },
+      "id": "668c5b7a-cc47-4420-a456-e532a5cdddb1",
+      "name": "Enrich Lead",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        920,
+        100
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "69d1be96-bf9e-4ca8-99e6-e80dcb77e2c0",
+              "name": "lead_id",
+              "value": "=LD-{{ $now.toFormat('yyMMdd') }}-{{ $execution.id }}",
+              "type": "string"
+            },
+            {
+              "id": "0294388d-600b-4b6a-a922-2e89153bdeb5",
+              "name": "received_at",
+              "value": "={{ $now.toFormat('yyyy-MM-dd HH:mm') }}",
+              "type": "string"
+            },
+            {
+              "id": "868f1148-efb4-4472-8ba8-202fa44f1732",
+              "name": "name",
+              "value": "={{ $('New Lead').item.json.body.name }}",
+              "type": "string"
+            },
+            {
+              "id": "80209612-a6f5-4374-8c41-cf1feb793f07",
+              "name": "email",
+              "value": "={{ $('New Lead').item.json.body.email }}",
+              "type": "string"
+            },
+            {
+              "id": "513567dd-eb5f-4cc6-88e5-5135b911eec6",
+              "name": "company",
+              "value": "={{ $('New Lead').item.json.body.company }}",
+              "type": "string"
+            },
+            {
+              "id": "67043494-4496-433c-b116-9ceea0b2827c",
+              "name": "industry",
+              "value": "={{ $json.output[0].content[0].text.industry }}",
+              "type": "string"
+            },
+            {
+              "id": "fa999542-2e11-4bac-9ee8-0288ccda9173",
+              "name": "company_size",
+              "value": "={{ $json.output[0].content[0].text.company_size }}",
+              "type": "string"
+            },
+            {
+              "id": "9b9f53b7-5b59-407c-9e71-bde6a7f17964",
+              "name": "what_they_want",
+              "value": "={{ $json.output[0].content[0].text.what_they_want }}",
+              "type": "string"
+            },
+            {
+              "id": "290930e6-ae29-406e-b207-edf29e12c440",
+              "name": "score",
+              "value": "={{ $json.output[0].content[0].text.score }}",
+              "type": "string"
+            },
+            {
+              "id": "c71977e8-5776-42e4-9a4d-7da58ec7601d",
+              "name": "segment",
+              "value": "={{ $json.output[0].content[0].text.segment }}",
+              "type": "string"
+            },
+            {
+              "id": "85812b5b-19af-4f52-849d-1dd05977c5fa",
+              "name": "reply",
+              "value": "={{ $json.output[0].content[0].text.reply }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      },
+      "id": "302b9f0b-5f8f-4cb1-8458-bcd30f01d1bb",
+      "name": "Lead Row",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1160,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Leads",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "lead_id": "={{ $json.lead_id }}",
+            "received_at": "={{ $json.received_at }}",
+            "name": "={{ $json.name }}",
+            "email": "={{ $json.email }}",
+            "company": "={{ $json.company }}",
+            "industry": "={{ $json.industry }}",
+            "company_size": "={{ $json.company_size }}",
+            "what_they_want": "={{ $json.what_they_want }}",
+            "score": "={{ $json.score }}",
+            "segment": "={{ $json.segment }}"
+          },
+          "schema": [
+            {
+              "id": "lead_id",
+              "displayName": "lead_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "received_at",
+              "displayName": "received_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "company",
+              "displayName": "company",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "industry",
+              "displayName": "industry",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "company_size",
+              "displayName": "company_size",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "what_they_want",
+              "displayName": "what_they_want",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "score",
+              "displayName": "score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "segment",
+              "displayName": "segment",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "48ab6f59-f6e0-4b9a-ab09-3917d4c2068d",
+      "name": "Save to Leads Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1400,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "create",
+        "base": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "table": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "050117ea-e6cd-4f03-8e88-c8f70aa3a84c",
+      "name": "Save to Airtable",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        1400,
+        280
+      ],
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "databaseId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "title": "={{ $json.company }} - {{ $json.segment }}",
+        "propertiesUi": {
+          "propertyValues": []
+        },
+        "options": {}
+      },
+      "id": "84bc4e8e-09f4-4c5a-b341-3790375537c4",
+      "name": "Save to Notion",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2.2,
+      "position": [
+        1400,
+        440
+      ],
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "22e9fece-9204-400b-9dc6-6361590c5c60",
+              "leftValue": "={{ $('Lead Row').item.json.segment }}",
+              "rightValue": "hot",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "90570b72-c65d-48e1-8fcd-ddac226d1c11",
+      "name": "Hot Lead?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1640,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "#sales",
+          "mode": "name"
+        },
+        "text": "=:fire: *Hot lead* - {{ $('Lead Row').item.json.company }} (score {{ $('Lead Row').item.json.score }})\n*Wants:* {{ $('Lead Row').item.json.what_they_want }}\n*Contact:* {{ $('Lead Row').item.json.name }}, {{ $('Lead Row').item.json.email }}",
+        "otherOptions": {}
+      },
+      "id": "893fe477-b0f8-4ce1-82ea-04d5be0a28b6",
+      "name": "Alert Sales on Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        1880,
+        20
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { lead_id: $('Lead Row').item.json.lead_id, industry: $('Lead Row').item.json.industry, company_size: $('Lead Row').item.json.company_size, segment: $('Lead Row').item.json.segment, score: Number($('Lead Row').item.json.score), reply: $('Lead Row').item.json.reply } }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "8e029c21-0395-42fc-9a9d-20e682ac7759",
+      "name": "Reply to Caller",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        2120,
+        120
+      ]
+    }
+  ],
+  "connections": {
+    "New Lead": {
+      "main": [
+        [
+          {
+            "node": "Has Email?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Email?": {
+      "main": [
+        [
+          {
+            "node": "Read Company Website",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Stop: No Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Company Website": {
+      "main": [
+        [
+          {
+            "node": "Website Text",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No Website",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Website Text": {
+      "main": [
+        [
+          {
+            "node": "Enrich Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "No Website": {
+      "main": [
+        [
+          {
+            "node": "Enrich Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enrich Lead": {
+      "main": [
+        [
+          {
+            "node": "Lead Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lead Row": {
+      "main": [
+        [
+          {
+            "node": "Save to Leads Sheet",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Save to Airtable",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Save to Notion",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save to Leads Sheet": {
+      "main": [
+        [
+          {
+            "node": "Hot Lead?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hot Lead?": {
+      "main": [
+        [
+          {
+            "node": "Alert Sales on Slack",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reply to Caller",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alert Sales on Slack": {
+      "main": [
+        [
+          {
+            "node": "Reply to Caller",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

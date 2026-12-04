@@ -1,0 +1,335 @@
+{
+  "name": "15_4 Competitor Price Monitor",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 15_4 Competitor Price Monitor\n1. **Anthropic Chat Model**: pick your Anthropic credential\n2. Both Slack nodes: Slack credential, channel #price-watch\n3. **Log to Prices Sheet**: Google Sheets credential, **Shop** spreadsheet\n4. **Execute workflow** to run it now; **Publish** and it runs at 08:00 Monday-Friday",
+        "height": 300,
+        "width": 420,
+        "color": 4
+      },
+      "id": "ac762670-b3e6-4f06-8b4e-043a086c7af6",
+      "name": "Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -280
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 8 * * 1-5"
+            }
+          ]
+        }
+      },
+      "id": "a502b8c0-6919-4649-aa28-043570e905cd",
+      "name": "Every Weekday 8am",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://fakestoreapi.com/products/category/electronics",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "de843769-4aff-4b24-b29b-249e487a5fba",
+      "name": "Get Competitor Prices",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        100
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "products",
+        "options": {}
+      },
+      "id": "d0d4f603-f01b-49ed-9dab-387e41eb27b2",
+      "name": "All Products Together",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        480,
+        20
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Today is {{ $now.toFormat('cccc d LLL yyyy') }}. Our competitor's electronics prices:\n\n{{ $json.products.map(p => p.title + ' - $' + p.price).join('\\n') }}",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "You are a pricing analyst for a small electronics shop. Write a Slack update of at most 5 short lines: the price range, the 2 cheapest and the most expensive item with prices, and one idea for our own offers. Plain text, no greeting."
+            }
+          ]
+        }
+      },
+      "id": "bd340c72-30ad-4b69-b827-d45323bd531c",
+      "name": "Summarise with Claude",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        720,
+        20
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "claude-haiku-5-5",
+          "mode": "id"
+        },
+        "options": {
+          "temperature": 0,
+          "maxTokensToSample": 400
+        }
+      },
+      "id": "4b584f57-aa21-4524-a08c-5ba6a1aed7ba",
+      "name": "Anthropic Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        720,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "#price-watch",
+          "mode": "name"
+        },
+        "text": "=:chart_with_upwards_trend: *Competitor price watch*\n{{ $json.text }}",
+        "otherOptions": {}
+      },
+      "id": "0bfa8bc9-fa94-4655-894d-e5e932cf35fd",
+      "name": "Post to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        1040,
+        20
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e61af01c-7afc-4065-953f-563fc4ca49ac",
+              "name": "date",
+              "value": "={{ $now.toFormat('yyyy-MM-dd') }}",
+              "type": "string"
+            },
+            {
+              "id": "2b101ced-9ee5-471a-9429-329d0cc2b0f8",
+              "name": "summary",
+              "value": "={{ $('Summarise with Claude').item.json.text }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      },
+      "id": "565ef822-a2fd-415c-a6ea-a4d22511a6cb",
+      "name": "Price Row",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1280,
+        20
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Prices",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "date": "={{ $json.date }}",
+            "summary": "={{ $json.summary }}"
+          },
+          "schema": [
+            {
+              "id": "date",
+              "displayName": "date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "summary",
+              "displayName": "summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "7cbd3b0e-2434-4fe3-9644-5c24f1d1deb3",
+      "name": "Log to Prices Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1520,
+        20
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "#price-watch",
+          "mode": "name"
+        },
+        "text": "=:warning: Could not read the competitor's prices after 3 tries: {{ $json.error.message }}",
+        "otherOptions": {}
+      },
+      "id": "af2c877f-f978-45f8-8ef5-1762a013a30d",
+      "name": "Alert: Prices Not Read",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        480,
+        220
+      ]
+    }
+  ],
+  "connections": {
+    "Every Weekday 8am": {
+      "main": [
+        [
+          {
+            "node": "Get Competitor Prices",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Competitor Prices": {
+      "main": [
+        [
+          {
+            "node": "All Products Together",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Alert: Prices Not Read",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "All Products Together": {
+      "main": [
+        [
+          {
+            "node": "Summarise with Claude",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anthropic Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Summarise with Claude",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summarise with Claude": {
+      "main": [
+        [
+          {
+            "node": "Post to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post to Slack": {
+      "main": [
+        [
+          {
+            "node": "Price Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Price Row": {
+      "main": [
+        [
+          {
+            "node": "Log to Prices Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
