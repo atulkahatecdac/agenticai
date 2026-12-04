@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "shop": {
+      "command": "C:\\path\\to\\agenticai\\.venv\\Scripts\\python.exe",
+      "args": ["C:\\path\\to\\agenticai\\14_advanced\\10_mcp\\10_2_first_mcp_server.py"]
+    },
+    "fetch": {
+      "command": "uvx",
+      "args": ["mcp-server-fetch"]
+    }
+  }
+}
