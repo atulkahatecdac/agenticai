@@ -1,6 +1,9 @@
-# A web browser through Microsoft's official Playwright MCP server (needs Node.js for npx).
-# The tools open pages, fill forms, click and read the page - like a person would.
-# We log in to a public practice site twice: wrong password, then the right one.
+"""11_4 - A ready-made MCP server for a web browser: Microsoft's Playwright server.
+
+Its tools open pages, fill in forms and click - like a person would.
+We log in to a public practice site twice: wrong password, then the right one.
+(Needs Node.js: it runs with npx. A browser window opens.)
+"""
 
 import asyncio
 from mcp import ClientSession, StdioServerParameters

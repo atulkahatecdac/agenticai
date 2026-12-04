@@ -1,22 +1,18 @@
-# Module 11 – MCP: Ecosystem Integrations
+# Module 11 – Ready-made MCP servers
 
-Demos for module 11 of the advanced deck, in slide order. Run each one from anywhere, for example
-`python 14_advanced/11_mcp_advanced/11_7_two_server_report.py`.
+Demos for module 11 of the advanced deck, in slide order. Module 10 taught us to write our own servers; here we use
+servers that others have written, on the same shop. Run `../10_mcp/10_1_create_database.py` first: every demo reads
+`../10_mcp/shop.db`. Output files go to `reports/` (created on first run).
 
 | # | Script | What it shows | Needs |
 |---|---|---|---|
-| 11_1 | `11_1_sqlite_mcp.py` | The official SQLite MCP server (`mcp-server-sqlite`): list its tools, create a table, read it back | – |
-| 11_2 | `11_2_filesystem_mcp.py` | The official filesystem MCP server, fenced into `fs_sandbox/` (a read outside it is refused) | Node.js (`npx`) |
-| 11_3 | `11_3_github_mcp_readonly.py` | GitHub's MCP server in Docker, read-only (optional) | Docker, `GITHUB_READONLY_TOKEN` |
-| 11_4 | `11_4_github_mcp_write.py` | The same server writing a file and an issue to a throwaway repo (optional). The deck also shows the Claude Desktop config | Docker, `GITHUB_WRITE_TOKEN`, `GITHUB_DEMO_OWNER/REPO` |
-| 11_5 | `11_5_playwright_mcp_login.py` | Microsoft's Playwright MCP server: log in to a practice site, wrong then right password | Node.js |
-| 11_6 | `11_6_langgraph_agent_mcp_tools.py` | Two MCP servers' tools in one LangGraph agent (`MultiServerMCPClient` + `create_react_agent`) | `OPENAI_API_KEY`, `EXCHANGE_RATE_API_KEY` |
-| 11_7 | `11_7_two_server_report.py` | Two servers, no LLM: SQLite answers two questions, the filesystem server writes `reports/sales_report.md` | Node.js |
+| 11_1 | `11_1_sqlite_server.py` | The official SQLite server (`mcp-server-sqlite`) on our `shop.db`: list its tools, read Asha Rao's orders | – |
+| 11_2 | `11_2_filesystem_server.py` | The official filesystem server, allowed only `reports/`: write and read a file, then a read outside is refused | Node.js (`npx`) |
+| 11_3 | `11_3_two_servers_report.py` | Two servers, no LLM: SQLite reads all orders, the filesystem server writes `reports/orders_report.md` | Node.js |
+| 11_4 | `11_4_playwright_login.py` | Microsoft's Playwright server: log in to a practice site, wrong then right password (a browser window opens) | Node.js |
+| 11_5 | `11_5_langgraph_agent.py` | A LangGraph agent (`MultiServerMCPClient` + `create_react_agent`) over the SQLite and filesystem servers writes `reports/asha_orders.md` | Node.js, `OPENAI_API_KEY` |
+| 11_6 | `11_6_http_server_with_token.py` | Our shop tool served over HTTP (`http://localhost:8000/mcp`), refusing requests without the right token | – |
+| 11_7 | `11_7_http_client.py` | Calls 11_6 with a wrong token (401), then the right one | 11_6 running in another terminal |
 
-Supporting files:
-
-- `crypto_mcp_server.py` (CoinGecko, no key) and `forex_mcp_server.py` (`EXCHANGE_RATE_API_KEY`) are the two
-  servers that 11_6 gives to its agent.
-- `authentication/version_1` → `version_2` → `version_3` is the "MCP in production" slide: a Tavily-search MCP server
-  with no auth, then a static Bearer token, then real OAuth2 tokens from Scalekit (`TAVILY_API_KEY`, plus
-  `MCP_ACCESS_TOKEN` for v2 and the `SCALEKIT_*` settings for v3).
+The token in 11_6/11_7 is written in the code on purpose, to keep the demo short. A real server gets its tokens from a
+login server (OAuth2).
