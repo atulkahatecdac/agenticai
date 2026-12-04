@@ -1,6 +1,6 @@
-# Handing work between agents in a fixed shape.
-# The researcher must return a ResearchFinding (checked fields), not free text.
-# Our code then reads the fields, and the writer gets exactly what it needs.
+# 13_6 - Handing work on in a fixed shape.
+# The Case Checker must return a CaseDecision (checked fields), not free text.
+# Our code reads the fields and picks the next step; the writer gets exactly what it needs.
 
 from dotenv import load_dotenv
 from pydantic import BaseModel
@@ -8,44 +8,41 @@ from crewai import Agent, Task, Crew
 
 load_dotenv(override=True)
 
-# Sample data (fixed)
-FIGURES = "NVIDIA: revenue growth 94%, profit margin 55%, debt/equity 0.2"
-NEWS = "Data-centre demand stays strong; new export limits on some chips"
+# The facts for Asha's case (from shop.db and the policy in module 10)
+FACTS = ("Customer: Asha Rao. Order 102: Mouse, Rs. 799, delivered 2026-11-20. "
+         "Mouse policy: return period 7 days, warranty 6 months from delivery. Today is 2026-12-04. "
+         "Problem: the mouse stopped working.")
 
 
-# 1. The shape we want back
-class ResearchFinding(BaseModel):
-    company: str
-    revenue_growth: float   # 0.94 means 94%
-    risk_level: str         # low, medium or high
-    evidence: list[str]
+# Step 1 - The shape we want back
+class CaseDecision(BaseModel):
+    customer: str
+    product: str
+    can_return: bool        # still inside the return period?
+    under_warranty: bool    # still inside the warranty?
+    action: str             # "refund", "replacement" or "none"
 
 
-# 2. The researcher must fill that shape (output_pydantic)
-researcher = Agent(role="Equity Researcher", goal="Produce a checked research finding",
-                   backstory="You only use the data you are given.", llm="gpt-4o-mini")
-research_task = Task(
-    description=f"Figures: {FIGURES}\nNews: {NEWS}\n"
-                "Report revenue_growth as a decimal, risk_level as low, medium or high, "
-                "and list the facts you used as evidence.",
-    expected_output="A ResearchFinding",
-    agent=researcher,
-    output_pydantic=ResearchFinding,
-)
-Crew(agents=[researcher], tasks=[research_task]).kickoff()
+# Step 2 - The checker must fill that shape (output_pydantic)
+checker = Agent(role="Case Checker", goal="Check a support case against the policy",
+                backstory="You work out dates carefully and use only the facts you are given.",
+                llm="gpt-4o-mini")
+check_task = Task(description=f"{FACTS}\nDecide what the shop should do. "
+                              "action must be one word: refund, replacement or none.",
+                  expected_output="A CaseDecision", agent=checker, output_pydantic=CaseDecision)
+Crew(agents=[checker], tasks=[check_task]).kickoff()
 
-# 3. Our code reads real fields - no text parsing
-finding = research_task.output.pydantic
-print(finding.model_dump_json(indent=2))
-print("Growth as a percent:", f"{finding.revenue_growth:.0%}")
+# Step 3 - Our code reads real fields: no text to pick apart
+decision = check_task.output.pydantic
+print(decision.model_dump_json(indent=2))
 
-# 4. The writer gets the fields it needs
-writer = Agent(role="Investor Note Writer", goal="Write a short investor note",
-               backstory="You trust the fields you are given.", llm="gpt-4o-mini")
-note_task = Task(
-    description=f"Write a 3-sentence note on {finding.company}: growth {finding.revenue_growth:.0%}, "
-                f"risk {finding.risk_level}, evidence: {'; '.join(finding.evidence)}.",
-    expected_output="3 plain sentences",
-    agent=writer,
-)
-print("\n" + str(Crew(agents=[writer], tasks=[note_task]).kickoff()))
+if decision.action == "none":
+    print("\nNothing to offer: pass the case to a person.")
+else:
+    # Step 4 - The writer gets the fields it needs
+    writer = Agent(role="Reply Writer", goal="Write short, friendly replies to customers",
+                   backstory="You use only the facts you are given.", llm="gpt-4o-mini")
+    reply_task = Task(description=f"Write to {decision.customer} about the {decision.product}. "
+                                  f"We offer: {decision.action}. Return period over: {not decision.can_return}.",
+                      expected_output="At most 3 sentences, signed 'The Shop Team'", agent=writer)
+    print("\n" + str(Crew(agents=[writer], tasks=[reply_task]).kickoff()))

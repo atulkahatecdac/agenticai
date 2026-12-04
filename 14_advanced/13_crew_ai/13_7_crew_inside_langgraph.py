@@ -1,86 +1,61 @@
-# A CrewAI crew inside a LangGraph graph.
-# LangGraph handles the control: route the request, check the result, retry once.
-# A two-agent crew does the teamwork inside one node.
+# 13_7 - A CrewAI crew inside a LangGraph graph.
+# The crew writes the reply. LangGraph checks it against the shop's house rules
+# (in plain code) and sends it back to the crew once if a rule is broken.
 #
-#   triage -> crew -> quality check -> (retry crew once, or finish)
-#        \-> polite no (not a merchandising request)
+#   run_crew -> check -> (back to run_crew once, or finish)
 
 from typing import TypedDict
 from dotenv import load_dotenv
 from crewai import Agent, Task, Crew
-from langchain_openai import ChatOpenAI
 from langgraph.graph import StateGraph, START, END
 
 load_dotenv(override=True)
 
-llm = ChatOpenAI(model="gpt-4o-mini", temperature=0)
+FACTS = ("Asha Rao's mouse (order 102) was delivered on 20 November 2026 and has stopped working. "
+         "Today is 4 December 2026. The 7-day return period is over, but the 6-month warranty is valid: "
+         "she should reply with a photo of the mouse, and a replacement ships within 3 working days.")
 
-# 1. The crew: a trend analyst, then a copywriter
-analyst = Agent(role="Retail Trend Analyst", goal="Spot rising product categories",
-                backstory="You read sales trends and explain them plainly.", llm="gpt-4o-mini")
-writer = Agent(role="Merchandising Copywriter", goal="Write a short weekly merchandising brief",
-               backstory="You write crisp briefs store teams can act on.", llm="gpt-4o-mini")
-trends = Task(description="Request: {request}\nList the 3 most important trends, one line each.",
-              expected_output="3 numbered lines", agent=analyst)
-brief = Task(description="Write the brief: exactly 3 bullet points starting with '- ', "
-                         "under 90 words in total. {feedback}",
-             expected_output="3 bullet points", agent=writer, context=[trends])
-crew = Crew(agents=[analyst, writer], tasks=[trends, brief])
+# Step 1 - The crew: one writer (the house rules are NOT in its prompt - the check knows them)
+writer = Agent(role="Reply Writer", goal="Write friendly replies to customers",
+               backstory="You work for a small electronics shop.", llm="gpt-4o-mini")
+task = Task(description="Facts: {facts}\nWrite a reply to the customer. {feedback}",
+            expected_output="The reply", agent=writer)
+crew = Crew(agents=[writer], tasks=[task])
 
 
-# 2. The graph's shared state
-class MerchState(TypedDict):
-    request: str
-    route: str
-    draft: str
+# Step 2 - The graph's shared state
+class ReplyState(TypedDict):
+    reply: str
     feedback: str
-    attempts: int
+    crew_runs: int
 
 
-# 3. Node: is this a merchandising request at all?
-def triage(state):
-    answer = llm.invoke("Is this a request for retail merchandising advice? Answer yes or no.\n"
-                        + state["request"]).content.lower()
-    return {"route": "crew" if answer.startswith("yes") else "no"}
-
-
-# 4. Node: the whole crew runs inside this one function
+# Step 3 - Node: the whole crew runs inside this one function
 def run_crew(state):
-    result = crew.kickoff(inputs={"request": state["request"], "feedback": state["feedback"]})
-    return {"draft": result.raw, "attempts": state["attempts"] + 1}
+    result = crew.kickoff(inputs={"facts": FACTS, "feedback": state["feedback"]})
+    return {"reply": result.raw, "crew_runs": state["crew_runs"] + 1}
 
 
-# 5. Node: plain-code quality check - 3 bullets, not too long
-def quality_check(state):
-    bullets = [line for line in state["draft"].splitlines() if line.strip().startswith("-")]
-    words = len(state["draft"].split())
-    print(f"[quality_check] {len(bullets)} bullets, {words} words")
-    if len(bullets) == 3 and words <= 110:
+# Step 4 - Node: the house rules, checked in plain code
+def check(state):
+    words = len(state["reply"].split())
+    signed = state["reply"].strip().endswith("The Shop Team")
+    print(f"[check] crew run {state['crew_runs']}: {words} words, signed 'The Shop Team': {signed}")
+    if words <= 80 and signed:
         return {"feedback": ""}
-    return {"feedback": f"Your last draft had {len(bullets)} bullets and {words} words. Fix that."}
+    return {"feedback": f"Your last reply had {words} words and signed={signed}. "
+                        "Keep it under 80 words and end it with exactly: The Shop Team"}
 
 
-# 6. Node: politely say no
-def say_no(state):
-    return {"draft": "This assistant only handles merchandising requests."}
-
-
-# 7. Build the graph
-graph = StateGraph(MerchState)
-graph.add_node("triage", triage)
+# Step 5 - Build the graph: after the check, go back to the crew (at most 2 runs) or finish
+graph = StateGraph(ReplyState)
 graph.add_node("run_crew", run_crew)
-graph.add_node("quality_check", quality_check)
-graph.add_node("say_no", say_no)
-graph.add_edge(START, "triage")
-graph.add_conditional_edges("triage", lambda s: s["route"], {"crew": "run_crew", "no": "say_no"})
-graph.add_edge("run_crew", "quality_check")
-graph.add_conditional_edges("quality_check",
-                            lambda s: "run_crew" if s["feedback"] and s["attempts"] < 2 else END)
-graph.add_edge("say_no", END)
+graph.add_node("check", check)
+graph.add_edge(START, "run_crew")
+graph.add_edge("run_crew", "check")
+graph.add_conditional_edges("check", lambda s: "run_crew" if s["feedback"] and s["crew_runs"] < 2 else END)
 app = graph.compile()
 
-# 8. Two requests: one for the crew, one it should refuse
-for request in ["Our online fashion store's summer sale starts next week in India. What should we promote?",
-                "Write me a poem about the sea."]:
-    result = app.invoke({"request": request, "route": "", "draft": "", "feedback": "", "attempts": 0})
-    print(f"\nREQUEST: {request}\nCREW RUNS: {result['attempts']}\n{result['draft']}\n")
+# Step 6 - Run it
+result = app.invoke({"reply": "", "feedback": "", "crew_runs": 0})
+print(f"\nCREW RUNS: {result['crew_runs']}\n{result['reply']}")

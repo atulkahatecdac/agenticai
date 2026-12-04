@@ -1,41 +1,34 @@
-# Giving an agent knowledge: documents it can look things up in.
-# Two sources: a short glossary and a PDF of investing ratios.
-# CrewAI cuts them into chunks, stores them, and finds the right ones for each task.
+# 13_5 - Giving an agent knowledge: a document it can look things up in.
+# The shop's policy file becomes the agent's knowledge. CrewAI cuts it into
+# chunks, stores them, and finds the right ones for each question.
 
-import os
+from pathlib import Path
 from dotenv import load_dotenv
 from crewai import Agent, Task, Crew
 from crewai.knowledge.source.string_knowledge_source import StringKnowledgeSource
-from pypdf import PdfReader
 
 load_dotenv(override=True)
 
-# 1. A glossary, as plain text
-glossary = StringKnowledgeSource(content="""
-P/E ratio: share price divided by earnings per share - how expensive a stock is.
-Dividend yield: yearly dividend divided by share price - cash income from a stock.
-Beta: how much a stock swings compared with the market; above 1 means more.
-""")
+# Step 1 - The policy file from module 10, as a knowledge source
+faq = (Path(__file__).parent.parent / "10_mcp" / "data" / "product_faq.txt").read_text(encoding="utf-8")
+policy = StringKnowledgeSource(content=faq)
 
-# 2. A PDF next to this script - we read its text and hand it over the same way
-pdf_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "Buffett_Munger_Top_10_Investment_Ratios.pdf")
-pdf_text = " ".join(page.extract_text() for page in PdfReader(pdf_path).pages)
-ratios_pdf = StringKnowledgeSource(content=pdf_text)
-
-# 3. An agent with both
-advisor = Agent(
-    role="Portfolio Advisor",
-    goal="Explain investing ideas in plain English",
-    backstory="You use the glossary and the ratio checklist you were given.",
-    knowledge_sources=[glossary, ratios_pdf],
+# Step 2 - An agent with that knowledge
+helper = Agent(
+    role="Policy Helper",
+    goal="Answer questions about the shop's warranty and return rules",
+    backstory="You answer only from the shop's policy.",
+    knowledge_sources=[policy],
     llm="gpt-4o-mini",
 )
 
-# 4. Ask a question the knowledge can answer
-task = Task(
-    description="What does beta mean, and which ratios on the Buffett & Munger checklist "
-                "measure how much debt a company has?",
-    expected_output="A short plain-English answer",
-    agent=advisor,
-)
-print(Crew(agents=[advisor], tasks=[task]).kickoff())
+# Step 3 - Two questions the policy can answer, as two tasks in one crew
+task1 = Task(description="How long is the warranty on a mouse?",
+             expected_output="A short answer of 1-2 sentences", agent=helper)
+task2 = Task(description="I returned my keyboard yesterday. When do I get my money back?",
+             expected_output="A short answer of 1-2 sentences", agent=helper)
+Crew(agents=[helper], tasks=[task1, task2]).kickoff()
+
+for task in [task1, task2]:
+    print("Q:", task.description)
+    print("A:", task.output.raw, "\n")
