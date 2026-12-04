@@ -1,4 +1,6 @@
-const M = "09_langsmith/";
+// Ported from the hand-edited deck (2026-12-04): the .pptx is the final word, layouts here are close, not exact.
+// Slides 2-12 were made by hand in PowerPoint (yellow note boxes, screenshots); this file keeps their text and pictures.
+const note = (text, size = 12.5) => ({ type: "callout", style: "note", size, text });
 
 module.exports = {
   section: "Module 09 – LangSmith",
@@ -12,269 +14,280 @@ module.exports = {
         { icon: "FaEye", title: "Trace", text: "see every step, prompt, token and second" },
         { icon: "FaDatabase", title: "Keep test questions", text: "questions with the answers we expect" },
         { icon: "FaGavel", title: "Score automatically", text: "a simple rule and an LLM judge" },
-        { icon: "FaChartLine", title: "Compare versions", text: "old prompt vs new, short vs friendly" },
+        { icon: "FaChartLine", title: "Compare versions", text: "buggy v1 vs fixed v2, friendly vs short" },
       ],
       agenda: [
-        "The four steps",
-        "Tracing",
-        "Reading a trace",
-        "Test datasets",
-        "Rules and an LLM judge",
-        "Prompt regression testing",
+        "Why we need tracing",
+        "Terms and enabling tracing",
+        "Tracing a LangGraph agent",
+        "Evaluation datasets",
+        "Automated evaluation",
+        "Regression testing",
         "A/B testing",
         "Human feedback and monitoring",
       ],
     },
+
+    // ---------------------------------------------------------------- why tracing
     {
-      kind: "explainer",
-      title: "The Four Steps",
-      demo: "Concept",
-      what: "One support bot and one list of test questions, all the way through the module.",
-      flow: [
-        { icon: "FaEye", label: "Trace" },
-        { icon: "FaDatabase", label: "Dataset" },
-        { icon: "FaGavel", label: "Score" },
-        { icon: "FaCodeCompare", label: "Compare" },
+      title: "LangSmith – Tracing, Testing, and Evaluation",
+      split: [1, 1.25],
+      left: [
+        { type: "bullets", size: 13, items: [
+          "Observe what an AI application does",
+          "Identify why an agent produces an incorrect answer",
+          "Test an agent against a fixed set of questions",
+          "Compare different versions of an agent",
+          "Monitor an agent after deployment",
+        ] },
+        note(
+`Summary
+An AI application may produce an incorrect answer even when the application itself is running perfectly
+We need visibility into what happened inside it
+LangSmith helps us observe, evaluate and monitor LLM applications`, 12),
       ],
-      whyTitle: "Which demo",
-      why: [
-        "Trace: see what happened (09_1, 09_2)",
-        "Dataset: fixed test questions (09_3)",
-        "Score: mark every answer (09_4)",
-        "Compare: old vs new version (09_5, 09_6)",
+      right: [
+        { type: "image", src: "langsmith_insurance_assistant.png", alt: "Car insurance support assistant: customer lookup, policy lookup, LangGraph assistant; LangSmith observes the whole process" },
       ],
-      exampleTitle: "The bot's shop policy",
-      trace:
-`Returns:   within 30 days, if unused
-Shipping:  delay over 7 working days
-           -> refund the shipping fee
-Bulk:      50+ units -> 10% off`,
-      terms: "The policy lives in **09_langsmith/support_bot.py**; every demo uses it.",
-      takeaway: "Trace it, test it, score it, compare it.",
+    },
+    {
+      title: "What Happens Inside an AI Application?",
+      split: [1, 1],
+      left: [
+        { type: "text", text: "Consider this situation", size: 13 },
+        { type: "bullets", size: 13, items: [
+          "Customer: Rahul Sharma",
+          "Insurance plan: Comprehensive",
+          "Question: Is windscreen damage covered?",
+          "Assistant answer: No, it is not covered.",
+          "Actual policy: Windscreen damage is covered.",
+        ] },
+      ],
+      right: [
+        { type: "heading", text: "Why?" },
+        note(
+`Possible reasons
+1.  Incorrect customer information
+2.  Wrong policy document
+3.  Incorrect prompt
+4.  Incorrect reasoning by the LLM`, 13),
+        { type: "callout", style: "dark", size: 13, text: "Knowing that an answer is wrong is not enough – We must identify why it happened" },
+      ],
+    },
+    {
+      title: "LangSmith Terminology: Project, Runs, Traces, Feedback",
+      titleSize: 24,
+      blocks: [
+        { type: "table", size: 12, widths: [1.3, 2.6, 2.0], headColor: "4472C4", head: ["Term", "Meaning", "Insurance example"], rows: [
+          ["Project", "Collection of application runs", "Insurance assistant"],
+          ["Run", "One step inside a trace (also called a span)", "Customer lookup"],
+          ["Trace", "Complete execution of a request", "Rahul's entire query"],
+          ["Feedback", "Human assessment of output", "Thumbs-down"],
+        ] },
+        { type: "image", src: "langsmith_project_trace_runs.png", alt: "Project: insurance assistant -> traces for Rahul's and Neha's questions -> runs: customer lookup, policy lookup, LLM response" },
+      ],
     },
 
     // ---------------------------------------------------------------- tracing
     {
-      kind: "explainer",
-      title: "Tracing",
-      demo: M + "09_1_langsmith_tracing.py",
-      split: [1, 1.1],
-      what: "Set two values in .env and every LangChain and LangGraph call is recorded in LangSmith – the prompt, the answer, the time and the tokens.",
-      flow: [
-        { icon: "FaDiagramProject", label: "Your app" },
-        { icon: "FaCloudArrowUp", label: "LangSmith" },
-        { icon: "FaChartColumn", label: "Web page" },
+      title: "Enabling LangSmith Tracing – “Instrumenting” an AI Application",
+      titleSize: 22,
+      demo: "09_1_langsmith_tracing.py",
+      split: [1, 1.05],
+      left: [
+        { type: "text", text: "Three steps", size: 13 },
+        { type: "steps", titleSize: 12, items: [
+          "Create a LangSmith account",
+          "Obtain an API key (After login -> Settings -> API Keys)",
+          "Enable tracing in the Python application",
+        ] },
+        { type: "text", text: "After running the code, open LangSmith > Tracing > insurance-support-demo", size: 11 },
+        { type: "image", src: "langsmith_tracing_screenshot.png", alt: "LangSmith Tracing page listing the insurance_question_preparation and ChatOpenAI runs" },
       ],
-      why: [
-        "See exactly what the LLM was sent.",
-        "Find the slow step and the expensive step.",
-        "No code change for LangChain – just the .env.",
+      right: [
+        { type: "code", caption: "Code", size: 9, code:
+`from dotenv import load_dotenv
+load_dotenv(override=True)
+
+# Automatic: every LangChain call is traced
+llm.invoke("Explain car insurance ...")
+…
+# Trace a function written by us.
+@traceable(name="insurance_question_preparation")
+def prepare_question(question: str):` },
+        { type: "code", caption: ".env file", size: 9, code:
+`LANGSMITH_TRACING=true
+LANGSMITH_API_KEY=your_key
+LANGSMITH_PROJECT=insurance-support-demo` },
       ],
-      exampleTitle: "Three ways to use it",
-      code:
-`# .env
-LANGSMITH_TRACING=true
-LANGSMITH_API_KEY=<key from smith.langchain.com>
-
-# 1. automatic - nothing to add
-llm.invoke("What is a p-value?")
-
-# 2. trace your own function too
-@traceable(name="answer_question")
-def answer_question(question): ...
-
-# 3. add a name and tags
-llm.invoke("...", config={"run_name": "ci",
-                          "tags": ["demo"]})`,
-      codeSize: 9,
-      takeaway: "Two lines in .env, and every run is recorded.",
     },
     {
-      kind: "explainer",
-      title: "Reading a Trace",
-      demo: M + "09_2_trace_langgraph_agent_end_to_end.py",
-      split: [1, 1.35],
-      what: "A trace shows a run as a tree: each step, how long it took, and how many tokens it used. Click a step to see its input and output.",
-      whyTitle: "What to look for",
-      why: [
-        "The slowest step – from the times.",
-        "The most expensive step – from the tokens.",
-        "Which tool was called, with which arguments.",
-        "Where a wrong answer started.",
+      title: "Trace a LangGraph Application (Insurance Assistant)",
+      demo: "09_2_trace_langgraph_agent.py",
+      blocks: [
+        { type: "chain", size: 13, items: ["START", "lookup_customer", "load_policy", "generate_answer", "END"] },
+        { type: "cols", ratio: [1, 1], cols: [
+          [
+            { type: "bullets", size: 12.5, items: [
+              "Each node performs one task",
+              "LangSmith records the graph execution",
+              "Inspect the input and output of each node",
+            ] },
+            { type: "image", src: "langsmith_node_io_screenshot.png", h: 1.9, alt: "LangSmith trace: input question and output fields, plan Comprehensive but policy_text from the Basic policy" },
+          ],
+          [
+            note(
+`Run Rahul’s question using policy version v1
+
+Now investigate: Rahul has Comprehensive insurance, but the application loads the Basic policy
+
+Which node introduced the error?`, 12.5),
+          ],
+        ] },
       ],
-      exampleTitle: "\"Japan or France – which has more people?\"",
-      trace:
-`LangGraph                       4.1 s  262 tokens
-|- agent -> ChatOpenAI          2.4 s  asks for 2 tools
-|- tools -> get_population("Japan")     123 million
-|- tools -> get_population("France")     68 million
-'- agent -> ChatOpenAI          1.6 s  writes the answer`,
-      takeaway: "When an agent is wrong, the trace shows which step.",
     },
 
     // ---------------------------------------------------------------- evaluation
     {
-      kind: "explainer",
-      title: "Test Datasets",
-      demo: M + "09_3_creating_evaluation_datasets.py",
-      what: "A dataset is a fixed list of test questions with the answers we expect. Every version of the bot runs on the same list.",
-      flow: [
-        { icon: "FaCircleQuestion", label: "Question" },
-        { icon: "FaCircleCheck", label: "Expected answer" },
-        { icon: "FaTag", label: "Label" },
+      title: "Creating an Evaluation Dataset",
+      demo: "09_3_create_evaluation_dataset.py",
+      split: [1.2, 1],
+      left: [
+        { type: "text", text: "An evaluation dataset contains", size: 13 },
+        { type: "bullets", size: 12.5, items: [
+          "Inputs: Information given to the assistant",
+          "Expected Output: Reference answers used to check the assistant's answers",
+        ] },
+        { type: "text", text: "Example (4 of the 6 questions; the other 2 are edge cases)", size: 10.5 },
+        { type: "table", size: 10.5, widths: [1.2, 1.5, 2.1], headColor: "000000", head: ["Customer", "Question", "Expected answer"], rows: [
+          ["Rahul (C001)", "Windscreen covered?", "Yes, subject to Rs. 1,000 excess"],
+          ["Neha (C002)", "Windscreen covered?", "No"],
+          ["Amit (C003)", "Flood damage covered?", "Yes, subject to policy conditions"],
+          ["Sara (C004)", "Flood damage covered?", "No"],
+        ], firstBold: false },
       ],
-      why: [
-        "**Golden:** clear questions, one right answer.",
-        "**Edge cases:** questions that try to trip the bot.",
-        "Same list every time, so versions compare fairly.",
-      ],
-      exampleTitle: "Five questions in our dataset",
-      trace:
-`golden: "60 units - any discount?"
-        -> "Yes - 10% off for 50+."
-golden: (2 more like this)
-edge:   "Used blender, bought 10 days ago"
-        -> "No return - it has been used."
-edge:   "I want my money back."
-        -> "Ask for the order details."`,
-      terms: "In code: **client.create_dataset(name)** then **client.create_examples(...)**.",
-      takeaway: "Fixed questions + expected answers = a fair test.",
-    },
-    {
-      kind: "explainer",
-      title: "Scoring Answers: Rules and an LLM Judge",
-      demo: M + "09_4_langsmith_llm_as_judge.py",
-      split: [1, 1.3],
-      what: "evaluate() runs the bot on every test question, then hands each answer to your scoring functions.",
-      whyTitle: "Two kinds of scorer",
-      why: [
-        "**A rule** – plain Python. Free, instant, but can't judge meaning.",
-        "**An LLM judge** – asks a strong model \"same meaning as expected?\". Costs a call.",
-        "The judge (gpt-4o) is stronger than the bot (gpt-4o-mini).",
-      ],
-      exampleTitle: "The code",
-      code:
-`def is_short(outputs):                    # a RULE
-    return len(outputs["answer"].split()) <= 60
-
-def correct(inputs, outputs, reference_outputs):
-    prompt = f"""Does the bot's answer mean the same
-as the expected answer? ...
-Expected answer: {reference_outputs['answer']}
-Bot's answer: {outputs['answer']}"""
-    verdict = judge.invoke(prompt)    # gpt-4o
-    return {"score": verdict.correct,
-            "comment": verdict.reason}
-
-evaluate(predict, data=DATASET_NAME,
-         evaluators=[is_short, correct])`,
-      codeSize: 9,
-      takeaway: "Rules check the form; an LLM judge checks the meaning.",
-    },
-    {
-      kind: "explainer",
-      title: "Did My Prompt Change Help?",
-      demo: M + "09_5_prompt_regression_testing.py",
-      what: "Run the old prompt and the new prompt on the same questions, with the same judge. Then compare the scores.",
-      flow: [
-        { icon: "FaDatabase", label: "Same 5 questions" },
-        { icon: "FaCodeCompare", label: "Prompt v1, v2" },
-        { icon: "FaGavel", label: "Same judge" },
-      ],
-      why: [
-        "A prompt change can quietly break old answers.",
-        "Test every prompt change, like a code change.",
-        "LangSmith shows both answers side by side.",
-      ],
-      exampleTitle: "Our run",
       right: [
-        { type: "table", size: 11.5, widths: [2.6, 1.4], head: ["Prompt", "Correct"], rows: [
-          ["v1: no policy in the prompt", "2 / 5"],
-          ["**v2: policy pasted in**", "**4 / 5**"],
+        note(
+`Test case types
+•  Golden examples – ordinary questions with known answers
+•  Edge cases – difficult questions, over-generalizations or requests for guarantees`),
+        { type: "text", text: "Note: Creating a dataset does not run the assistant or evaluate its answers. It prepares a reusable test set for the next step", size: 11.5 },
+      ],
+    },
+    {
+      title: "Automated Evaluation",
+      demo: "09_4_automated_evaluation.py",
+      blocks: [
+        { type: "cols", ratio: [1, 1], cols: [
+          [
+            { type: "text", text: "Three approaches", size: 12.5 },
+            { type: "steps", titleSize: 11.5, items: [
+              "Built-in evaluator templates in LangSmith",
+              "Heuristic evaluators – Python rules for length, format and keywords",
+              "LLM-as-judge – another LLM checks whether the answer matches the expected meaning",
+            ] },
+          ],
+          [
+            note(
+`Example
+Expected: Windscreen is covered, subject to Rs. 1,000 excess
+Actual:   Windscreen is not covered
+
+Judge:    Incorrect`, 12),
+          ],
+        ] },
+        { type: "image", src: "langsmith_automated_evaluation.png", alt: "Evaluation dataset -> LangGraph assistant v2 -> heuristic and LLM-judge evaluators -> LangSmith experiment" },
+      ],
+    },
+    {
+      title: "Application Regression Testing",
+      demo: "09_5_prompt_regression_testing.py",
+      split: [1, 1.25],
+      left: [
+        { type: "text", size: 12.5, text:
+`Did the application change help?
+
+Run two versions on exactly the same test dataset
+
+V1: Buggy policy selection – Always loads Basic policy
+V2: Correct policy selection – Loads policy based on customer plan` },
+        { type: "bullets", size: 12.5, items: [
+          "Same evaluation dataset",
+          "Same LLM evaluator",
+          "Different application versions",
+          "Our run: v1 4/6 correct, v2 6/6 correct",
         ] },
       ],
-      terms: "In LangSmith: open the dataset, tick both experiments, click **Compare**. This kind of check is called **regression testing**.",
-      takeaway: "Same questions, same judge – only the prompt changes.",
-    },
-    {
-      kind: "explainer",
-      title: "Which Answer Do People Prefer?",
-      demo: M + "09_6_ab_testing.py",
-      split: [1, 1.2],
-      what: "Sometimes both versions are correct. Then a judge sees both answers to the same question and picks the better one.",
-      flow: [
-        { icon: "FaA", label: "Short" },
-        { icon: "FaB", label: "Friendly" },
-        { icon: "FaGavel", label: "Judge picks" },
-      ],
-      why: [
-        "A: \"Reply in one short sentence.\"",
-        "B: \"Be warm and friendly, in 2-3 sentences.\"",
-        "In our run, B won 5 out of 5.",
-      ],
-      whyTitle: "The two versions",
-      exampleTitle: "The code",
-      code:
-`results_a = evaluate(predict_a, data=DATASET_NAME,
-                     experiment_prefix="ab-short")
-results_b = evaluate(predict_b, data=DATASET_NAME,
-                     experiment_prefix="ab-friendly")
-
-evaluate_comparative(
-    (results_a.experiment_name,
-     results_b.experiment_name),
-    evaluators=[preference])   # judge picks A or B`,
-      terms: "This is an **A/B test**. Try it for two models, or with and without a tool.",
-      takeaway: "Both right? Let a judge pick the one people prefer.",
-    },
-
-    // ---------------------------------------------------------------- concepts
-    {
-      kind: "explainer",
-      title: "Feedback from People",
-      demo: "Concept",
-      what: "People can mark real answers as good or bad. LangSmith attaches that feedback to the run, so you can find the bad ones later.",
-      flow: [
-        { icon: "FaThumbsUp", label: "User rates" },
-        { icon: "FaFilter", label: "Find bad runs" },
-        { icon: "FaDatabase", label: "Add to dataset" },
-      ],
-      why: [
-        "Thumbs up or down, a 1–5 rating, or a better answer.",
-        "Bad answers become new test questions.",
-        "The next version is tested on them.",
-      ],
-      exampleTitle: "Example",
-      trace:
-`User:   "Can I return opened headphones?"
-Bot:    "Yes, within 30 days."
-Rating: thumbs down - "they were used!"
-Action: add to the dataset as an edge case`,
-      terms: "Later: collected preferences are what **RLHF** and **DPO** train on (Module 17).",
-      takeaway: "Today's bad answer is tomorrow's test question.",
-    },
-    {
-      kind: "explainer",
-      title: "Watching It in Production",
-      demo: "Concept",
-      split: [1, 1.1],
-      what: "Once real users arrive, keep watching five numbers. They warn you before users complain.",
-      why: [
-        "An agent can be up, fast – and wrong.",
-        "Cost can creep up as prompts grow.",
-        "Quality can drop when a model is updated.",
-      ],
-      exampleTitle: "Five things to watch",
       right: [
-        { type: "table", size: 11, widths: [1.5, 2.6], head: ["Watch", "Question it answers"], rows: [
+        note("Test every application change against the same test dataset"),
+        { type: "image", src: "langsmith_regression_v1_v2.png", alt: "v1 (always Basic policy) and v2 (policy by plan) run on the same dataset with the same LLM judge; LangSmith compares scores" },
+      ],
+    },
+    {
+      title: "A/B Testing",
+      demo: "09_6_ab_testing.py",
+      blocks: [
+        { type: "cols", ratio: [1.1, 1], cols: [
+          [
+            { type: "text", text: "Which assistant behavior is better?", size: 12.5 },
+            { type: "bullets", size: 12.5, items: [
+              "Variant A: Friendly, explains in detail",
+              "Variant B: Short and direct",
+            ] },
+            { type: "text", size: 12.5, text:
+`Run both versions on the same dataset
+Score both with the same two scorers as 09_4
+Our run: both 6/6 correct; only B stayed short` },
+          ],
+          [
+            note(
+`Regression testing checks whether a change broke correctness
+
+A/B testing compares alternatives to determine which performs better`),
+          ],
+        ] },
+        { type: "image", src: "langsmith_ab_testing.png", alt: "Variant A (friendly) and variant B (short) on the same dataset, scored for conciseness and correctness" },
+      ],
+    },
+
+    // ---------------------------------------------------------------- feedback and monitoring
+    {
+      title: "Human Feedback and Annotation",
+      demo: "09_7_human_feedback.py",
+      split: [1.05, 1],
+      left: [
+        { type: "text", size: 12.5, text:
+`Thumbs-up / thumbs-down
+Numerical ratings
+Reviewer comments and corrected answers
+Add incorrect real-world answers to the evaluation dataset` },
+        { type: "text", size: 12.5, text:
+`Example
+Customer: “I have Comprehensive insurance. Is my windscreen covered?”
+Assistant: “No.”
+
+Reviewer: Incorrect – covered, subject to Rs. 1,000 excess.` },
+      ],
+      right: [
+        note(
+`Today's incorrect answer can become tomorrow's test case
+
+Human preference data may later contribute to RLHF or DPO workflows`),
+        { type: "image", src: "langsmith_human_feedback_screenshot.png", alt: "LangSmith run insurance-human-feedback with a human_rating feedback score" },
+      ],
+    },
+    {
+      title: "Production Monitoring",
+      subtitle: "Monitor the assistant after deployment",
+      blocks: [
+        { type: "table", size: 12, widths: [1, 1], headColor: "000000", head: ["Metric", "Question"], rows: [
           ["Latency", "Is it fast enough?"],
           ["Error rate", "How often does it fail?"],
-          ["Tokens and cost", "How much per day?"],
-          ["Quality scores", "Are answers getting worse?"],
-          ["User feedback", "Are users happy?"],
+          ["Token usage", "How many tokens are consumed?"],
+          ["Cost", "What does each run cost?"],
+          ["Quality / feedback", "Are answers getting worse?"],
         ] },
       ],
-      takeaway: "Watch quality, not just uptime.",
     },
     {
       kind: "summary",
@@ -284,13 +297,13 @@ Action: add to the dataset as an edge case`,
         { tag: "trace", title: "Traces", text: "An LLM call, your own function and a LangGraph agent" },
         { tag: "data", title: "A test dataset", text: "Golden examples plus edge cases" },
         { tag: "judge", title: "Scorers", text: "A rule and an LLM judge" },
-        { tag: "A/B", title: "Comparisons", text: "Prompt v1 vs v2, short vs friendly" },
+        { tag: "A/B", title: "Comparisons", text: "Buggy v1 vs fixed v2, friendly vs short" },
       ],
       takeaways: [
         "Trace first: you can't fix what you can't see",
         "A fixed dataset makes versions comparable",
         "Rules check the form; an LLM judge checks the meaning",
-        "Test every prompt change like a code change",
+        "Test every change on the same dataset",
         "Watch quality, not just uptime",
       ],
       next: "Module 10: Model Context Protocol (MCP)",

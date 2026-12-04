@@ -41,7 +41,7 @@ powershell -ExecutionPolicy Bypass -File tools\deck_builder\tools\render.ps1 -De
 |---|---|
 | `build.js` | `node build.js <deckDir>`: reads `<deckDir>/deck.config.js` and `<deckDir>/content/*.js`, writes the deck. |
 | `lib/theme.js` | Colours, fonts and slide geometry. |
-| `lib/blocks.js` | Content blocks: `text`, `bullets`, `icons`, `steps`, `cards`, `tiles`, `flow`, `tree`, `chain`, `code`, `table`, `compare`, `callout`, `image`, `cols`. |
+| `lib/blocks.js` | Content blocks: `text`, `bullets`, `icons`, `steps`, `cards`, `tiles`, `flow`, `tree`, `chain`, `code`, `table`, `compare`, `callout`, `image`, `cols`, `heading`, `trace`. |
 | `lib/slides.js` | Slide kinds: `cover`, `map`, `opener`, `content` (default), `explainer`, `image`, `summary`. |
 | `lib/icons.js`, `lib/text.js` | Icon rendering and text measurement. |
 | `assets/` | Infographics used by more than one deck. |
@@ -91,6 +91,10 @@ One idea per slide, in plain words: a gold-underlined title; on the left a 1–2
 ```
 
 `whyTitle` renames "Why use it?"; `left` adds blocks under `why`; `codeSize`/`traceSize` set font sizes.
+For a second example on the same side, add `{ type: "heading", text }` (gold-underlined heading) and
+`{ type: "trace", trace, size }` (another outlined monospace box) to `right`.
+To match hand-made slides: `{ type: "callout", style: "note", text }` is the cream note box, and a table takes
+`headColor: "orange"` (or any theme key or hex colour) for its header row.
 The build warns when a column runs into the takeaway box. A deck can put the same gold bar under every
 content-slide title with `titleUnderline: true` in its `deck.config.js` (the Advanced deck does; the PGP deck
 doesn't). Image slides placed with `box` keep their hand-made layout and get no underline.

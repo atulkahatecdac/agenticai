@@ -17,6 +17,8 @@ const C = {
   bad: "EA4B71",
   gold: "E9B949",    // explainer slides: heading underlines
   soft: "EEF2F8",    // explainer slides: takeaway box
+  orange: "ED7D31",  // hand-made slides: table headers (headColor: "orange")
+  cream: "FFF2CC",   // hand-made slides: yellow note boxes (callout style "note")
 };
 
 // Icon-circle colours cycle through these unless an item names its own.

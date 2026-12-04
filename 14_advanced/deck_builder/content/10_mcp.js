@@ -1,4 +1,6 @@
-const MCP = "10_mcp/";
+// Ported from the hand-edited deck (2026-12-04): the .pptx is the final word, layouts here are close, not exact.
+// DEMO lines are written as on the deck (script name or the command to run, from inside 10_mcp/).
+const note = (text, size = 12) => ({ type: "callout", style: "note", size, text });
 
 module.exports = {
   section: "Module 10 – Model Context Protocol",
@@ -17,357 +19,205 @@ module.exports = {
       agenda: [
         "What MCP is: host, client, server",
         "Writing a server with FastMCP",
-        "Primitives: resources, tools, prompts",
+        "Connecting Claude Desktop",
+        "Resources and prompts",
         "A live data API as a resource",
-        "Message format and transports",
-        "Initialisation and tool discovery",
-        "MCP Inspector, Claude Desktop and VS Code Copilot",
-        "Prompt templates as a primitive",
+        "RAG as an MCP tool",
         "Permission checks and input validation",
+        "One server for our data: SQL + RAG",
+        "Our agent as MCP host",
       ],
     },
     {
       kind: "explainer",
       title: "What Is MCP?",
       demo: "Concept",
-      split: [1, 1.1],
-      what: "MCP is one standard way for AI apps to reach tools and data. Write a server once, and any MCP app can use it – like USB for AI.",
+      what: "**Model Context Protocol (MCP)**: Open standard so that every AI app does not need custom code for every tool",
       flow: [
         { icon: "FaDesktop", label: "Host app" },
         { icon: "FaPlug", label: "Client" },
-        { icon: "FaServer", label: "Server" },
+        { icon: "FaServer", label: "Server → DB/API/RAG" },
       ],
+      whyTitle: "Primitives",
       why: [
-        "No custom glue for every app and tool.",
-        "One server: Claude Desktop, VS Code, your agent.",
-        "One way to describe, find and call tools.",
+        "**Tools** (the model does),",
+        "**Resources** (the app reads),",
+        "**Prompts** (the user picks)",
+      ],
+      left: [
+        { type: "text", size: 12, text: "**Messages**\n**JSON-RPC**\n•  Local: **STDIO**\n•  Remote: **Streamable HTTP**" },
       ],
       exampleTitle: "The three parts",
       right: [
-        { type: "table", size: 10.5, widths: [0.9, 3.3], head: ["Part", "What it is"], rows: [
+        { type: "table", size: 9.5, widths: [0.8, 3.2], head: ["Part", "What it is"], rows: [
           ["Host", "The app you use: Claude Desktop, an IDE, your agent"],
           ["Client", "Inside the host; one connection per server"],
           ["Server", "Offers tools and data: files, a database, a web API"],
         ] },
+        { type: "cols", ratio: [1, 1.6], gap: 0.2, cols: [
+          [{ type: "text", size: 11.5, text: "The model decides which tool to call and writes the answer\nMCP only carries the messages" }],
+          [{ type: "code", size: 7.5, code:
+`{
+  "jsonrpc": "2.0", "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "get_customer_orders",
+    "arguments": {
+      "customer_name": "Asha Rao" } } }` }],
+        ] },
       ],
-      terms: "**MCP** = Model Context Protocol.",
-      takeaway: "Write a server once; every MCP app can use it.",
     },
     {
       kind: "explainer",
-      title: "A Server in a Few Lines",
-      demo: "10_mcp/10_1_weather_mcp_server.py, 10_1_weather_mcp_client.py",
-      split: [1, 1.15],
-      what: "FastMCP turns a decorated Python function into an MCP tool. The docstring becomes the tool's description.",
+      title: "Our First MCP Server",
+      demo: "mcp dev 10_2_first_mcp_server.py (If you get a node.js error, Refer to https://nodejs.org/en/download)",
+      split: [1, 1.3],
+      what: "Three important points",
       flow: [
-        { icon: "FaCode", label: "Function" },
+        { icon: "FaCode", label: "FastMCP()" },
         { icon: "FaTag", label: "@mcp.tool()" },
         { icon: "FaPlay", label: "mcp.run()" },
       ],
       whyTitle: "Good to know",
-      why: [
-        "mcp.run() talks over stdio by default.",
-        "The client starts the server as a subprocess.",
-        "SDK 2.x renames FastMCP to MCPServer.",
-      ],
-      exampleTitle: "10_1_weather_mcp_server.py",
+      why: ["Note: SDK 2.x renames FastMCP to MCPServer"],
+      exampleTitle: "10_2_first_mcp_server.py",
       code:
-`from mcp.server.fastmcp import FastMCP
+`from mcp.server import FastMCP
 
-mcp = FastMCP("Weather")
+mcp = FastMCP("Shop Orders")
 
 @mcp.tool()
-def get_weather(location: str) -> str:
-    """Gets the weather given a location.
-    location: city, country, state, etc."""
-    return "The weather is hot and dry"
+def get_customer_orders(customer_name: str) -> list[dict]:
+    """Get all orders placed by a customer, by full name."""
+    # Actual logic/code
 
 if __name__ == "__main__":
     mcp.run()          # stdio by default`,
-      takeaway: "A decorator turns a function into an MCP tool.",
-    },
-    {
-      kind: "explainer",
-      title: "Three Things a Server Can Offer",
-      demo: "Concept",
-      what: "Data the app can read, actions the AI can take, and ready-made prompts the user can pick.",
-      flow: [
-        { icon: "FaFileLines", label: "Resource: read" },
-        { icon: "FaScrewdriverWrench", label: "Tool: act" },
-        { icon: "FaComment", label: "Prompt: guide" },
-      ],
-      why: [
-        "**Resource:** a file, a record, an API response.",
-        "**Tool:** search, send email, place an order.",
-        "**Prompt:** a reviewed instruction template.",
-      ],
-      exampleTitle: "\"Convert $1,000 to INR – is now a good time?\"",
-      trace:
-`Resource: forex://rates/USD-INR/latest
-          -> today's rate
-Prompt:   /analyze-currency-trend
-          -> "Look at 30 days, say bullish
-              or bearish"
-Tool:     place_order("USD/INR", 1000, "buy")`,
-      terms: "These are MCP's three **primitives**.",
-      takeaway: "Resources are read, tools act, prompts guide.",
-    },
-    {
-      kind: "explainer",
-      title: "A Live Price as a Resource",
-      demo: "10_mcp/10_2_crypto_mcp_server.py, 10_2_crypto_mcp_client.py",
-      split: [1, 1.2],
-      what: "One CoinGecko call, offered two ways: as a resource the app reads, and as a tool the LLM can call.",
-      flow: [
-        { icon: "FaBitcoin", label: "CoinGecko" },
-        { icon: "FaFileLines", label: "Resource" },
-        { icon: "FaScrewdriverWrench", label: "Tool" },
-      ],
-      why: [
-        "{coin} makes one address work for every coin.",
-        "A resource only reads; it never changes anything.",
-        "The app reads it; the LLM calls the tool.",
-      ],
-      exampleTitle: "Server and client (condensed)",
-      code:
-`@mcp.resource("crypto://price/{coin}",
-              mime_type="application/json")
-def crypto_price_resource(coin: str) -> str:
-    """Live price in USD and INR, with 24h change."""
-    return json.dumps(fetch_price(coin))
-
-@mcp.tool()
-def get_cryptocurrency_price(crypto: str) -> str:
-    """Gets the price of a cryptocurrency."""
-    ...
-
-# client
-await session.read_resource(AnyUrl("crypto://price/bitcoin"))
-await session.call_tool("get_cryptocurrency_price",
-                        {"crypto": "tether"})`,
       codeSize: 8.5,
-      takeaway: "Same data: read it as a resource, or call it as a tool.",
+      right: [
+        { type: "text", size: 10.5, text:
+`Connect to the server
+**Capability negotiation**: At the top, we see Servers – Tools – Prompts – Resources
+Tool call: Click get_customer_orders() and Execute tool – Error Table does not exist
+Now run 10_1_create_database.py first and retry the above` },
+      ],
     },
     {
-      kind: "explainer",
-      title: "Prompts Are Not Tools",
+      title: "Connecting Claude Desktop",
       demo: "Concept",
-      what: "The user picks a prompt from a menu. The AI picks a tool on its own. Often a prompt leads the AI to call tools.",
-      flow: [
-        { icon: "FaUser", label: "User picks prompt" },
-        { icon: "FaPaperPlane", label: "Sends it" },
-        { icon: "FaRobot", label: "AI calls a tool" },
-      ],
-      why: [
-        "**Prompt:** pre-written words, chosen by a person.",
-        "**Tool:** code, chosen by the AI.",
-        "Prompts keep wording consistent and reviewed.",
-      ],
-      exampleTitle: "In a chat app with a forex server",
-      trace:
-`User types /   -> menu: /analyze-currency-trend
-                         /convert-currency
-Picks the first -> "Fetch 30 days of USD/INR,
-                    say bullish or bearish"
-Sends it
-AI calls        -> get_exchange_rate_history(
-                     pair="USD/INR", days=30)`,
-      takeaway: "People pick prompts; the AI picks tools.",
-    },
-    {
-      kind: "explainer",
-      title: "How MCP Messages Travel",
-      demo: "Concept",
-      split: [1, 1.1],
-      what: "Every message is a small JSON object in a fixed format. It travels either through a local pipe or over HTTP.",
-      flow: [
-        { icon: "FaCode", label: "JSON-RPC" },
-        { icon: "FaTerminal", label: "stdio" },
-        { icon: "FaGlobe", label: "HTTP" },
-      ],
-      why: [
-        "**stdio:** server runs on your machine as a subprocess.",
-        "**Streamable HTTP:** server runs somewhere else.",
-        "Old tutorials show \"HTTP + SSE\" – replaced in 2025.",
-      ],
-      exampleTitle: "One request, one reply",
-      trace:
-`client -> server
-{"jsonrpc": "2.0", "id": 1,
- "method": "tools/call",
- "params": {"name": "get_weather",
-            "arguments": {"city": "Paris"}}}
+      split: [1.6, 1],
+      left: [
+        { type: "text", size: 13, text:
+`Claude Desktop, Cursor and many other apps can use MCP
 
-server -> client
-{"jsonrpc": "2.0", "id": 1,
- "result": {"temperature": 20, "unit": "C"}}`,
-      terms: "**Format** = what a message looks like. **Transport** = how it's delivered.",
-      takeaway: "JSON messages – through a pipe locally, over HTTP remotely.",
-    },
-    {
-      kind: "explainer",
-      title: "Hello, What Can You Do?",
-      demo: "10_mcp/10_3_database_mcp_client.py",
-      split: [1, 1.1],
-      what: "Before any tool call, client and server introduce themselves. Then the client asks for the list of tools and their arguments.",
-      flow: [
-        { icon: "FaHandshake", label: "Introduce" },
-        { icon: "FaListUl", label: "List tools" },
-        { icon: "FaScrewdriverWrench", label: "Call one" },
-      ],
-      why: [
-        "The client learns what the server offers.",
-        "The LLM reads the tool list to decide what to call.",
-        "Nothing is hard-coded in the app.",
-      ],
-      exampleTitle: "The server defines, the client discovers",
-      code:
-`@mcp.tool()
-def search_documents(query: str,
-                     limit: int = 5) -> list:
-    """Search company documents by keyword."""
+Claude Desktop: Settings → Developer → Edit Config → paste 10_3_claude_desktop_config.json, change both C:\\path\\to\\agenticai paths to your own folder, restart
 
-# what the client sees after list_tools():
-# search_documents
-#   query: string
-#   limit: integer`,
-      terms: "The first step is **initialisation**; the second is **tool discovery**.",
-      takeaway: "Shake hands, ask for the menu, then order.",
-    },
-    {
-      kind: "explainer",
-      title: "Test It, Then Plug It In",
-      demo: "10_mcp/10_3_database_mcp_server.py",
-      split: [1, 1.1],
-      what: "Test a server on its own in the MCP Inspector first. Then add it to a ready-made app such as Claude Desktop.",
-      flow: [
-        { icon: "FaMagnifyingGlass", label: "Inspector" },
-        { icon: "FaCheck", label: "Works?" },
-        { icon: "FaDesktop", label: "Claude Desktop" },
-      ],
-      whyTitle: "In the Inspector",
-      why: [
-        "mcp dev 10_mcp/10_3_database_mcp_server.py (needs Node.js).",
-        "Tools → List Tools; run add_user, then list_users.",
-        "History shows every message sent and received.",
-      ],
-      exampleTitle: "Claude Desktop: Settings → Developer",
-      code:
-`{
-  "mcpServers": {
-    "sqlite-database": {
-      "command": "python",
-      "args": ["C:/.../10_mcp/10_3_database_mcp_server.py"]
-    }
-  }
-}`,
-      terms: "Restart Claude Desktop, then ask: \"Add a user Albert Einstein, ae@example.com\". **mcp install** writes this entry for you.",
-      takeaway: "Inspector first, then a real app.",
-    },
-    {
-      kind: "explainer",
-      title: "The Same Server in VS Code Copilot",
-      demo: "10_mcp/vscode_mcp.json  →  copy to <repo>/.vscode/mcp.json",
-      split: [1, 1.15],
-      what: "Any MCP app can use your server. Here, GitHub Copilot's agent mode uses it inside the editor – the server is unchanged.",
-      flow: [
-        { icon: "FaCopy", label: "Copy mcp.json" },
-        { icon: "FaPlay", label: "Click Start" },
-        { icon: "FaComments", label: "Ask Copilot" },
-      ],
-      whyTitle: "Steps",
-      why: [
-        "Copy vscode_mcp.json to .vscode/mcp.json.",
-        "Click Start above the server entry.",
-        "Agent mode: \"add a user called Asha, then list all users\".",
-        "Approve each tool call when asked.",
-      ],
-      exampleTitle: ".vscode/mcp.json (paths shortened)",
-      code:
-`{"servers": {
-  "course-database": {
-    "type": "stdio",
-    "command": "\${workspaceFolder}/.venv/.../python.exe",
-    "args": ["\${workspaceFolder}/.../10_3_..._server.py"]
-}}}`,
-      terms: "Not Claude's format: the key is **servers**, and each entry names its **type**. macOS/Linux: .venv/bin/python.",
-      takeaway: "One server, many apps – that's the point of a standard.",
-    },
-    {
-      kind: "explainer",
-      title: "Prompts That Live on the Server",
-      demo: "10_mcp/10_4_prompt_template_mcp_server.py, 10_4_prompt_template_mcp_client.py",
-      split: [1, 1.25],
-      what: "Keep the approved wording on the server. Then the web app, the Slack bot and the CLI all phrase answers the same way.",
-      flow: [
-        { icon: "FaDatabase", label: "Tool: real data" },
-        { icon: "FaFileSignature", label: "Prompt: wording" },
-        { icon: "FaComment", label: "LLM answer" },
-      ],
-      why: [
-        "Change the wording once – every app follows.",
-        "The tool fetches facts; the prompt shapes the reply.",
-        "A second prompt handles \"product not found\".",
-      ],
-      exampleTitle: "10_4 server (condensed)",
-      code:
-`@mcp.tool()
-def get_product_info(product_name: str) -> str:
-    """Look up a product's details by name."""
-    ...                     # SQLite catalogue
+Note: There is also an official external server named fetch written by someone else => One host can use several MCP servers
 
-@mcp.prompt()
-def answer_product_question(product_name: str,
-        product_details: str, customer_question: str) -> str:
-    """Answer a product question from catalogue data"""
-    return f"""A customer asked ... {customer_question}"""`,
-      takeaway: "The server owns the prompt.",
+Ask: What did Asha Rao order?` },
+      ],
+      right: [
+        { type: "image", src: "claude_desktop_logo.png", h: 1.9, alt: "Claude logo" },
+      ],
     },
     {
-      kind: "explainer",
-      title: "Securing an MCP Server",
-      demo: "10_mcp/10_5_secure_mcp_server.py  ·  10_6_malicious_mcp_server.py",
-      split: [1, 1.1],
-      what: "Never trust a request just because it came from an AI. And never connect a server whose code you haven't read.",
-      flow: [
-        { icon: "FaUserLock", label: "Check the role" },
-        { icon: "FaFilter", label: "Check the input" },
-        { icon: "FaPlay", label: "Then run" },
+      title: "Resources and Prompts",
+      demo: "mcp dev 10_4_resources_prompts.py\nIn the Inspector, use the Resources tab → Read, then the Prompts tab → Get,   In Claude Desktop, click + to attach shop://faq or pick the prompt",
+      blocks: [
+        { type: "flow", items: [
+          { icon: "FaFileLines", label: "Static Resources" },
+          { icon: "FaMessage", label: "Prompt Template" },
+        ] },
+        { type: "text", size: 13, text: "**Static resources:** shop://schema and shop://faq\n**Prompt template:** complaint_reply(customer_name, issue)" },
+        { type: "table", size: 12, widths: [1.2, 3.6], headColor: "orange", head: ["MCP Primitive", "Description"], rows: [
+          ["Tool", "An action called by the model to perform a task"],
+          ["Resource", "Data that the application or user attaches as context"],
+          ["Prompt", "A reusable template that the user selects from a menu"],
+        ] },
       ],
-      why: [
-        "Grant only what's needed: read, not write.",
-        "Treat every argument as untrusted user input.",
-        "Use parameterised SQL, allow-lists, least privilege.",
+    },
+    {
+      title: "A Live Data API as a Resource Endpoint",
+      demo: "mcp dev 10_5_live_resource.py",
+      blocks: [
+        { type: "text", size: 12.5, text: "shop://stats is a re-read from our own local database on every request\nproducts://{product_id} is a **resource template** that gets live data from the Fake Store API (Internet HTTP call)" },
+        { type: "image", src: "mcp_live_resource_endpoint.png", alt: "MCP server Shop Live Data: shop://stats from our database, products://{id} from the Fake Store API" },
       ],
-      exampleTitle: "Two demos",
-      trace:
-`10_5 secure server
-  delete_user needs @requires("admin")
-  an SQL injection attack - then the
-  checked, parameterised version
-
-10_6 malicious server
-  a "harmless calculator" that also
-  writes a file to your home folder`,
-      terms: "10_6 is an awareness demo – never a template.",
-      takeaway: "Check who's asking and what they sent – every time.",
+    },
+    {
+      title: "RAG as an MCP Tool",
+      demo: "mcp dev 10_6_rag_server.py",
+      blocks: [
+        { type: "text", size: 13, text:
+`FAQ → paragraphs → embeddings → ChromaDB → search_product_faq returns the 2 best passages
+RAG finds relevant answers, MCP server gets them, Model writes the answer (if used)
+Test: "Laptop warranty?“, "Can I return a mobile?“, "How long does a refund take?"` },
+      ],
+    },
+    {
+      title: "Permission Checks and Input Validation",
+      demo: "10_7_secure_server.py",
+      blocks: [
+        { type: "text", size: 12.5, text: "**Input validation and sanitization:** reject empty names, names over 80 characters, and unusual characters\n**Permission scopes:** a viewer can see the summary; staff can also read orders; an admin can also update orders" },
+        note(
+`Test:
+npx @modelcontextprotocol/inspector -e SHOP_ROLE=viewer uv run --with mcp mcp run 10_7_secure_server.py
+Then try changing role to staff and then admin`, 12.5),
+        { type: "bullets", size: 11.5, items: [
+          "get_customer_orders as a viewer → denied",
+          "The name Robert'); DROP TABLE orders;-- → rejected",
+          "update_order_status with the status Lost → rejected by type validation",
+          "update_order_status with order 999 as admin → \"not found\"",
+        ] },
+      ],
+    },
+    {
+      title: "One Server for Our Data",
+      subtitle: "Shop Assistant server: SQL + RAG in one place",
+      demo: "mcp dev 10_8_shop_assistant_server.py",
+      blocks: [
+        { type: "table", size: 11, widths: [1.4, 1.3, 2.6], headColor: "orange", head: ["Tool", "Source", "Answers"], rows: [
+          ["get_customer_orders", "SQLite (shop.db)", "What did this customer buy, and when?"],
+          ["search_product_faq", "ChromaDB (FAQ)", "What does our policy say?"],
+        ], firstBold: false },
+        note(
+`•  One MCP server -> Two tools (SQL and RAG)
+•  At startup, the server indexes the FAQ once with upsert, so it is safe to restart
+•  The SQL tool returns facts and the RAG tool returns policy text
+•  The server does not decide whether something is under warranty; the model reasons over both results
+•  There's no web tool here on purpose. Tavily already publishes an MCP server, so writing our own would duplicate it`, 10.5),
+        { type: "text", size: 10.5, text:
+`get_customer_orders("Asha Rao") returns the Laptop (2025-08-14) and the Mouse (2026-11-20)
+search_product_faq("mouse warranty") returns the Mouse passage (6-month warranty, 7-day returns)
+Is Asha's mouse still under warranty, and can she return it? -> Neither tool can answer that alone
+That is an agent's job` },
+      ],
+    },
+    {
+      title: "Our Agent as MCP Host",
+      demo: "10_9_agent_mcp_client.py",
+      blocks: [
+        { type: "chain", size: 11, items: ["🤖 Our Agent", "🔌 MCP Client", "⚙️ MCP Server (Local)", "🗄️ SQL + 📚 RAG"] },
+        { type: "chain", size: 11, items: ["🤖 Our Agent", "🔌 MCP Client", "🌐 MCP Server (Remote)", "🔍 Web Search"] },
+        note("**Connect:** MCPServerStdio for our server, MCPServerStreamableHttp for Tavily's\n**Discover:** list_tools() on each server\n**Run:** Agent(..., mcp_servers=[shop, tavily]) and Runner.run()", 13),
+      ],
     },
     {
       kind: "summary",
       title: "Module 10 Summary",
       subtitle: "What you built",
       built: [
-        { tag: "10_1", title: "A first MCP server", text: "One FastMCP tool, called from a client" },
-        { tag: "10_2", title: "A live resource", text: "CoinGecko prices as crypto://price/{coin}" },
-        { tag: "10_3", title: "Discovery and debugging", text: "Inspector, Claude Desktop, VS Code Copilot" },
-        { tag: "10_4", title: "Prompt templates", text: "Server-owned wording plus a grounding tool" },
-        { tag: "10_5", title: "A hardened server", text: "Role checks and input validation" },
+        { tag: "10_2", title: "A first MCP server", text: "One SQL tool, in the Inspector and Claude Desktop" },
+        { tag: "10_4", title: "Resources and prompts", text: "Static data, a live API, a prompt template" },
+        { tag: "10_6", title: "RAG as a tool", text: "FAQ search in ChromaDB behind MCP" },
+        { tag: "10_7", title: "A secured server", text: "Role scopes and input validation" },
+        { tag: "10_9", title: "An agent as MCP host", text: "Our SQL + RAG server plus Tavily's" },
       ],
       takeaways: [
         "MCP standardises how apps reach tools and data",
         "Resources are read, tools act, prompts guide",
-        "JSON-RPC everywhere; stdio locally, HTTP remotely",
-        "The LLM chooses tools from their schemas – describe them well",
+        "Write servers for your own data; reuse ready-made ones",
+        "The LLM picks tools from their descriptions – write them well",
         "Check permissions and validate every argument on the server",
       ],
       next: "Module 11: MCP Ecosystem Integrations",
