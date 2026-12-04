@@ -1,4 +1,10 @@
-const M = "13_crew_ai/";
+// Ported from the hand-edited deck (2026-12-04): the .pptx is the final word, layouts here are close, not exact.
+// DEMO lines are written as on the deck (the command to run, from inside 13_crew_ai/).
+const intro = (text) => ({ type: "text", size: 13, text });
+const note = (items, size = 11.5) => ({ type: "callout", style: "note", size, text: items.map((t) => "•  " + t).join("\n") });
+const code = (c, size = 8.5, caption) => ({ type: "code", size, code: c, caption });
+const table = (head, rows, widths, size = 11) => ({ type: "table", size, widths, head, rows, headColor: "orange", firstBold: false });
+const chain = (items, extra = {}) => ({ type: "chain", size: 10.5, items, ...extra });
 
 module.exports = {
   section: "Module 13 – CrewAI",
@@ -7,390 +13,233 @@ module.exports = {
       kind: "opener",
       eyebrow: "Module 13",
       title: "Multi-Agent Orchestration with CrewAI",
-      subtitle: "Teams of role-playing agents (crews) and the event-driven flows that control them",
+      subtitle: "A small team of shop agents that look things up, decide and reply",
       goals: [
-        { icon: "FaPeopleGroup", title: "Build crews from agents and tasks", text: "roles, goals, tools, context and memory" },
-        { icon: "FaDiagramProject", title: "Control execution with Flows", text: "@start, @listen, @router and shared state" },
-        { icon: "FaUserTie", title: "Let a manager delegate", text: "hierarchical crews" },
-        { icon: "FaBook", title: "Give agents knowledge and a fixed shape", text: "knowledge sources, structured output" },
+        { icon: "FaCubes", title: "Build a crew of agents", text: "roles, tasks, passing work on" },
+        { icon: "FaDatabase", title: "Control the app with a flow", text: "call a crew only when needed" },
+        { icon: "FaDiagramProject", title: "Let a manager hand out work", text: "a crew with a boss" },
+        { icon: "FaServer", title: "Give agents knowledge", text: "policy files and fixed shapes" },
       ],
       agenda: [
-        "CrewAI concepts: agents, tasks, crews",
-        "Context and memory",
-        "Crew vs Flow, and conditional routing",
-        "Hierarchical crews and manager agents",
-        "Knowledge",
-        "Structured output",
-        "Human approval, guardrails, tracing – in brief",
-        "CrewAI inside a LangGraph graph",
+        "What is CrewAI?",
+        "Your first crew",
+        "Passing work on",
+        "Crew or flow?",
+        "A crew with a manager",
+        "Giving agents knowledge",
+        "Handing work on in a fixed shape",
+        "A crew inside LangGraph",
       ],
     },
     {
-      kind: "explainer",
       title: "What Is CrewAI?",
-      demo: M + "13_1_crewai_basics.py",
-      split: [1, 1.1],
-      what: "CrewAI builds a team of AI agents, each with its own job, that work together on a task – like a small office.",
-      flow: [
-        { icon: "FaUser", label: "Agents" },
-        { icon: "FaListCheck", label: "Tasks" },
-        { icon: "FaPeopleGroup", label: "Crew" },
-      ],
-      why: [
-        "**Agent:** a role, a goal, a backstory, some tools.",
-        "**Task:** what to do, what the result looks like, who does it.",
-        "**Crew:** runs the tasks and combines the results.",
-      ],
-      exampleTitle: "13_1 – one agent, one task",
-      code:
-`explainer = Agent(
-    role="Tech Explainer",
-    goal="Explain technical ideas to complete beginners",
-    backstory="You are a patient teacher who explains "
-              "things simply, without jargon.",
-    llm="gpt-4o-mini")
-
-explain_task = Task(
-    description="Explain {topic} to a beginner.",
-    expected_output="A 3-4 sentence plain-English "
-                    "explanation with one everyday example",
-    agent=explainer)
-
-crew = Crew(agents=[explainer], tasks=[explain_task])
-crew.kickoff(inputs={"topic": "an AI agent"})`,
-      takeaway: "Agents are the people, tasks are the jobs, the crew is the team.",
-    },
-    {
-      kind: "explainer",
-      title: "Passing Work On, and Remembering",
-      demo: M + "13_2_context_and_memory.py",
-      split: [1, 1.15],
-      what: "Context hands one task's result to the next task in the same run. Memory keeps facts for the next run.",
-      flow: [
-        { icon: "FaMagnifyingGlass", label: "Analyst" },
-        { icon: "FaPen", label: "Writer" },
-        { icon: "FaDatabase", label: "Memory" },
-      ],
-      why: [
-        "**context=[fetch_task]:** the writer gets the figures.",
-        "**memory=True:** run 2 recalls run 1.",
-        "We lower the recall bar from 0.6 to 0.3.",
-      ],
-      exampleTitle: "Run 2 never looks Apple up (3 of 3 runs)",
-      trace:
-`Run 1: Apple - price $228, P/E 31,
-       profit margin 24%  (from the tool)
-Run 2: Microsoft - profit margin 36% ...
-       "Apple's profit margin is 24%,
-        so Microsoft converts more
-        revenue into profit."
-       ^ from memory`,
-      terms: "Sample figures, fixed in the script, so every run is the same.",
-      takeaway: "Context: within a run. Memory: across runs.",
-    },
-    // ---------------------------------------------------------------- flows
-    {
-      kind: "explainer",
-      title: "Crew vs Flow",
-      demo: M + "13_3_crew_vs_flow.py",
-      what: "A crew is the team that does the work. A flow runs the whole app: it decides what happens next, and when to call a crew.",
-      flow: [
-        { icon: "FaPlay", label: "Look up data" },
-        { icon: "FaCodeBranch", label: "Good or missing?" },
-        { icon: "FaPeopleGroup", label: "Crew, or explain" },
-      ],
-      why: [
-        "**Crew:** agents working together.",
-        "**Flow:** steps, branches and loops around crews.",
-        "Branching apps need a flow; teamwork needs a crew.",
-      ],
-      exampleTitle: "Our two runs",
-      trace:
-`AAPL: [fetch_figures] Apple: price $228 ...
-      good -> crew writes a 2-sentence take
-XYZ:  [fetch_figures] nothing found
-      missing -> "No data for 'XYZ',
-                  so no analysis."`,
-      takeaway: "The crew does the work; the flow decides the order.",
-    },
-    {
-      kind: "explainer",
-      title: "Flow Building Blocks",
-      what: "Three decorators build any flow: where it starts, what runs after what, and which way to go.",
-      split: [1, 1.15],
-      flow: [
-        { icon: "FaPlay", label: "@start" },
-        { icon: "FaEarListen", label: "@listen" },
-        { icon: "FaCodeBranch", label: "@router" },
-      ],
-      why: [
-        "**@start:** where the flow begins.",
-        "**@listen(x):** run when x finishes.",
-        "**@router(x):** return a word that picks the path.",
-      ],
-      exampleTitle: "A blog flow",
-      code:
-`class BlogFlow(Flow):
-    @start()
-    def pick_topic(self):
-        self.state["topic"] = "AI agents"
-
-    @listen(pick_topic)
-    def write_draft(self):
-        return WriterCrew().crew().kickoff(
-            inputs={"topic": self.state["topic"]})
-
-    @router(write_draft)
-    def check_quality(self, draft):
-        return "publish" if len(str(draft)) > 500 else "rewrite"
-
-    @listen("rewrite")
-    def rewrite(self): ...    # WriterCrew again`,
-      codeSize: 8.5,
-      takeaway: "Problem: rewrite runs once and stops. How do we loop?",
-    },
-    {
-      kind: "explainer",
-      title: "Making a Flow Loop",
-      what: "Let the quality check listen to both the first draft and every rewrite. Now a rewrite goes back through the check.",
-      flow: [
-        { icon: "FaPen", label: "Write" },
-        { icon: "FaClipboardCheck", label: "Check" },
-        { icon: "FaRotateRight", label: "Rewrite" },
-      ],
-      whyTitle: "Watch out",
-      why: [
-        "This can loop forever.",
-        "Keep a retry counter in self.state.",
-        "After N tries, publish or give up.",
-      ],
-      exampleTitle: "Use or_",
-      code:
-`from crewai.flow.flow import or_
-
-@router(or_(write_draft, rewrite))
-def check_quality(self, draft):
-    return "publish" if len(str(draft)) > 500 else "rewrite"`,
-      takeaway: "or_ makes the check listen to both – and that makes a loop.",
-    },
-    {
-      kind: "explainer",
-      title: "Building a Flow: Stock Research",
-      demo: M + "13_3_crew_vs_flow.py",
-      split: [1, 1.2],
-      what: "Look up a stock's figures, check them, then analyse with a crew – or explain why not.",
-      whyTitle: "Step by step",
-      why: [
-        "**State:** one Pydantic model shared by all steps.",
-        "**@start:** look up the figures.",
-        "**@router:** return \"good\" or \"missing\".",
-        "**or_(…):** both paths end in finish.",
-      ],
-      exampleTitle: "13_3 (condensed)",
-      code:
-`class ResearchState(BaseModel):
-    ticker: str = ""
-    figures: str = ""
-    report: str = ""
-
-class StockResearchFlow(Flow[ResearchState]):
-    @start()
-    def fetch_figures(self): ...
-    @router(fetch_figures)
-    def check_data(self):
-        return "good" if self.state.figures else "missing"
-    @listen("good")
-    def analyse_with_crew(self): ...   # Crew.kickoff()
-    @listen("missing")
-    def explain_missing(self): ...
-    @listen(or_(analyse_with_crew, explain_missing))
-    def finish(self): ...`,
-      codeSize: 8.5,
-      takeaway: "State + start + router + listen = a flow.",
-    },
-
-    // ---------------------------------------------------------------- control
-    {
-      kind: "explainer",
-      title: "Assembly Line or Team with a Boss?",
-      what: "Inside one crew, work can run in a fixed order (sequential), or a manager agent can hand it out and review it (hierarchical).",
-      split: [1, 1.1],
-      flow: [
-        { icon: "FaArrowRight", label: "Sequential" },
-        { icon: "FaUserTie", label: "Hierarchical" },
-      ],
-      whyTitle: "Which to pick?",
-      why: [
-        "**Sequential:** known steps – cheaper, faster, easier to debug.",
-        "**Hierarchical:** open-ended work – more calls, less predictable.",
-        "Mix them by running different crews in a flow.",
-      ],
-      exampleTitle: "One setting",
-      code:
-`crew = Crew(agents=[researcher, writer],
-            tasks=[research_task, write_task],
-            process=Process.sequential)      # the default
-
-crew = Crew(agents=[researcher, writer, editor],
-            tasks=[research_task, write_task],
-            process=Process.hierarchical,
-            manager_llm="gpt-4o")   # or manager_agent=...`,
-      terms: "**Process** is inside a crew; **Flow** is around crews.",
-      takeaway: "Known steps: assembly line. Open work: a boss.",
-    },
-    {
-      kind: "explainer",
-      title: "A Manager Agent in Action",
-      demo: M + "13_4_hierarchical_crew.py",
-      what: "Instead of a fixed order, a manager decides who does what, reads the answers, and makes the final call.",
-      flow: [
-        { icon: "FaUserTie", label: "Manager" },
-        { icon: "FaUsers", label: "3 specialists" },
-        { icon: "FaFileLines", label: "Recommendation" },
-      ],
-      why: [
-        "The task has no agent – the manager assigns it.",
-        "The manager weighs answers that disagree.",
-        "Only worth it when the work needs judgement.",
-      ],
-      exampleTitle: "Our run: \"MSFT – buy, hold or sell?\"",
-      trace:
-`Manager -> Fundamentals: strong - growth 16%,
-                         margin 36%
-Manager -> News:         cloud beats forecasts;
-                         EU review is a risk
-Manager -> Valuation:    hold - P/E 35 is high
-Manager: BUY - growth outweighs the
-         valuation worry`,
-      terms: "In code: **process=Process.hierarchical, manager_agent=manager**.",
-      takeaway: "Use a manager only when the work needs judgement.",
-    },
-    {
-      kind: "explainer",
-      title: "Giving Agents Knowledge",
-      demo: M + "13_5_knowledge.py",
-      split: [1, 1.15],
-      what: "Hand an agent documents to look things up in. CrewAI cuts them into chunks, stores them, and finds the right ones for each task.",
-      flow: [
-        { icon: "FaFileLines", label: "Glossary + PDF" },
-        { icon: "FaDatabase", label: "Stored in chunks" },
-        { icon: "FaComment", label: "Grounded answer" },
-      ],
-      why: [
-        "**Knowledge:** what the agent should know up front.",
-        "**Memory (13_2):** what it picked up while working.",
-        "Our run quoted debt-to-equity and interest coverage from the PDF.",
-      ],
-      exampleTitle: "13_5 (condensed)",
-      code:
-`glossary = StringKnowledgeSource(content="""
-Beta: how much a stock swings compared with the market...
-""")
-pdf_text = " ".join(page.extract_text()
-                    for page in PdfReader(pdf_path).pages)
-ratios_pdf = StringKnowledgeSource(content=pdf_text)
-
-advisor = Agent(role="Portfolio Advisor", ...,
-                knowledge_sources=[glossary, ratios_pdf])`,
-      terms: "We read the PDF ourselves: CrewAI's PDF source only looks in a knowledge/ folder.",
-      takeaway: "Knowledge: given up front. Memory: picked up along the way.",
-    },
-    {
-      kind: "explainer",
-      title: "Handing Work On in a Fixed Shape",
-      demo: M + "13_6_structured_output.py",
-      split: [1, 1.15],
-      what: "The researcher must return a ResearchFinding – checked fields, not free text. Our code reads the fields; the writer gets exactly what it needs.",
-      flow: [
-        { icon: "FaMagnifyingGlass", label: "Researcher" },
-        { icon: "FaTableList", label: "Checked fields" },
-        { icon: "FaPen", label: "Writer" },
-      ],
-      why: [
-        "No parsing free text between agents.",
-        "Wrong types are caught at once.",
-        "In code: **output_pydantic=ResearchFinding**.",
-      ],
-      exampleTitle: "Our run",
-      trace:
-`{ "company": "NVIDIA",
-  "revenue_growth": 0.94,
-  "risk_level": "medium",
-  "evidence": ["Revenue growth of 94%",
-               "Debt/equity ratio of 0.2",
-               "New export limits ..."] }
-Growth as a percent: 94%`,
-      takeaway: "Agents hand off checked fields, not paragraphs.",
-    },
-    {
-      kind: "explainer",
-      title: "Also in CrewAI – in Brief",
       demo: "Concept",
-      split: [1, 1.45],
-      what: "Three things you already know from other modules have a CrewAI version too.",
-      whyTitle: "Where they are taught",
-      why: [
-        "Human approval: Module 08.",
-        "Guardrails: Module 16.",
-        "Tracing: Module 09 (LangSmith).",
+      blocks: [
+        intro("CrewAI builds a small team of AI agents, each with its own job - like people in an office"),
+        table(["Word", "What it means", "In our shop"], [
+          ["Agent", "A role, a goal, a backstory, and maybe tools", "Order Clerk, Reply Writer"],
+          ["Task", "A job: what to do, what the result looks like, who does it", "Find Asha's orders"],
+          ["Crew", "The team: runs the tasks", "Clerk, then Writer"],
+          ["Flow", "Plain code around crews: decides what happens next", "Sort the message, then call a crew"],
+        ], [1.2, 3.0, 2.9]),
+        note([
+          "Every demo uses the same shop as modules 10-12: Asha Rao and the mouse that stopped working",
+          "The shop data comes from module 10: shop.db and the policy file",
+        ]),
       ],
-      exampleTitle: "The CrewAI way",
-      right: [
-        { type: "table", size: 10.5, widths: [1.3, 3.4], head: ["Need", "In CrewAI"], rows: [
-          ["Human approval", "Task(..., human_input=True) – a person reviews before it moves on"],
-          ["Guardrails", "Task(..., guardrail=check) – your function rejects a bad result"],
-          ["Tracing", "Set LANGSMITH_TRACING=true – every agent step is recorded"],
-        ] },
-      ],
-      takeaway: "Same ideas, one setting each.",
     },
-
     {
-      kind: "explainer",
-      title: "A Crew Inside a LangGraph Graph",
-      demo: M + "13_7_crew_inside_langgraph.py",
-      split: [1, 1.1],
-      what: "LangGraph handles the control: route, check, retry. A two-agent crew does the teamwork inside one node.",
-      flow: [
-        { icon: "FaFilter", label: "triage" },
-        { icon: "FaPeopleGroup", label: "run_crew" },
-        { icon: "FaClipboardCheck", label: "quality_check" },
+      title: "Your First Crew",
+      demo: "python 13_1_crewai_basics.py",
+      blocks: [
+        intro("One agent, one task, one crew. {message} and {facts} are filled in when the crew starts"),
+        code(
+`writer = Agent(role="Support Writer",
+               goal="Write short, friendly replies to shop customers",
+               backstory="You work for a small electronics shop. You use only the facts you are given.",
+               llm="gpt-4o-mini")
+
+reply_task = Task(description="Customer message: {message}\\nFacts: {facts}\\nWrite a reply to the customer.",
+                  expected_output="A reply of at most 4 sentences, signed 'The Shop Team'",
+                  agent=writer)
+
+crew = Crew(agents=[writer], tasks=[reply_task])
+crew.kickoff(inputs={"message": "... My mouse has stopped working ...", "facts": "Mouse delivered ..."})`, 8),
+        code(
+`Hi Asha, I'm sorry to hear your mouse has stopped working. Since it was delivered on
+November 20, 2026, it is still under the 6-month warranty. Could you please reply with
+a photo of the mouse? ...                                                The Shop Team`, 8.5, "Our run"),
       ],
-      why: [
-        "**triage:** not a merchandising request? Politely say no.",
-        "**run_crew:** Trend Analyst → Copywriter.",
-        "**quality_check:** 3 bullets, short enough? Else retry once.",
+    },
+    {
+      title: "Passing Work On",
+      demo: "python 13_2_context.py",
+      blocks: [
+        intro("The Order Clerk looks up Asha's orders in shop.db with a tool\ncontext=[lookup_task] hands the clerk's result to the Reply Writer"),
+        chain(["🗄️ shop.db", "🔎 Order Clerk", "✍️ Reply Writer", "✉️ Reply"]),
+        code(
+`lookup_task = Task(description="Find the orders of {customer}.", ..., agent=clerk)
+reply_task  = Task(description="{customer} asks: {message}", ..., agent=writer,
+                   context=[lookup_task])           # the writer gets the clerk's result`),
+        code(
+`Clerk found   {"id": 101, "product": "Laptop", "amount": 65000.0, "date": "2025-08-14"}
+              {"id": 102, "product": "Mouse", "amount": 799.0, "date": "2026-11-20"}
+Writer        Your mouse was delivered on November 20, 2026, and it cost Rs. 799.  The Shop Team`, 8.5, "Our run: \"When was my mouse delivered, and how much did it cost?\""),
+        note(["The tasks run in the order of the list: first the clerk, then the writer"]),
       ],
-      exampleTitle: "Our run",
-      trace:
-`"Summer sale in India - what to promote?"
-  [quality_check] 3 bullets, 51 words
-  crew runs: 1
-  - Promote sustainable fashion ...
-  - Focus on athleisure wear ...
-  - Use bold colours and prints ...
+    },
+    {
+      title: "Crew or Flow?",
+      demo: "Concept",
+      blocks: [
+        intro("A crew is the team that does the work\nA flow runs the whole app: it decides what happens next, and when to call a crew"),
+        table(["", "Crew", "Flow"], [
+          ["What it is", "A team of agents doing tasks", "Plain Python code around crews"],
+          ["Who decides the order", "The task list (or a manager)", "Your code"],
+          ["Uses an LLM", "In every agent", "Only where you call one"],
+        ], [1.6, 2.7, 2.7]),
+        note([
+          "**@start()**  where the flow begins",
+          "**@router(x)**  after x, return a word that picks the path",
+          "**@listen(x)**  run after x, or when the router returns the word x",
+        ]),
+      ],
+    },
+    {
+      title: "A Flow: Call the Crew Only When Needed",
+      demo: "python 13_3_crew_vs_flow.py",
+      blocks: [
+        intro("The flow sorts each message. Support questions go to a crew; anything else gets a polite no"),
+        chain(["▶️ sort_message", "🔀 choose_path", "👥 answer_with_crew", "🏁 finish"]),
+        chain(["▶️ sort_message", "🔀 choose_path", "🙅 say_no", "🏁 finish"], { gapBefore: 0.08 }),
+        code(
+`"How long is the warranty on a keyboard?"
+   [sort_message] support
+   [finish] The warranty on a keyboard is 1 year from the date of delivery. ... The Shop Team
+
 "Write me a poem about the sea."
-  crew runs: 0 -> polite no`,
-      takeaway: "LangGraph for control, CrewAI for teamwork.",
+   [sort_message] other
+   [finish] Sorry, we can only help with questions about your orders and our products.`, 8.5, "Our run"),
+        note(["The second message never reaches the crew: no agent runs, no time or money spent"]),
+      ],
+    },
+    {
+      title: "Fixed Order or a Manager?",
+      demo: "Concept",
+      blocks: [
+        intro("Inside one crew, the tasks run in a fixed order - or a manager agent hands out the work"),
+        table(["", "Fixed order (sequential)", "Manager (hierarchical)"], [
+          ["Who decides", "The task list", "A manager agent"],
+          ["Good for", "Steps you know in advance", "Work where you cannot list the steps"],
+          ["Cost", "Fewer model calls", "More model calls, less predictable"],
+          ["Demo", "13_2", "13_4"],
+        ], [1.6, 2.7, 2.7]),
+        note(["One setting:  Crew(..., process=Process.hierarchical, manager_agent=manager)"]),
+      ],
+    },
+    {
+      title: "A Crew With a Manager",
+      demo: "python 13_4_hierarchical_crew.py",
+      blocks: [
+        intro("One task with no agent: the Support Manager (gpt-4o) decides who to ask, checks the answers, and decides"),
+        chain(["🧑‍💼 Support Manager", "🔎 Order Clerk", "🗄️ shop.db"]),
+        chain(["🧑‍💼 Support Manager", "📜 Policy Expert", "📄 policy file"], { gapBefore: 0.08 }),
+        chain(["🧑‍💼 Support Manager", "✍️ Reply Writer"], { gapBefore: 0.08 }),
+        code(
+`Manager -> Policy Expert   "What is the warranty status and refund policy for a mouse ..."
+Manager -> Order Clerk     "What was the purchase date for Asha Rao's mouse?"
+Manager -> Reply Writer    "Draft a response to Asha Rao offering a replacement ..."
+Decision  replacement under the 6-month warranty; no refund - the return period is over`, 8.5, "Our run: Asha wants her money back for the mouse"),
+        note(["We never said who to ask or in which order: the manager worked it out"]),
+      ],
+    },
+    {
+      title: "Giving Agents Knowledge",
+      demo: "python 13_5_knowledge.py",
+      blocks: [
+        intro("The shop's policy file becomes the agent's knowledge\nCrewAI cuts it into chunks, stores them, and finds the right ones for each question"),
+        code(
+`faq = (SHOP / "data" / "product_faq.txt").read_text(encoding="utf-8")
+
+helper = Agent(role="Policy Helper", goal="Answer questions about the shop's warranty and return rules",
+               backstory="You answer only from the shop's policy.",
+               knowledge_sources=[StringKnowledgeSource(content=faq)], llm="gpt-4o-mini")`),
+        code(
+`Q: How long is the warranty on a mouse?
+A: The warranty on a mouse is 6 months from delivery, and the return period is 7 days ...
+Q: I returned my keyboard yesterday. When do I get my money back?
+A: Refunds are processed within 5 to 7 working days after the returned product is inspected.`, 8.5, "Our run"),
+        note(["In 12_4 the agent had no policy and said \"one year\". With knowledge it gets it right"]),
+      ],
+    },
+    {
+      title: "Handing Work On in a Fixed Shape",
+      demo: "python 13_6_structured_output.py",
+      blocks: [
+        intro("The Case Checker must fill in a CaseDecision - checked fields, not free text\nOur code reads the fields and picks the next step; the writer gets only what it needs"),
+        code(
+`class CaseDecision(BaseModel):
+    customer: str
+    product: str
+    can_return: bool        # still inside the return period?
+    under_warranty: bool    # still inside the warranty?
+    action: str             # "refund", "replacement" or "none"
+
+check_task = Task(..., agent=checker, output_pydantic=CaseDecision)
+decision = check_task.output.pydantic
+if decision.action == "none": ...      # a plain if - no text to pick apart`),
+        code(
+`{"customer": "Asha Rao", "product": "Mouse", "can_return": false, "under_warranty": true,
+ "action": "replacement"}
+Writer: Although the return period is over, we can offer you a replacement. ... The Shop Team`, 8.5, "Our run"),
+      ],
+    },
+    {
+      title: "A Crew Inside a LangGraph Graph",
+      demo: "python 13_7_crew_inside_langgraph.py",
+      blocks: [
+        intro("The crew writes the reply. LangGraph checks it against the shop's house rules in plain code\n(under 80 words, signed 'The Shop Team') and sends it back to the crew once if a rule is broken"),
+        chain(["👥 run_crew", "✅ check", "🏁 finish"]),
+        { type: "text", size: 11, italic: true, text: "a rule broken? back to the crew (once)" },
+        code(
+`[check] crew run 1: 102 words, signed 'The Shop Team': False      <- breaks both rules
+[check] crew run 2: 45 words, signed 'The Shop Team': True
+Hi Asha, I'm sorry to hear your mouse has stopped working! Since it's still under warranty,
+please send us a photo of the mouse. ...                                  The Shop Team`, 8.5, "Our run"),
+        note(["LangGraph for control (check, retry, limits); CrewAI for the teamwork inside one node"]),
+      ],
+    },
+    {
+      title: "Also in CrewAI",
+      demo: "Concept",
+      blocks: [
+        intro("Ideas you know from other modules have a CrewAI setting too"),
+        table(["Idea", "CrewAI setting", "Taught in"], [
+          ["Memory between runs", "Crew(..., memory=True)", "Module 12 (12_3)"],
+          ["A person approves the result", "Task(..., human_input=True)", "Module 08"],
+          ["Check a task's output", "Task(..., guardrail=check)", "Module 16"],
+          ["See every step", "Crew(..., verbose=True)", "Module 09 (tracing)"],
+        ], [2.2, 2.9, 2.5]),
+        note(["Same ideas, one setting each - no new concepts"]),
+      ],
     },
     {
       kind: "summary",
       title: "Module 13 Summary",
       subtitle: "What you built",
       built: [
-        { tag: "13_1", title: "A first crew", text: "One agent, one task" },
-        { tag: "13_2", title: "Context and memory", text: "Hand-offs inside a run, recall across runs" },
-        { tag: "13_3", title: "A Flow", text: "@start, @router and @listen around a stock-analysis crew" },
-        { tag: "13_4", title: "Hierarchical crew", text: "A manager agent delegating to specialists" },
-        { tag: "13_5", title: "Knowledge and fixed shapes", text: "A glossary + PDF; checked hand-offs" },
-        { tag: "13_7", title: "Crew + graph", text: "A crew as one node, with a quality check" },
+        { tag: "13_1, 13_2", title: "Crew basics", text: "Agents, tasks, and context to pass work on" },
+        { tag: "13_3", title: "A flow", text: "Calls the crew only for support questions" },
+        { tag: "13_4", title: "A manager", text: "Decides who to ask and makes the call" },
+        { tag: "13_5, 13_6", title: "Knowledge and fixed shapes", text: "The policy file, and checked fields" },
+        { tag: "13_7", title: "Crew inside LangGraph", text: "A plain-code check sends it back once" },
       ],
       takeaways: [
-        "A crew is about who works; a flow is about what happens next",
-        "Clear roles, goals and expected outputs make agents dependable",
-        "Use a manager agent only when the work really needs judgement",
-        "Context passes work inside a run; memory carries it across runs",
-        "Hand work on in a fixed shape, not as free text",
+        "Agent = a role; task = a job; crew = the team",
+        "Context passes one task's result to the next",
+        "A flow is plain code: it decides when to call a crew",
+        "A manager is flexible, but costs more calls",
+        "LangGraph for control, CrewAI for teamwork",
       ],
       next: "Module 14: Agentic RAG and GraphRAG",
     },

@@ -1,3 +1,4 @@
+// Ported from the hand-edited deck (2026-12-04): the .pptx is the final word, layouts here are close, not exact.
 const M = "08_langgraph_cycles_HIL_persistence/";
 
 module.exports = {
@@ -29,214 +30,158 @@ module.exports = {
     // ---------------------------------------------------------------- cycles
     {
       kind: "explainer",
-      title: "Trying a Step Again",
+      title: "Retrying a failed payment",
       demo: M + "08_1_order_processing_state_machine.py",
-      what: "A graph doesn't have to run straight through. An edge can point back to an earlier node, so a step that failed gets another try.",
+      what: "A graph can repeat a step when an operation fails. Instead of stopping immediately, it can try again, up to a specified number of attempts (See next slide).",
       flow: [
-        { icon: "FaBoxesStacked", label: "Check stock" },
-        { icon: "FaCreditCard", label: "Take payment" },
-        { icon: "FaTruck", label: "Ship" },
+        { icon: "FaCreditCard", label: "Process Payment" },
+        { icon: "FaSignsPost", label: "Check Result" },
+        { icon: "FaTruck", label: "Ship Order" },
       ],
       why: [
-        "Payments and API calls sometimes fail once, then work.",
-        "Search again until there are enough results.",
-        "Improve an answer until it passes a check.",
+        "Payment gateways may temporarily decline a transaction",
+        "Retry an API call when it fails",
+        "Repeat an operation till it is successful or the limit is reached",
       ],
       exampleTitle: "Example: order ORD-3",
       trace:
-`Inventory:  USB-C Hub -> in stock
-Payment attempt 1 -> declined
+`Payment attempt 1 -> declined
 Payment attempt 2 -> approved
-Shipping:   USB-C Hub
+
 Final status: shipped`,
-      terms: "ORD-4 is declined twice. After **MAX_ATTEMPTS** (2) tries the graph gives up and goes to failure.",
-      takeaway: "A loop is an edge back to an earlier step – plus a way out.",
-    },
-    {
-      kind: "explainer",
-      title: "Building the Loop",
-      demo: M + "08_1_order_processing_state_machine.py",
-      split: [1, 1.1],
-      what: "After payment, a small router function looks at the state and returns one word. A map turns that word into the next node.",
-      flow: [
-        { icon: "FaCreditCard", label: "payment" },
-        { icon: "FaSignsPost", label: "router" },
-        { icon: "FaRoute", label: "next node" },
+      traceSize: 9.5,
+      right: [
+        { type: "text", text: "ORD-3 payment is first declined, then approved", size: 11, color: "slate", gapBefore: 0.08 },
+        { type: "heading", text: "Example: order ORD-4", gapBefore: 0.1 },
+        { type: "trace", size: 9.5, trace:
+`Payment attempt 1 -> declined
+Payment attempt 2 -> declined
+
+Order cancelled – Final status: failed` },
+        { type: "text", text: "ORD-4 all payment attempts failed", size: 11, color: "slate", gapBefore: 0.08 },
       ],
-      whyTitle: "The three words",
-      why: [
-        "success → go on to ship",
-        "retry → back to payment (this is the loop)",
-        "failure → stop, attempts are used up",
-      ],
-      exampleTitle: "The code",
-      code:
-`graph.add_conditional_edges(
-    "payment",            # after this node
-    payment_router,       # call this function
-    {
-        "success": "ship",
-        "retry":   "payment",   # the loop
-        "failure": "failure",
     },
-)`,
-      terms: "The router counts attempts, so the loop always ends.",
-      takeaway: "Router returns a word, the map picks the next node.",
-    },
+    { kind: "image", src: "payment_retry_flowchart.png", box: { x: 0, y: 1.66, w: 10, h: 2.31 }, alt: "Payment retry flowchart: approved -> ship; declined and attempts < 2 -> retry; otherwise cancel" },
 
     // ---------------------------------------------------------------- HITL
     {
       kind: "explainer",
       title: "Pausing for a Human",
-      demo: M + "08_2_human_approval_gate.py",
-      what: "Some decisions should not be left to an LLM alone. The graph stops, asks a person, then carries on with their answer.",
+      demo: M + "08_2a_human_workflow.py and 08_2b_human_llm.py",
+      what: "Some decisions should not be left to an LLM alone. The graph can pause, ask a human for approval, and continue based on the response.",
       flow: [
-        { icon: "FaRobot", label: "LLM checks it" },
-        { icon: "FaHand", label: "Pause and ask" },
-        { icon: "FaUserCheck", label: "Person decides" },
+        { icon: "FaRobot", label: "LLM evaluates" },
+        { icon: "FaHand", label: "Pause for review" },
+        { icon: "FaUserCheck", label: "Human decides" },
       ],
       why: [
-        "Big payments, loans and medical advice need a human yes.",
-        "The graph waits without losing its place.",
-        "The person can approve, reject or change the result.",
+        "Expense and purchase approvals",
+        "Loan and insurance decisions",
+        "Sensitive operations requiring authorization",
+        "Human review of uncertain decisions",
       ],
       exampleTitle: "Example: an expense claim",
       trace:
-`Expense: Monitor arm for home office, $650
-LLM:     Not sure - a person should decide
-Graph:   Paused. Waiting for a manager...
-Manager: approve
-Graph:   Carries on -> approved`,
-      terms: "In code: **interrupt()** pauses, **Command(resume=...)** carries on, and a **checkpointer** keeps the graph's place while it waits.",
-      takeaway: "Pause, ask a person, then carry on.",
-    },
-    {
-      kind: "explainer",
-      title: "Pausing for a Human: the Code",
-      demo: M + "08_2_human_approval_gate.py",
-      split: [1, 1.25],
-      what: "Three lines do the work: one pauses, one remembers where the graph stopped, one carries on.",
-      whyTitle: "What each line does",
-      why: [
-        "1. Inside a node: stop and hand the details to the caller.",
-        "2. When compiling: keep the paused graph in memory.",
-        "3. Later: continue the same run with the person's answer.",
+`Expense: Laptop accessory, Rs 8,000
+LLM:     Needs review
+Graph:   Paused.
+Manager: yes
+Graph:   approved`,
+      traceSize: 9.5,
+      right: [
+        { type: "bullets", size: 10.5, gapPt: 2, items: [
+          "**interrupt()** pauses",
+          "**Command(resume=...)** resumes execution with human answer",
+          "**MemorySaver** stores the checkpoint so that the graph can continue from where it paused",
+        ] },
+        { type: "code", size: 8, code:
+`# Graph pauses
+answer = interrupt("Approve this expense? (yes/no)")
+# Human answers
+answer = input("Approve expense? (yes/no): ")
+# Return answer to LangGraph
+result = app.invoke(Command(resume=answer), config)` },
       ],
-      exampleTitle: "The code",
-      code:
-`# 1. inside a node: pause
-decision = interrupt({"expense": ..., "amount": ...})
-
-# 2. a checkpointer remembers the pause
-app = graph.compile(checkpointer=MemorySaver())
-
-# 3. resume the same run with the answer
-app.invoke(Command(resume={"status": "approved",
-                           "notes": "OK"}), config)`,
-      terms: "**config** holds the **thread_id** – the name of the run to continue.",
-      takeaway: "interrupt() pauses, Command(resume=...) continues.",
     },
 
     // ---------------------------------------------------------------- persistence
     {
       kind: "explainer",
-      title: "Saving Progress",
+      title: "Saving Progress with Checkpoints",
       demo: M + "08_3_sqlite_checkpointing_crash_recovery.py",
-      what: "A checkpointer saves the graph after every step: the data so far, which steps are done, and what comes next.",
+      split: [1, 1.05],
+      what: "A checkpointer saves the graph's state as it executes. If the program crashes, the graph can resume from its last saved checkpoint instead of starting again.",
       flow: [
-        { icon: "FaPlay", label: "A step runs" },
-        { icon: "FaFloppyDisk", label: "Save" },
-        { icon: "FaForward", label: "Next step" },
+        { icon: "FaPlay", label: "Debit" },
+        { icon: "FaFloppyDisk", label: "Checkpoint" },
+        { icon: "FaForward", label: "Credit" },
       ],
       why: [
-        "Without it, all progress is lost when the program ends.",
-        "With it, a later run continues from the last save.",
-        "Each run has a name (thread_id), so runs don't mix.",
+        "Recover from application crashes",
+        "Resume long-running workflows",
+        "Avoid repeating completed steps",
+        "Maintain separate execution histories",
+      ],
+      left: [
+        { type: "text", text: "Suppose the program crashes during the credit step", size: 11, bold: true, color: "FF0000" },
       ],
       exampleTitle: "What one save holds",
-      trace:
-`thread_id:  "transfer-1"
-data:       amount = 250
-done:       debit
-next:       credit
-waiting:    nothing (no pause)`,
-      terms: "In code this save is called a **checkpoint**. MemorySaver keeps it in RAM, SqliteSaver in a file.",
-      takeaway: "A checkpoint is a save point for the graph.",
-    },
-    {
-      kind: "explainer",
-      title: "Picking Up After a Crash",
-      demo: M + "08_3_sqlite_checkpointing_crash_recovery.py  (run it twice)",
-      what: "LangGraph can save its progress after every step. If the program dies, the next run starts from the last save, not from the beginning.",
-      flow: [
-        { icon: "FaMinus", label: "Take $250" },
-        { icon: "FaFloppyDisk", label: "Save progress" },
-        { icon: "FaBurst", label: "Crash!" },
-      ],
-      why: [
-        "Long jobs don't start again from zero.",
-        "Steps already done (like taking money) are not repeated.",
-        "The progress lives in a file, so it survives a restart.",
-      ],
-      exampleTitle: "Example: a bank transfer",
-      trace:
-`Run 1:  take $250 from A   done, saved
-        give $250 to B     CRASH
-Run 2:  found saved progress for "transfer-1"
-        take $250 from A   skipped (already done)
-        give $250 to B     done`,
-      terms: "In code: the save file is a **SqliteSaver** (a checkpointer), and **thread_id** says which run to continue.",
-      takeaway: "Save after every step, resume from the last save.",
-    },
-    {
-      kind: "explainer",
-      title: "Crash Recovery: the Code",
-      demo: M + "08_3_sqlite_checkpointing_crash_recovery.py  (run it twice)",
-      split: [1, 1.15],
-      what: "The script asks one question when it starts: is there an unfinished run with this name?",
-      whyTitle: "Two answers",
-      why: [
-        "Yes → continue it. Passing None means \"no new input, just resume\".",
-        "No → start a new transfer from the beginning.",
-      ],
-      exampleTitle: "The code",
-      code:
-`saved = app.get_state(config)    # anything saved?
+      right: [
+        { type: "cols", ratio: [1.6, 1], gap: 0.25, cols: [
+          [
+            { type: "trace", size: 8.5, trace:
+`Thread: transfer-1
+Amount: Rs. 250
 
-if saved.next:                   # yes -> run 2
-    app.invoke(None, config)     # None = resume
-else:                            # no  -> run 1
-    app.invoke({"amount": 250,
-                "completed_steps": []}, config)`,
-      terms: "**saved.next** lists the steps still to run. Empty means nothing is waiting.",
-      takeaway: "Ask \"is something saved?\" – then resume or start.",
+Completed: debit
+Next: credit
+
+Status: checkpoint saved` },
+            { type: "heading", text: "After a crash", gapBefore: 0.1 },
+            { type: "trace", size: 8.5, trace:
+`First run
+Debit completed
+Credit -> CRASH!
+
+Second run
+Resume from checkpoint
+Credit completed` },
+          ],
+          [
+            { type: "bullets", size: 12, items: [
+              "A checkpoint stores the graph's state and execution position",
+              "thread_id identifies the particular workflow",
+            ] },
+          ],
+        ] },
+      ],
     },
     {
       kind: "explainer",
       title: "Sharing Progress Across Servers",
       demo: M + "08_4_redis_checkpointing_production.py  (needs Redis)",
       split: [1, 1.05],
-      what: "A file is fine for one app on one machine. Many copies of an app on different servers need one shared place to save.",
+      what: "SQLite works well when an application runs on one machine. When multiple copies of an application run on different servers, they need shared checkpoint storage",
       flow: [
-        { icon: "FaServer", label: "Server A" },
-        { icon: "FaDatabase", label: "Redis" },
-        { icon: "FaServer", label: "Server B" },
+        { icon: "FaServer", label: "Server A Runs graph" },
+        { icon: "FaDatabase", label: "Redis Shared checkpoints" },
+        { icon: "FaServer", label: "Server B Resumes graph" },
       ],
       why: [
-        "Server A crashes, Server B carries on.",
-        "Every server finds the run by its thread_id.",
-        "Only the saver changes – not the graph.",
+        "Multiple application instances can share checkpoints",
+        "If Server A goes down, Server B can resume the workflow",
+        "Each workflow is identified by its thread_id",
+        "The graph logic remains unchanged; the checkpoint storage changes",
       ],
-      exampleTitle: "Three places to save",
+      exampleTitle: "Three checkpoint storage options",
       right: [
         { type: "table", size: 10.5, widths: [1.35, 1.35, 1.9], head: ["Saver", "Saves to", "Use for"], rows: [
           ["MemorySaver", "RAM", "Quick experiments"],
-          ["SqliteSaver", "A local file", "One app, one machine"],
-          ["**RedisSaver**", "**A shared server**", "**Many copies of an app**"],
+          ["SqliteSaver", "A local file", "Single machine applications"],
+          ["RedisSaver", "A shared server", "Multiple application instances"],
         ] },
+        { type: "image", src: "redis_shared_checkpoints.png", alt: "Pod A saves checkpoints to Redis, crashes; Pod B loads the checkpoint and the workflow resumes", gapBefore: 0.6 },
       ],
-      terms: "In code: **RedisSaver.from_conn_string(url)** in place of SqliteSaver; **setup()** prepares Redis once.",
-      takeaway: "Same graph, same thread_id – just a shared place to save.",
     },
     {
       kind: "explainer",
@@ -247,21 +192,15 @@ else:                            # no  -> run 1
       whyTitle: "The questions",
       why: [
         "**State:** what do I know right now?",
-        "**Checkpoint:** where did I save my work?",
+        "**Checkpoint:** what state did I save so I can resume later?",
         "**Context:** what does the LLM need right now?",
         "**Memory:** what should I remember next time?",
       ],
       exampleTitle: "Example: an airline chatbot",
       right: [
-        { type: "table", size: 10.5, widths: [1.2, 3.4], head: ["Word", "In the airline chatbot"], rows: [
-          ["State", "Booking ID, refund amount, refund status"],
-          ["Checkpoint", "Refund checked; payment step still to do"],
-          ["Context", "The question, recent messages, policy text"],
-          ["Memory", "Prefers Hindi, likes a window seat"],
-        ] },
+        { type: "image", src: "four_words_airline_chatbot.png", h: 2.6, alt: "Airline chatbot: state, checkpoint, context and memory for a refund conversation" },
       ],
-      terms: "Careful: **MemorySaver** is a checkpointer, not long-term memory.",
-      takeaway: "Checkpoint = where I stopped. Memory = what I know about you.",
+      terms: "Careful: **MemorySaver** (now called **InMemorySaver**) is a built-in LangGraph check pointer for thread-scoped short-term memory, not long-term memory.",
     },
 
     // ---------------------------------------------------------------- structure
@@ -280,6 +219,12 @@ else:                            # no  -> run 1
         "Add a city and you get one more copy.",
         "The summary waits until every copy has finished.",
       ],
+      left: [
+        { type: "bullets", size: 13, items: [
+          "**send**: Creates multiple parallel tasks",
+          "**operator.add**: Combines results from parallel tasks",
+        ] },
+      ],
       exampleTitle: "Example: a Japan trip",
       trace:
 `Plan a trip: Tokyo, Kyoto, Osaka
@@ -287,43 +232,17 @@ else:                            # no  -> run 1
   research Kyoto  |  all at the same time
   research Osaka  |
 Summary: 3 reports -> one plan`,
-      terms: "In code: **Send()** starts one copy per city, and a **reducer** (operator.add) collects the reports into one list.",
-      takeaway: "Split the list, run copies together, then combine.",
-    },
-    {
-      kind: "explainer",
-      title: "Doing Several Things at Once: the Code",
-      demo: M + "08_5_parallel_trip_planner_send_api.py",
-      split: [1, 1.35],
-      what: "Two small pieces: a list field that adds results together, and a function that returns one Send per city.",
-      whyTitle: "Read it like this",
-      why: [
-        "reports: each copy adds its report to the list.",
-        "dispatch_research: one Send per city.",
-        "summarize runs once, after all copies finish.",
+      right: [
+        { type: "text", text: "In code: **Send()** starts one copy per city, and a **reducer** (operator.add) collects the reports into one list.", size: 11, color: "slate" },
+        { type: "image", src: "send_parallel_fan_out.png", alt: "Send fan-out: dispatch() sends one research task per city, operator.add aggregates, then summarize" },
       ],
-      exampleTitle: "The code",
-      code:
-`class TripState(TypedDict):
-    cities: list[str]
-    reports: Annotated[list[str], operator.add]
-    summary: str
-
-def dispatch_research(state):
-    return [Send("research_city", {"city": c})
-            for c in state["cities"]]
-
-graph.add_conditional_edges(START, dispatch_research,
-                            ["research_city"])
-graph.add_edge("research_city", "summarize")`,
-      takeaway: "Try it: add two more cities. The graph doesn't change.",
     },
     {
       kind: "explainer",
       title: "Graphs Inside Graphs",
       demo: M + "08_6_medical_subgraphs.py",
       split: [1, 1.15],
-      what: "A finished graph can be used as one node of a bigger graph. Each small graph does one job; the big graph joins them up.",
+      what: "A finished graph can be used as one node of a bigger graph. Each small graph does one job; the big graph joins them up (See next slide)",
       flow: [
         { icon: "FaUser", label: "Patient data" },
         { icon: "FaFlask", label: "History + lab graphs" },
@@ -336,51 +255,23 @@ graph.add_edge("research_city", "summarize")`,
       ],
       exampleTitle: "Example: a patient summary",
       trace:
-`[history] loading patient data
-[history] summarizing
-[labs]    loading lab results
-[labs]    abnormal: WBC, CRP, sugar
-[labs]    summarizing
-combine:  one patient summary`,
-      terms: "In code: build and **compile()** the small graph, then **add_node(\"medical_history\", history_app)** – like any node.",
-      takeaway: "Small graphs do one job each; the big graph joins them.",
-    },
-    {
-      kind: "explainer",
-      title: "Graphs Inside Graphs: the Code",
-      demo: M + "08_6_medical_subgraphs.py",
-      split: [1, 1.3],
-      what: "Build a small graph, compile it, and add the compiled graph as a node. A list of nodes in add_edge makes combine wait for both.",
-      whyTitle: "Four steps",
-      why: [
-        "1. Build the small graph.",
-        "2. Compile it.",
-        "3. Add it to the big graph like any node.",
-        "4. Join: combine waits for both subgraphs.",
+`[history] load: age 65, diabetes
+[history] summarize (LLM)
+[labs]    load: glucose, cholesterol
+[labs]    summarize (LLM)
+combine:  history + labs (LLM)
+output:   one brief patient summary`,
+      right: [
+        { type: "image", src: "parallel_subgraphs.png", alt: "Parallel subgraphs: medical history and lab analysis run side by side, then combine" },
       ],
-      exampleTitle: "The code",
-      code:
-`history = StateGraph(HistoryState)   # 1. build
-history.add_node("load", load_history)
-history.add_node("summarize", summarize_history)
-...
-history_app = history.compile()       # 2. compile
-
-# 3. a compiled graph is added like any node
-graph.add_node("medical_history", history_app)
-graph.add_node("lab_analysis", labs_app)
-
-# 4. combine waits for both
-graph.add_edge(["medical_history", "lab_analysis"],
-               "combine")`,
-      takeaway: "A compiled graph is just another node.",
     },
+    { kind: "image", src: "subgraphs_code_walkthrough.png", box: { x: 0.78, y: 0, w: 8.44, h: 5.62 }, alt: "Subgraphs in code: build the history and lab subgraphs, add them to the main graph, run it" },
     {
       kind: "explainer",
       title: "A Manager Agent",
       demo: M + "08_7_supervisor_multi_agent.py",
       split: [1, 1.1],
-      what: "One LLM acts as a manager. It picks which specialist works next, reads what they report, and decides when the job is done.",
+      what: "A manager node picks which specialist works next, reads what they report, and decides when the job is done.",
       flow: [
         { icon: "FaUserTie", label: "Manager" },
         { icon: "FaPlane", label: "Flights agent" },
@@ -393,13 +284,13 @@ graph.add_edge(["medical_history", "lab_analysis"],
       ],
       exampleTitle: "Example: a trip on a budget",
       trace:
-`manager:  flights first -> flights_agent
-flights:  daytime flights both ways, Rs 39,700
-manager:  hotel missing, Rs 20,300 left
-          -> hotels_agent
-hotels:   a hotel within the budget
-manager:  both done -> FINISH -> writer`,
-      terms: "This pattern is called a **supervisor**. A turn limit (**MAX_TURNS**) stops it looping forever.",
+`supervisor: no flights report -> flights
+flights:    SQ 423 + SQ 422, Rs 42,200
+supervisor: no hotel report -> hotels
+hotels:     a hotel within the budget
+supervisor: both done -> writer
+writer:     final plan + total cost`,
+      terms: "This pattern is called a **supervisor**. Here simple rules choose the next agent (an **LLM** could too).",
       takeaway: "The manager doesn't do the work – it decides who works next.",
     },
     {
@@ -410,51 +301,45 @@ manager:  both done -> FINISH -> writer`,
       what: "Each node returns where to go next, together with its update. So the graph needs almost no edges.",
       whyTitle: "Read it like this",
       why: [
-        "The manager asks the LLM who is next.",
+        "The manager checks which reports exist.",
         "goto= names the next node.",
         "Specialists always report back to the manager.",
-        "After MAX_TURNS, go to the writer anyway.",
+        "When both reports are in, go to the writer.",
       ],
       exampleTitle: "The code",
       code:
 `def supervisor(state) -> Command[Literal[
-        "flights_agent", "hotels_agent", "writer"]]:
-    if state["turns"] >= MAX_TURNS:
-        return Command(goto="writer")    # safety net
-    decision = router.invoke(prompt)     # LLM picks
-    if decision.next == "FINISH":
-        return Command(goto="writer")
-    return Command(goto=decision.next,
-                   update={"turns": state["turns"] + 1})
+        "flights", "hotels", "writer"]]:
+    reports = state["reports"]
+    if not any("FLIGHTS" in r for r in reports):
+        return Command(goto="flights")
+    if not any("HOTEL" in r for r in reports):
+        return Command(goto="hotels")
+    return Command(goto="writer")    # both done
 
-def flights_agent(state) -> Command[Literal["supervisor"]]:
-    report = "FLIGHTS: " + llm.invoke(prompt).content
+def flights(state) -> Command[Literal["supervisor"]]:
+    response = llm.invoke(prompt)
     return Command(goto="supervisor",
-                   update={"reports": [report]})`,
+        update={"reports": ["FLIGHTS: " + response.content]})`,
       codeSize: 9,
       takeaway: "Command = \"here is my update, and go there next\".",
     },
     {
-      kind: "explainer",
-      title: "Three Ways to Share Out Work",
+      title: "Three Ways to Coordinate",
+      subtitle: "Different problems require different ways of distributing work",
       demo: "Concept",
-      split: [1, 1.5],
-      what: "Send, subgraphs and a supervisor all split a job across nodes. They answer different questions.",
-      whyTitle: "Pick by asking",
-      why: [
-        "Same job for many items? → **Send**",
-        "Separate jobs, each with its own steps? → **Subgraphs**",
-        "Order decided as you go? → **Supervisor**",
-      ],
-      exampleTitle: "In this module",
-      right: [
-        { type: "table", size: 10.5, widths: [1.25, 3.3], head: ["Pattern", "What happened"], rows: [
-          ["Send", "Three cities researched at the same time"],
-          ["Subgraphs", "History and lab graphs, then combine"],
-          ["Supervisor", "Flights first, then hotel, then FINISH"],
+      blocks: [
+        { type: "table", size: 10.5, widths: [1.1, 2.9, 2.9, 2.9], head: ["Pattern", "When to use", "Example", "Implementation"], rows: [
+          ["Send", "Same task needs to be performed on multiple inputs", "Research 5 cities simultaneously", "Same node, different inputs, tasks can run in parallel"],
+          ["Subgraphs", "Different tasks have their own independent workflows", "Medical history analysis + Lab analysis", "Each subgraph has its own nodes, edges, and execution flow"],
+          ["Supervisor", "An agent must decide which task to delegate next", "Travel agent: flights -> itinerary", "A central agent decides which worker to invoke and what to do next"],
         ] },
+        { type: "callout", style: "note", size: 12.5, text:
+`Send and subgraphs can both support parallel execution
+•  Send distributes multiple instances of a task
+•  Subgraphs encapsulate separate workflows
+•  Supervisor provides centralized, dynamic decision-making` },
       ],
-      takeaway: "Copies, parts, or a manager – pick the one that fits the job.",
     },
     {
       kind: "summary",

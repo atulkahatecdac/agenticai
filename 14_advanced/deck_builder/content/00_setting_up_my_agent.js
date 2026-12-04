@@ -1,5 +1,5 @@
 // Hands-on setup before Module 01: students fork the repo, start a fresh uv
-// project on a scratch branch, and make a first LangChain call. There is no
+// project, and make a first LangChain call. There is no
 // demo script in the repo for this section, so DEMO lines name the terminal
 // command or the student's own main.py.
 const MAIN = "Your project: main.py  ·  uv run main.py";
@@ -13,14 +13,13 @@ module.exports = {
       title: "Setting Up My Agent",
       subtitle: "From a GitHub account to a working LangChain call – on OpenAI and on a local model",
       goals: [
-        { icon: "FaCodeFork", title: "Your own copy of the course repo", text: "Fork, clone and a scratch branch to play in" },
+        { icon: "FaCodeFork", title: "Your own copy of the course repo", text: "Fork it on GitHub, then clone your fork" },
         { icon: "FaBoxOpen", title: "A fresh Python project with uv", text: "uv init, uv add, uv run" },
         { icon: "FaKey", title: "API keys kept out of git", text: ".env, python-dotenv and a proper .gitignore" },
         { icon: "FaRobot", title: "A first LLM call", text: "A LangChain chain on OpenAI, then on Ollama" },
       ],
       agenda: [
         "Fork and clone the repo",
-        "A scratch branch to experiment in",
         "Install uv",
         "Create the project and add packages",
         "Keep the API key in .env",
@@ -53,36 +52,6 @@ git clone https://github.com/YOUR_USERNAME/agenticai
 cd agenticai`,
       terms: "Replace **YOUR_USERNAME** with your GitHub user name – or paste the URL you copied.",
       takeaway: "Fork once on GitHub, then clone your fork.",
-    },
-    {
-      kind: "explainer",
-      title: "A Scratch Branch to Experiment In",
-      demo: "Terminal: git switch --orphan test-agent  ·  git status",
-      what: "An \"orphan\" branch starts completely empty, with no history. It gives you a clean folder for your own project inside the repo.",
-      flow: [
-        { icon: "FaCodeBranch", label: "New empty branch" },
-        { icon: "FaFlask", label: "Experiment" },
-        { icon: "FaTrashCan", label: "Delete it later" },
-      ],
-      whyTitle: "Good to know",
-      why: [
-        "Until the first commit, git branch doesn't list it – use git status.",
-        "To leave it, commit first: your files clash with main's.",
-        "Deleting it leaves main untouched.",
-      ],
-      exampleTitle: "Create it, and delete it later",
-      code:
-`git switch --orphan test-agent
-git status
-# On branch test-agent
-# No commits yet
-
-# later:
-git add -A
-git commit -m "My first agent"
-git switch main
-git branch -D test-agent`,
-      takeaway: "A clean, throw-away place to try things.",
     },
     {
       kind: "explainer",
@@ -275,7 +244,7 @@ llm = ChatOllama(model="qwen3:8b", temperature=0)`,
       title: "Setup Summary",
       subtitle: "What you set up",
       built: [
-        { tag: "git", title: "Your fork and a scratch branch", text: "Clone of your fork, test-agent to experiment in" },
+        { tag: "git", title: "Your own fork", text: "A clone of your fork, ready to push to" },
         { tag: "uv", title: "A uv project", text: "pyproject.toml, .venv, LangChain packages" },
         { tag: ".env", title: "A key kept out of git", text: "Loaded with python-dotenv, ignored by .gitignore" },
         { tag: "LLM", title: "A working chain", text: "On OpenAI and on a local Ollama model" },

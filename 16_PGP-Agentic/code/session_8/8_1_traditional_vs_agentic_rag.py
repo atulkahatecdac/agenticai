@@ -123,6 +123,7 @@ if __name__ == "__main__":
         "How do I reset my password?",  # covered by the FAQ - both approaches should succeed
         "Is Stripe having any payment outages right now?",  # NOT in the FAQ - needs live web info
         "What's the current price of Bitcoin in USD?",  # NOT in the FAQ - needs live, fast-changing data
+        "Tell me a joke about AI agents", # Should not be answered by any method
     ]
 
     for question in questions:

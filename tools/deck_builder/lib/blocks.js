@@ -309,7 +309,7 @@ B.table = {
   render: (ctx, b, x, y, w) => {
     const k = tableDims(b, w);
     const border = { type: "solid", pt: 0.5, color: C.line };
-    const head = b.head.map((h) => ({ text: runs(h), options: { bold: true, color: C.white, fill: { color: b.headColor ? C[b.headColor] : C.navy }, valign: "middle" } }));
+    const head = b.head.map((h) => ({ text: runs(h), options: { bold: true, color: C.white, fill: { color: b.headColor ? C[b.headColor] || b.headColor : C.navy }, valign: "middle" } }));
     const body = b.rows.map((r, ri) => r.map((c, ci) => ({
       text: runs(c),
       options: { color: C.navy, bold: ci === 0 && b.firstBold !== false, fill: { color: ri % 2 ? C.card : C.white }, valign: "middle" },
@@ -342,12 +342,13 @@ B.compare = {
   },
 };
 
-// Highlight box: dark (navy, like the reference "NEXT" box), light (pale card) or plain.
+// Highlight box: dark (navy, like the reference "NEXT" box), light (pale card), note (cream, square) or plain.
 B.callout = {
   measure: (b, w) => 0.2 + (b.eyebrow ? 0.24 : 0) + textH(b.text, b.size || 12, w - 0.36) + 0.06,
   render: (ctx, b, x, y, w, h) => {
     const dark = b.style === "dark";
-    card(ctx.slide, x, y, w, h, dark ? C.navy : C.card);
+    if (b.style === "note") ctx.slide.addShape("rect", { x, y, w, h, fill: { color: C.cream }, line: { color: C.cream, width: 0 } });
+    else card(ctx.slide, x, y, w, h, dark ? C.navy : C.card);
     let cy = y + 0.12;
     if (b.eyebrow) { eyebrow(ctx.slide, b.eyebrow, x + 0.18, cy, w - 0.36, dark ? C.coral : C.teal); cy += 0.24; }
     text(ctx.slide, b.text, { x: x + 0.18, y: cy, w: w - 0.36, h: h - (cy - y) - 0.08, fontSize: b.size || 12, bold: dark, color: dark ? C.white : C.navy });
@@ -422,6 +423,36 @@ B.image = {
     let iw = w, ih = w / b.ratio;
     if (ih > h) { ih = h; iw = h * b.ratio; }
     ctx.slide.addImage({ path: b.path, x: x + (w - iw) / 2, y, w: iw, h: ih, altText: b.alt || "" });
+  },
+};
+
+// Bold heading with a short gold underline (as on explainer slides), e.g. a second "Example" heading.
+B.heading = {
+  measure: () => 0.46,
+  render: (ctx, b, x, y, w) => {
+    const size = b.size || 15;
+    text(ctx.slide, b.text, { x, y, w, h: 0.3, fontSize: size, bold: true });
+    const bw = Math.min(w, b.text.length * size * 0.42 / 72 + 0.05);
+    ctx.slide.addShape("rect", { x, y: y + 0.32, w: bw, h: 0.035, fill: { color: C.gold }, line: { color: C.gold, width: 0 } });
+  },
+};
+
+// A monospace run in an outlined box (the explainer "trace"), usable as a block, e.g. a second trace.
+function traceSize(b, w) {
+  const lines = b.trace.split("\n"), longest = Math.max(...lines.map((l) => l.length));
+  let size = b.size || 10.5;
+  while (size > 8.5 && longest * size * 0.55 > (w - 0.3) * 72) size -= 0.5;
+  return { lines, size };
+}
+B.trace = {
+  measure: (b, w) => { const k = traceSize(b, w); return k.lines.length * pt(k.size) * 1.25 + 0.3; },
+  render: (ctx, b, x, y, w, h) => {
+    const k = traceSize(b, w);
+    ctx.slide.addShape("roundRect", { x, y, w, h, fill: { color: C.white }, line: { color: C.navy, width: 1 }, rectRadius: 0.06 });
+    ctx.slide.addText(k.lines.map((l, i) => ({ text: l || " ", options: { breakLine: i < k.lines.length - 1 } })), {
+      x: x + 0.15, y: y + 0.13, w: w - 0.3, h: h - 0.2, fontFace: F.trace, fontSize: k.size, color: C.navy,
+      margin: 0, valign: "top", lineSpacingMultiple: 1.05, fit: "none",
+    });
   },
 };
 

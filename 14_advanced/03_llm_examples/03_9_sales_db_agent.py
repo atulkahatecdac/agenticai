@@ -19,11 +19,11 @@ load_dotenv(override=True)
 @function_tool
 def run_sql(query: str) -> str:
     """Run one read-only SQLite SELECT on the `sales` table
-    (product, quantity, revenue, sale_date) and return the
+    (product_name, quantity, revenue, sale_date) and return the
     rows as text, one row per line.
 
     Input: a single SELECT statement, e.g.
-      SELECT product, SUM(revenue) FROM sales GROUP BY product
+      SELECT product_name, SUM(revenue) FROM sales GROUP BY product_name
       SELECT * FROM sales WHERE sale_date LIKE '2026-03%'
 
     Returns "No rows" when nothing matches and "Error: ..."
@@ -63,7 +63,7 @@ def get_product_revenue(product: str) -> str:
     conn = sqlite3.connect(DB_PATH)
     try:
         total = conn.execute(
-            "SELECT SUM(revenue) FROM sales WHERE LOWER(product) = LOWER(?)",
+            "SELECT SUM(revenue) FROM sales WHERE LOWER(product_name) = LOWER(?)",
             (product,),
         ).fetchone()[0]
     finally:
@@ -86,7 +86,7 @@ agent = Agent(
 
 result = Runner.run_sync(
     agent,
-    # "What is the total revenue for Laptop?"   # -> get_product_revenue
+    #"What is the total revenue for Laptop?"   # -> get_product_revenue
     "Which products generated more than ₹200,000 in revenue?"  # -> run_sql
 )
 
