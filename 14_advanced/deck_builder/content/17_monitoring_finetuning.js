@@ -45,14 +45,14 @@ module.exports = {
       code:
 `def classify(state):
     with tracer.start_as_current_span("classify") as span:
-        reply = llm.invoke("Reply with one word - claims, "
-                           "coverage or other: " + state["question"])
+        reply = llm.invoke("Reply with one word - refund, warranty, "
+                           "delivery or other: " + state["question"])
         topic = reply.content.strip().lower()
         span.set_attribute("topic", topic)
         span.set_attribute("tokens",
                            reply.usage_metadata["total_tokens"])
         return {"topic": topic}`,
-      terms: "Our run printed: **classify** 1098 ms {topic: claims, tokens: 31}, **answer** 1330 ms, **support_turn** 2624 ms.",
+      terms: "Our run (\"How long is the warranty on a mouse?\"): **classify** 1155 ms {topic: warranty, tokens: 30}, **answer** 1030 ms {tokens: 165}.",
       takeaway: "Trace = a run, span = a step, attribute = a fact.",
     },
     {
@@ -69,7 +69,7 @@ module.exports = {
       why: [
         "Start Jaeger in Docker (right).",
         "Run 17_1.",
-        "Open localhost:16686 → service securelife-support-agent → Find Traces.",
+        "Open localhost:16686 → service shop-support-agent → Find Traces.",
       ],
       exampleTitle: "Start Jaeger",
       code:
@@ -94,15 +94,15 @@ module.exports = {
       why: [
         "cd monitoring, then docker compose up -d.",
         "Run 17_2: 24 questions, one every 5 seconds.",
-        "Grafana → Dashboards → SecureLife Insurance Agent.",
+        "Grafana → Dashboards → Shop Support Agent.",
       ],
       exampleTitle: "What the agent counts",
       code:
-`REQUESTS    = Counter("securelife_agent_requests_total", ...)
-NODE_TIME   = Histogram("securelife_agent_node_duration_seconds", ...)
-NODE_ERRORS = Counter("securelife_agent_node_errors_total", ...)
-TOKENS      = Counter("securelife_agent_llm_tokens_total", ...)
-TURN_TIME   = Histogram("securelife_agent_turn_duration_seconds", ...)
+`REQUESTS    = Counter("shop_agent_requests_total", ...)
+NODE_TIME   = Histogram("shop_agent_node_duration_seconds", ...)
+NODE_ERRORS = Counter("shop_agent_node_errors_total", ...)
+TOKENS      = Counter("shop_agent_llm_tokens_total", ...)
+TURN_TIME   = Histogram("shop_agent_turn_duration_seconds", ...)
 
 start_http_server(8000)   # serves /metrics`,
       codeSize: 8.5,
@@ -127,7 +127,7 @@ start_http_server(8000)   # serves /metrics`,
 `- alert: AgentTurnLatencyHigh
   expr: |
     histogram_quantile(0.95, sum by (le) (rate(
-      securelife_agent_turn_duration_seconds_bucket[5m]
+      shop_agent_turn_duration_seconds_bucket[5m]
     ))) > 8
   for: 2m          # must stay bad for 2 minutes
   labels: { severity: warning }
@@ -321,6 +321,28 @@ model.print_trainable_parameters()`,
       takeaway: "Shrink the model, train the small parts.",
     },
     { kind: "image", src: "rlhf_vs_dpo.png", alt: "RLHF trains a reward model then uses RL; DPO trains directly on preference pairs", demo: "Concept" },
+    // Practice on the second case study (WorldReads Library). No solution in the repo.
+    {
+      kind: "explainer",
+      title: "Exercise: Watch the Library Assistant",
+      demo: "17_Monitoring_Evaluation_and_Fine_Tuning/17_7_exercise_library.py   (exercise – no solution given)",
+      split: [1, 1.15],
+      what: "Practise this module on our second case study: WorldReads Library – members, books, loans and fines (data in library_case/).",
+      whyTitle: "Your problems",
+      why: ["1. OpenTelemetry spans with member_card and tokens_used.", "2. Prometheus: questions per topic, answer time.", "3. Drift: a new topic (study rooms) appears this week.", "4. A $1-a-day budget that stops politely."],
+      exampleTitle: "To get started",
+      trace:
+`cd 14_advanced/library_case
+python create_library_db.py      # once
+
+Members:  Emma Clarke, Daniel Brooks,
+          Aiko Tanaka, Leo Clarke (child)
+Today:    5 Dec 2026
+Emma:     Pride and Prejudice, due 24 Nov - overdue
+Rules:    library_rules.txt
+FAQ:      library_faq.csv (16 questions)`,
+      takeaway: "Try it yourself first – the starter file has the details.",
+    },
     {
       kind: "summary",
       title: "Module 17 Summary",

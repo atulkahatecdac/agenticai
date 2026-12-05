@@ -190,6 +190,28 @@ MULTI-HOP   2 days (inspection) + 7 days (refund) = 9 working days`, 8.5, "Our r
         note(["Each hop asks for the ONE fact still missing - the chain builds itself"]),
       ],
     },
+    // Practice on the second case study (WorldReads Library). No solution in the repo.
+    {
+      kind: "explainer",
+      title: "Exercise: Agentic RAG for the Library",
+      demo: "14_agentic_rag_graph_rag/14_7_exercise_library.py   (exercise – no solution given)",
+      split: [1, 1.15],
+      what: "Practise this module on our second case study: WorldReads Library – members, books, loans and fines (data in library_case/).",
+      whyTitle: "Your problems",
+      why: ["1. Show plain RAG failing on the child-card fine question.", "2. Self-RAG: notice what's missing, search again.", "3. Corrective RAG: \"Not in our rules\" instead of guessing.", "4. GraphRAG: member -> book -> author -> another book -> branch."],
+      exampleTitle: "To get started",
+      trace:
+`cd 14_advanced/library_case
+python create_library_db.py      # once
+
+Members:  Emma Clarke, Daniel Brooks,
+          Aiko Tanaka, Leo Clarke (child)
+Today:    5 Dec 2026
+Emma:     Pride and Prejudice, due 24 Nov - overdue
+Rules:    library_rules.txt
+FAQ:      library_faq.csv (16 questions)`,
+      takeaway: "Try it yourself first – the starter file has the details.",
+    },
     {
       kind: "summary",
       title: "Module 14 Summary",

@@ -202,6 +202,28 @@ That is an agent's job` },
         note("**Connect:** MCPServerStdio for our server, MCPServerStreamableHttp for Tavily's\n**Discover:** list_tools() on each server\n**Run:** Agent(..., mcp_servers=[shop, tavily]) and Runner.run()", 13),
       ],
     },
+    // Practice on the second case study (WorldReads Library). No solution in the repo.
+    {
+      kind: "explainer",
+      title: "Exercise: A Library MCP Server",
+      demo: "10_mcp/10_10_exercise_library_server.py   (exercise – no solution given)",
+      split: [1, 1.15],
+      what: "Practise this module on our second case study: WorldReads Library – members, books, loans and fines (data in library_case/).",
+      whyTitle: "Your problems",
+      why: ["1. Tools: search_books, member_loans.", "2. Resources: library://rules, library://branch/{name}.", "3. Prompt: overdue_reminder, under 160 characters.", "4. Roles: members never see others' phone numbers."],
+      exampleTitle: "To get started",
+      trace:
+`cd 14_advanced/library_case
+python create_library_db.py      # once
+
+Members:  Emma Clarke, Daniel Brooks,
+          Aiko Tanaka, Leo Clarke (child)
+Today:    5 Dec 2026
+Emma:     Pride and Prejudice, due 24 Nov - overdue
+Rules:    library_rules.txt
+FAQ:      library_faq.csv (16 questions)`,
+      takeaway: "Try it yourself first – the starter file has the details.",
+    },
     {
       kind: "summary",
       title: "Module 10 Summary",

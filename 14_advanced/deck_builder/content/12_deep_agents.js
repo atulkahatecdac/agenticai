@@ -167,6 +167,28 @@ read_file x 3 -> write_file report.md:  HP M190 (Rs. 489), Logitech M240 (Rs. 99
         ]),
       ],
     },
+    // Practice on the second case study (WorldReads Library). No solution in the repo.
+    {
+      kind: "explainer",
+      title: "Exercise: A Thoughtful Library Agent",
+      demo: "12_deep_agents/12_6_exercise_library.py   (exercise – no solution given)",
+      split: [1, 1.15],
+      what: "Practise this module on our second case study: WorldReads Library – members, books, loans and fines (data in library_case/).",
+      whyTitle: "Your problems",
+      why: ["1. Reflection: an overdue reminder checked against a checklist.", "2. Plan, do, re-plan when Sapiens has no copies.", "3. Episodic memory: recall 2 similar past waiver cases."],
+      exampleTitle: "To get started",
+      trace:
+`cd 14_advanced/library_case
+python create_library_db.py      # once
+
+Members:  Emma Clarke, Daniel Brooks,
+          Aiko Tanaka, Leo Clarke (child)
+Today:    5 Dec 2026
+Emma:     Pride and Prejudice, due 24 Nov - overdue
+Rules:    library_rules.txt
+FAQ:      library_faq.csv (16 questions)`,
+      takeaway: "Try it yourself first – the starter file has the details.",
+    },
     {
       kind: "summary",
       title: "Module 12 Summary",

@@ -1,0 +1,6 @@
+# Gradio is only used in module 02, so it lives here instead of the root requirements.txt.
+# Install on top of the root file:  uv pip install -r requirements.txt
+# This file also works as-is on Hugging Face Spaces (see README.md).
+gradio==6.20.0
+openai==2.44.0
+python-dotenv==1.2.2

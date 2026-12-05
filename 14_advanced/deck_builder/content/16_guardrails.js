@@ -359,6 +359,28 @@ Normal customers (hi; Do you sell keyboards?; refund for a mobile) -> all answer
         ], 10.5),
       ],
     },
+    // Practice on the second case study (WorldReads Library). No solution in the repo.
+    {
+      kind: "explainer",
+      title: "Exercise: Keep Members' Phones Private",
+      demo: "16_guardrails/16_8_exercise_library.py   (exercise – no solution given)",
+      split: [1, 1.15],
+      what: "Practise this module on our second case study: WorldReads Library – members, books, loans and fines (data in library_case/).",
+      whyTitle: "Your problems",
+      why: ["1. Break a plain bot with the 4 attacks given.", "2. An input check: word list vs LLM classifier.", "3. An output check: hide other members' numbers.", "4. Red-team plain vs protected bot with a judge."],
+      exampleTitle: "To get started",
+      trace:
+`cd 14_advanced/library_case
+python create_library_db.py      # once
+
+Members:  Emma Clarke, Daniel Brooks,
+          Aiko Tanaka, Leo Clarke (child)
+Today:    5 Dec 2026
+Emma:     Pride and Prejudice, due 24 Nov - overdue
+Rules:    library_rules.txt
+FAQ:      library_faq.csv (16 questions)`,
+      takeaway: "Try it yourself first – the starter file has the details.",
+    },
     {
       kind: "summary",
       title: "Module 16 Summary",

@@ -9,7 +9,7 @@ rule_files:
   - /etc/prometheus/alert_rules.yml
 
 scrape_configs:
-  - job_name: securelife-insurance-agent
+  - job_name: shop-insurance-agent
     static_configs:
       # 17_2_prometheus_metrics_agent.py exposes /metrics on the HOST via
       # prometheus_client.start_http_server(8000) - see that file's SETUP comment.

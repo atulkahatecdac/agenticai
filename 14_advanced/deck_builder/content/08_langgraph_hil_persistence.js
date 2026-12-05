@@ -341,6 +341,28 @@ def flights(state) -> Command[Literal["supervisor"]]:
 •  Supervisor provides centralized, dynamic decision-making` },
       ],
     },
+    // Practice on the second case study (WorldReads Library). No solution in the repo.
+    {
+      kind: "explainer",
+      title: "Exercise: Fine Waivers with Approval",
+      demo: "08_langgraph_cycles_HIL_persistence/08_8_exercise_library.py   (exercise – no solution given)",
+      split: [1, 1.15],
+      what: "Practise this module on our second case study: WorldReads Library – members, books, loans and fines (data in library_case/).",
+      whyTitle: "Your problems",
+      why: ["1. Waivers above $10 pause for the chief librarian (interrupt).", "2. SQLite checkpointer: stop the program, resume the waiver.", "3. Send: check three branches for Sapiens in parallel.", "4. A loop that shortens long replies, at most twice."],
+      exampleTitle: "To get started",
+      trace:
+`cd 14_advanced/library_case
+python create_library_db.py      # once
+
+Members:  Emma Clarke, Daniel Brooks,
+          Aiko Tanaka, Leo Clarke (child)
+Today:    5 Dec 2026
+Emma:     Pride and Prejudice, due 24 Nov - overdue
+Rules:    library_rules.txt
+FAQ:      library_faq.csv (16 questions)`,
+      takeaway: "Try it yourself first – the starter file has the details.",
+    },
     {
       kind: "summary",
       title: "Module 08 Summary",

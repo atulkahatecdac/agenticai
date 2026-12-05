@@ -1,12 +1,12 @@
 services:
   prometheus:
     image: prom/prometheus:latest
-    container_name: securelife-prometheus
+    container_name: shop-prometheus
     ports:
       # Host port 9095, not Prometheus's default 9090: this repo's Langfuse demo
       # (9_general) runs a local MinIO container that also claims 9090, and Docker
       # fails that bind SILENTLY on some setups (`docker compose up -d` reports
-      # success, but `docker port securelife-prometheus` shows no mapping at all) -
+      # success, but `docker port shop-prometheus` shows no mapping at all) -
       # if you hit that, either free up 9090 or just keep using 9095 like this.
       - "9095:9090"
     volumes:
@@ -23,7 +23,7 @@ services:
 
   grafana:
     image: grafana/grafana:latest
-    container_name: securelife-grafana
+    container_name: shop-grafana
     ports:
       - "3000:3000"
     environment:

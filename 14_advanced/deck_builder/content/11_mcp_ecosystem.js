@@ -191,6 +191,28 @@ async with httpx.AsyncClient(headers=headers) as http:
         ], firstBold: false },
       ],
     },
+    // Practice on the second case study (WorldReads Library). No solution in the repo.
+    {
+      kind: "explainer",
+      title: "Exercise: Ready-Made Servers on library.db",
+      demo: "11_mcp_advanced/11_8_exercise_library.py   (exercise – no solution given)",
+      split: [1, 1.15],
+      what: "Practise this module on our second case study: WorldReads Library – members, books, loans and fines (data in library_case/).",
+      whyTitle: "Your problems",
+      why: ["1. The official SQLite server: find today's overdue loans.", "2. Write reports/overdue_2026-12-05.md with the filesystem server.", "3. Let a LangGraph agent do the same; compare the files.", "4. What changes to serve 10_10 over HTTP with a token?"],
+      exampleTitle: "To get started",
+      trace:
+`cd 14_advanced/library_case
+python create_library_db.py      # once
+
+Members:  Emma Clarke, Daniel Brooks,
+          Aiko Tanaka, Leo Clarke (child)
+Today:    5 Dec 2026
+Emma:     Pride and Prejudice, due 24 Nov - overdue
+Rules:    library_rules.txt
+FAQ:      library_faq.csv (16 questions)`,
+      takeaway: "Try it yourself first – the starter file has the details.",
+    },
     {
       kind: "summary",
       title: "Module 11 Summary",

@@ -100,3 +100,7 @@ docker exec n8n n8n import:workflow --input=/home/node/.n8n/workflows.json
 ```
 
 LLM answers vary a little from run to run. The slides show one real run.
+
+## Exercise
+
+`15_6_exercise_library.md` – a practice problem on the second case study (WorldReads Library, data in `../library_case/`). No solution is given.

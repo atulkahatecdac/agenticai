@@ -16,3 +16,7 @@ servers that others have written, on the same shop. Run `../10_mcp/10_1_create_d
 
 The token in 11_6/11_7 is written in the code on purpose, to keep the demo short. A real server gets its tokens from a
 login server (OAuth2).
+
+## Exercise
+
+`11_8_exercise_library.py` – a practice problem on the second case study (WorldReads Library, data in `../library_case/`). No solution is given.

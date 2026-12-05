@@ -12,7 +12,7 @@ from langgraph.graph import StateGraph, START, END
 CATEGORIES = ["refund", "technical", "general"]
 REPLIES = {
     "refund": "Your refund request has been passed to our billing team.",
-    "technical": "Please restart the app; if that fails, our support team will call you.",
+    "technical": "Please try it on another USB port; if that fails, our support team will call you.",
     "general": "Thanks for writing in - a colleague will reply within a day.",
 }
 
@@ -58,7 +58,7 @@ def test_classify_falls_back_on_an_unexpected_label():
 # 6. Test 2: the whole graph, with a fake LLM that answers "technical"
 def test_whole_graph_handles_a_technical_ticket():
     fake_llm = FakeListChatModel(responses=["technical"])
-    result = build_graph(fake_llm).invoke({"message": "The app crashes on login", "category": "", "reply": ""})
+    result = build_graph(fake_llm).invoke({"message": "My new keyboard types the wrong letters", "category": "", "reply": ""})
     assert result["reply"] == REPLIES["technical"]
 
 

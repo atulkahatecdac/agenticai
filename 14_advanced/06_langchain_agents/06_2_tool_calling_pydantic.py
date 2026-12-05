@@ -1,56 +1,62 @@
 # Two uses of Pydantic with tools:
-#   1. check the tool's inputs  - "sentences" must be between 1 and 10
-#   2. shape the final answer   - name, designer and year as separate fields
+#   1. check the tool's inputs  - an order number must be between 100 and 999
+#   2. shape the final answer   - the agent's reply as an object with typed fields
+# Uses shop.db: run ../10_mcp/10_1_create_database.py once first.
 
-import requests
-import warnings
+import sqlite3
+from pathlib import Path
 from dotenv import load_dotenv
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 from langchain_openai import ChatOpenAI
 from langchain_core.tools import tool
 from langchain_core.messages import HumanMessage, ToolMessage
 
 load_dotenv(override=True)
-warnings.filterwarnings("ignore", category=UserWarning)   # hide a harmless Pydantic warning
+
+SHOP_DB = Path(__file__).parent.parent / "10_mcp" / "shop.db"
 
 
-# 1. The tool's inputs, with rules the model must follow
-class SearchInput(BaseModel):
-    topic: str = Field(description="An article name, e.g. 'Eiffel Tower' - not a question")
-    sentences: int = Field(default=4, ge=1, le=10, description="How many sentences to return (1-10)")
+# Step 1: the tool's inputs, with rules - the model sees them too
+class OrderInput(BaseModel):
+    order_id: int = Field(ge=100, le=999, description="The order number, e.g. 103")
 
 
-@tool("search_wikipedia", args_schema=SearchInput)
-def search_wikipedia(topic: str, sentences: int = 4) -> str:
-    """Look up a topic on Wikipedia and return the start of the article."""
-    params = {"action": "query", "format": "json", "formatversion": 2, "generator": "search",
-              "gsrsearch": topic, "gsrlimit": 1, "prop": "extracts", "exintro": 1,
-              "explaintext": 1, "exsentences": sentences}
-    headers = {"User-Agent": "agenticai-course-demo/1.0"}
-    pages = requests.get("https://en.wikipedia.org/w/api.php", params=params,
-                         headers=headers, timeout=10).json()["query"]["pages"]
-    return pages[0]["extract"]
+@tool("get_order", args_schema=OrderInput)
+def get_order(order_id: int) -> str:
+    """Look up one order by its number: product, amount, status and order date."""
+    with sqlite3.connect(SHOP_DB) as con:
+        row = con.execute("SELECT product, amount, status, order_date FROM orders WHERE id = ?",
+                          (order_id,)).fetchone()
+    return f"{row[0]}, Rs {row[1]:.0f}, {row[2]}, ordered {row[3]}" if row else f"No order {order_id}"
 
 
-# 2. The shape of the final answer
-class LandmarkAnswer(BaseModel):
-    name: str
-    city: str
-    designer: str
-    year_completed: int
+# A bad input never reaches our function - Pydantic stops it first
+try:
+    get_order.invoke({"order_id": 7})
+except ValidationError as error:
+    print("Order 7 stopped:", error.errors()[0]["msg"])
 
 
+# Step 2: the shape of the final answer
+class OrderReply(BaseModel):
+    order_id: int
+    product: str
+    amount: int
+    status: str
+    reply_to_customer: str = Field(description="One friendly sentence")
+
+
+# Step 3: let the model call the tool
 llm = ChatOpenAI(model="gpt-4o-mini", temperature=0)
-
-# 3. Let the model call the tool
-messages = [HumanMessage("Using Wikipedia, who designed and built the Eiffel Tower, and when?")]
-ai_message = llm.bind_tools([search_wikipedia]).invoke(messages)
+messages = [HumanMessage("Hi, this is Rahul. What's happening with my order 103?")]
+ai_message = llm.bind_tools([get_order]).invoke(messages)
 messages.append(ai_message)
 for call in ai_message.tool_calls:
-    print(f"model asked for: {call['name']}({call['args']})")
-    messages.append(ToolMessage(content=search_wikipedia.invoke(call["args"]), tool_call_id=call["id"]))
+    result = get_order.invoke(call["args"])
+    print(f"model asked for: {call['name']}({call['args']}) -> {result}")
+    messages.append(ToolMessage(content=result, tool_call_id=call["id"]))
 
-# 4. Ask for the answer in our shape
-answer = llm.with_structured_output(LandmarkAnswer).invoke(messages)
+# Step 4: ask for the final answer in our shape
+answer = llm.with_structured_output(OrderReply, method="function_calling").invoke(messages)
 print(answer)
-print("Completed in:", answer.year_completed)
+print("Amount is a real number:", answer.amount + 1)

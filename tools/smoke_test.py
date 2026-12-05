@@ -39,7 +39,7 @@ SEPARATE_ENV_DIRS = {
     os.path.join("7_n8n", "visual-demo"),  # own venv/ + requirements.txt (see its README)
     os.path.join("9_general", "dspy"),  # dspy conflicts with crewai (json-repair pin)
     os.path.join("12_project", "12_1_openai_agents_diet_agent"),  # ships its own venv/
-    os.path.join("14_advanced", "02_gradio_fastapi"),  # own requirements.txt
+    os.path.join("14_advanced", "02_shop_app"),  # own requirements.txt (Gradio)
     os.path.join("14_advanced", "07_langgraph"),  # own requirements.txt
     os.path.join("14_advanced", "16_guardrails"),  # own requirements.txt (guardrails-ai needs langchain-core 1.x)
     os.path.join("14_advanced", "18_Dockerizing"),  # runs inside Docker images

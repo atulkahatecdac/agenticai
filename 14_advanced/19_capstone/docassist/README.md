@@ -124,7 +124,7 @@ Useful commands: `docker compose logs -f backend`, `docker compose exec db psql 
 ## Step 09: deploy on a cloud VM (AWS EC2)
 
 The same `docker compose` command on a VM. More detail on each step:
-[`18_Dockerizing/4_streamlit_fastapi_fullstack`](../../18_Dockerizing/4_streamlit_fastapi_fullstack/README.md#run-it-on-aws-ec2).
+[`18_Dockerizing/2_shop_stack`](../../18_Dockerizing/2_shop_stack/README.md#run-it-on-aws-ec2).
 
 **1. Launch an instance:** Ubuntu Server 24.04 LTS, `t3.small` (2 GB RAM), 20 GB disk, a key pair, and a
 security group that allows **SSH (22)** and **Custom TCP 8522**, both from **My IP**. Do not open 5432 or

@@ -15,3 +15,7 @@ stopped working. 13_2, 13_3, 13_4 and 13_5 read `../10_mcp/shop.db` or `../10_mc
 | 13_7 | `13_7_crew_inside_langgraph.py` | A crew inside a LangGraph node; a plain-code check of the house rules sends the reply back once |
 
 The first CrewAI run may ask whether to show execution traces; any answer is fine.
+
+## Exercise
+
+`13_8_exercise_library.py` – a practice problem on the second case study (WorldReads Library, data in `../library_case/`). No solution is given.
