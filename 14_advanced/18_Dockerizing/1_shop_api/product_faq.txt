@@ -1,0 +1,20 @@
+Product: Laptop
+Warranty: 2 years from delivery.
+Return period: 7 days from delivery.
+
+Product: Mobile
+Warranty: 1 year from delivery.
+Return period: 7 days from delivery.
+Physical damage is not covered under warranty.
+
+Product: Keyboard
+Warranty: 1 year from delivery.
+Return period: 10 days from delivery.
+
+Product: Mouse
+Warranty: 6 months from delivery.
+Return period: 7 days from delivery.
+
+General policy:
+Refunds are processed within 5 to 7 working days
+after the returned product is inspected.

@@ -36,26 +36,26 @@ this_week = last_month[:8] + [
     "what does the red light on the EV charger mean", "EV charger warranty for outdoor use",
 ]
 
-# 1. Turn every question into numbers (embeddings)
+# Step 1: Turn every question into numbers (embeddings)
 model = SentenceTransformer("all-MiniLM-L6-v2")
 kb_vecs = model.encode(kb, normalize_embeddings=True)
 last_vecs = model.encode(last_month, normalize_embeddings=True)
 week_vecs = model.encode(this_week, normalize_embeddings=True)
 
-# 2. Check 1: for each question, how close is the best knowledge-base match? (1 = same meaning)
+# Step 2: Check 1: for each question, how close is the best knowledge-base match? (1 = same meaning)
 GOOD_MATCH = 0.45
 best_last = (last_vecs @ kb_vecs.T).max(axis=1)
 best_week = (week_vecs @ kb_vecs.T).max(axis=1)
 print(f"Questions with no good KB match - last month: {(best_last < GOOD_MATCH).mean():.0%}")
 print(f"Questions with no good KB match - this week:  {(best_week < GOOD_MATCH).mean():.0%}")
 
-# 3. Check 2: list this week's unmatched questions - that's the new topic
+# Step 3: Check 2: list this week's unmatched questions - that's the new topic
 print("\nThis week's questions the knowledge base can't answer:")
 for question, score in zip(this_week, best_week):
     if score < GOOD_MATCH:
         print(f"  {score:.2f}  {question}")
 
-# 4. Draw a 2D map of all questions (PCA squeezes 384 numbers down to 2)
+# Step 4: Draw a 2D map of all questions (PCA squeezes 384 numbers down to 2)
 xy = PCA(n_components=2).fit_transform(list(kb_vecs) + list(last_vecs) + list(week_vecs))
 a, b = len(kb), len(kb) + len(last_month)
 plt.figure(figsize=(7, 4.5))

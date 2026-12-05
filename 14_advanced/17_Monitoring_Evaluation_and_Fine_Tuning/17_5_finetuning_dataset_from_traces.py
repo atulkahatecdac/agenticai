@@ -11,13 +11,13 @@ import re
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 SYSTEM = "You are the support assistant for an online store. Answer briefly and politely."
 
-# 1. Load the traces
+# Step 1: Load the traces
 with open(os.path.join(BASE_DIR, "data", "sample_support_traces.jsonl"), encoding="utf-8") as f:
     traces = [json.loads(line) for line in f if line.strip()]
 print("Traces loaded:", len(traces))
 
 
-# 2. A small function that hides emails, phone numbers and card numbers
+# Step 2: A small function that hides emails, phone numbers and card numbers
 def hide_personal_data(text):
     text = re.sub(r"[\w.+-]+@[\w-]+\.[\w.]+", "<EMAIL>", text)
     text = re.sub(r"(?:\+91[\s-]?)?[6-9]\d{4}[\s-]?\d{5}", "<PHONE>", text)
@@ -25,7 +25,7 @@ def hide_personal_data(text):
     return text
 
 
-# 3. Keep only good, clean, new examples
+# Step 3: Keep only good, clean, new examples
 examples = []
 seen = set()
 for t in traces:
@@ -43,12 +43,12 @@ for t in traces:
     ]})
 print("Examples kept:", len(examples))
 
-# 4. Split 80/20: the test set is never trained on
+# Step 4: Split 80/20: the test set is never trained on
 random.Random(42).shuffle(examples)
 cut = int(len(examples) * 0.8)
 splits = {"train": examples[:cut], "test": examples[cut:]}
 
-# 5. Write one JSON example per line (the format OpenAI and Hugging Face expect)
+# Step 5: Write one JSON example per line (the format OpenAI and Hugging Face expect)
 for name, rows in splits.items():
     with open(os.path.join(BASE_DIR, "data", f"finetune_{name}.jsonl"), "w", encoding="utf-8") as f:
         for row in rows:

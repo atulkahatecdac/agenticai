@@ -1,126 +1,74 @@
-# Hybrid search on the help-desk FAQ (deck: "Hybrid Search" and "Inside 04_8_hybrid_search.py").
-#
-# Each FAQ entry is scored two ways, then the scores are fused:
-#   - keyword:  TF-IDF + cosine over question + answer - exact words, acronyms
-#               and codes ("NEFT"), which often appear only in the answer text
-#   - semantic: embeddings of the questions (as in every 04 script) - meaning,
-#               paraphrases with no shared words
-#   - fusion:   weighted average of normalised scores, or Reciprocal Rank Fusion
-#
-# pip install pandas scikit-learn sentence-transformers numpy   (no API key)
+# Hybrid search on the shop FAQ: keyword search + meaning search, combined.
+#   keyword:  BM25 over question + answer - exact words, codes and short forms
+#             ("NEFT", "COD"), which often appear only in the answer
+#   meaning:  embeddings of the questions (as in every 04 script) -
+#             finds the same meaning in different words
+#   combine:  1. weighted average of the two scores, 2. Reciprocal Rank Fusion (RRF)
+
+import csv
 import os
-
 import numpy as np
-import pandas as pd
+from rank_bm25 import BM25Okapi
 from sentence_transformers import SentenceTransformer
-from sklearn.feature_extraction.text import TfidfVectorizer
-from sklearn.metrics.pairwise import cosine_similarity
 
-# -----------------------------
-# Load the FAQ
-# -----------------------------
-CSV_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "faq.csv")
-df = pd.read_csv(CSV_PATH)
-questions = df["question"].tolist()
-full_text = (df["question"] + " " + df["answer"]).tolist()
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+with open(os.path.join(BASE_DIR, "faq.csv"), encoding="utf-8") as f:
+    FAQ = list(csv.DictReader(f))
+questions = [row["question"] for row in FAQ]
 
-# -----------------------------
-# 1. Keyword search: TF-IDF + cosine similarity
-# Scores entries by overlapping words - strong on exact terms, acronyms and
-# codes that embeddings can blur together (e.g. "NEFT", "GSTIN").
-# -----------------------------
-tfidf = TfidfVectorizer()
-tfidf_matrix = tfidf.fit_transform(full_text)
 
+# Step 1: keyword search with BM25 - counts matching words, rare words count more.
+# Very common words ("my", "for") match almost everything, so we skip them.
+SKIP = {"a", "an", "the", "i", "my", "me", "for", "to", "of", "in", "on", "and", "or",
+        "is", "it", "do", "can", "how", "what", "your", "you", "we", "our", "by"}
+
+def words(text):
+    text = text.lower().replace("?", " ").replace(",", " ").replace(".", " ")
+    return [word for word in text.split() if word not in SKIP]
+
+bm25 = BM25Okapi([words(row["question"] + " " + row["answer"]) for row in FAQ])
 
 def keyword_scores(query):
-    return cosine_similarity(tfidf.transform([query]), tfidf_matrix)[0]
+    return bm25.get_scores(words(query))
 
 
-# -----------------------------
-# 2. Semantic search: sentence embeddings + cosine similarity
-# Scores entries by meaning - finds paraphrases that share no words with the
-# query at all (e.g. "a bill for my company" -> "Can I get a GST invoice?").
-# -----------------------------
-print("Loading embedding model...")
+# Step 2: meaning search with embeddings (cosine similarity)
 model = SentenceTransformer("all-MiniLM-L6-v2")
-doc_embeddings = model.encode(questions, convert_to_numpy=True)
+faq_vectors = model.encode(questions, normalize_embeddings=True)
+
+def meaning_scores(query):
+    return faq_vectors @ model.encode(query, normalize_embeddings=True)
 
 
-def semantic_scores(query):
-    return cosine_similarity(model.encode([query], convert_to_numpy=True), doc_embeddings)[0]
+# Step 3a: weighted average - first scale both scores to 0..1, then blend
+def scale(scores):
+    low, high = scores.min(), scores.max()
+    return (scores - low) / (high - low) if high > low else scores * 0
+
+def weighted(query, alpha=0.5):          # alpha = how much weight meaning gets
+    return alpha * scale(meaning_scores(query)) + (1 - alpha) * scale(keyword_scores(query))
 
 
-def show(label, query, scores, extra):
-    print(f"\n[{label}] Query: '{query}'")
-    print("-" * 78)
-    for rank, idx in enumerate(np.argsort(scores)[::-1][:3], start=1):
-        print(f"{rank}. [{extra(idx)}] ({df['category'][idx]}) {df['question'][idx]}")
+# Step 3b: Reciprocal Rank Fusion - only the ranks count: 1 / (60 + rank) from each list.
+# Each method puts forward its own top 10 (and only real matches, score above 0).
+def rrf(query, k=60):
+    total = np.zeros(len(FAQ))
+    for scores in [keyword_scores(query), meaning_scores(query)]:
+        top10 = [row for row in np.argsort(scores)[::-1][:10] if scores[row] > 0]
+        for rank, row in enumerate(top10, start=1):
+            total[row] += 1 / (k + rank)
+    return total
 
 
-# -----------------------------
-# 3a. Fusion method 1: weighted average of scores
-# Normalise both score sets to [0, 1], then blend them. TF-IDF cosine and
-# embedding cosine are not on comparable scales, so raw scores would let one
-# signal dominate. alpha=1.0 -> pure semantic, alpha=0.0 -> pure keyword.
-# -----------------------------
-def normalize(scores):
-    lo, hi = scores.min(), scores.max()
-    return np.zeros_like(scores) if hi - lo < 1e-9 else (scores - lo) / (hi - lo)
+# Step 4: three questions, four ways - print the top answer of each
+def best(scores):
+    if scores.max() <= 0:
+        return "(no match)"
+    return questions[int(np.argmax(scores))]
 
-
-def weighted_hybrid_search(query, alpha=0.5):
-    kw, sem = normalize(keyword_scores(query)), normalize(semantic_scores(query))
-    combined = alpha * sem + (1 - alpha) * kw
-    show(f"Weighted, alpha={alpha} -> {alpha:.0%} semantic / {1 - alpha:.0%} keyword", query, combined,
-         lambda i: f"combined={combined[i]:.2f} semantic={sem[i]:.2f} keyword={kw[i]:.2f}")
-
-
-# -----------------------------
-# 3b. Fusion method 2: Reciprocal Rank Fusion (RRF)
-# Ignore the raw scores and use only each method's RANK: sum 1/(k + rank).
-# Like a real system, each method contributes only its own top results
-# (top_n, and only entries it actually matched); an entry missing from a list
-# gets nothing from that method.
-# k=60 is the usual constant from the original RRF paper; it flattens the gap
-# between rank 1 and rank 2 so one method can't dominate on a lucky top score.
-# -----------------------------
-def top_ranks(scores, top_n):
-    best = [i for i in np.argsort(scores)[::-1][:top_n] if scores[i] > 0]
-    return {idx: r for r, idx in enumerate(best, start=1)}
-
-
-def reciprocal_rank_fusion(query, k=60, top_n=10):
-    kw_rank = top_ranks(keyword_scores(query), top_n)
-    sem_rank = top_ranks(semantic_scores(query), top_n)
-    rrf = np.zeros(len(questions))
-    for ranks in (kw_rank, sem_rank):
-        for idx, r in ranks.items():
-            rrf[idx] += 1 / (k + r)
-    show(f"RRF, k={k}, top {top_n} from each", query, rrf,
-         lambda i: f"rrf={rrf[i]:.4f} kw_rank={kw_rank.get(i, '-')} sem_rank={sem_rank.get(i, '-')}")
-
-
-# -----------------------------
-# Demo queries
-# -----------------------------
-if __name__ == "__main__":
-    # Balanced: shares words with the right entry AND means the same - both agree
-    weighted_hybrid_search("How do I cancel my order?")
-    reciprocal_rank_fusion("How do I cancel my order?")
-
-    # No useful words in common with the right entry - semantic carries it
-    weighted_hybrid_search("can I get a bill for my company", alpha=0.0)
-    weighted_hybrid_search("can I get a bill for my company", alpha=1.0)
-    weighted_hybrid_search("can I get a bill for my company", alpha=0.5)
-    reciprocal_rank_fusion("can I get a bill for my company")
-
-    # An acronym that appears only in one answer - keyword carries it
-    weighted_hybrid_search("NEFT", alpha=0.0)
-    weighted_hybrid_search("NEFT", alpha=1.0)
-    # The 50/50 blend keeps the right entry first: it also scores mid-range on meaning.
-    # RRF ties here - each method's #1 is missing from the other's top 10, and RRF
-    # sees only ranks. That is the trade-off: RRF needs no score tuning, the weighted
-    # average uses how strong each match is.
-    weighted_hybrid_search("NEFT", alpha=0.5)
-    reciprocal_rank_fusion("NEFT")
+for query in ["How do I cancel my order?", "a bill for my company", "NEFT"]:
+    print(f'\nCustomer: "{query}"')
+    print(f"  keyword only : {best(keyword_scores(query))}")
+    print(f"  meaning only : {best(meaning_scores(query))}")
+    print(f"  50/50 blend  : {best(weighted(query))}")
+    print(f"  RRF          : {best(rrf(query))}")

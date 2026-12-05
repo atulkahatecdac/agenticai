@@ -263,6 +263,28 @@ Agent not running   -> HTTP 503 {"error": "The agent is not running - start 15_5
 docker exec n8n n8n import:workflow --input=/home/node/.n8n/workflows.json      # on the new server`, 8.5, "Move and back up workflows (no keys inside)"),
       ],
     },
+    // Practice on the second case study (WorldReads Library). No solution in the repo.
+    {
+      kind: "explainer",
+      title: "Exercise: Library Workflows in n8n",
+      demo: "15_n8n/15_6_exercise_library.md   (exercise – no solution given)",
+      split: [1, 1.15],
+      what: "Practise this module on our second case study: WorldReads Library – members, books, loans and fines (data in library_case/).",
+      whyTitle: "Your problems",
+      why: ["1. A \"suggest a book\" form into a Google Sheet.", "2. OpenAI node with a JSON schema: category, priority, reply.", "3. A 9 am overdue reminder (skip child cards).", "4. Retries, a fallback and an error workflow."],
+      exampleTitle: "To get started",
+      trace:
+`cd 14_advanced/library_case
+python create_library_db.py      # once
+
+Members:  Emma Clarke, Daniel Brooks,
+          Aiko Tanaka, Leo Clarke (child)
+Today:    5 Dec 2026
+Emma:     Pride and Prejudice, due 24 Nov - overdue
+Rules:    library_rules.txt
+FAQ:      library_faq.csv (16 questions)`,
+      takeaway: "Try it yourself first – the starter file has the details.",
+    },
     {
       kind: "summary",
       title: "Module 15 Summary",

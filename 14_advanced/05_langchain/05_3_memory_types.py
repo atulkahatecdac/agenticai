@@ -1,41 +1,52 @@
 # The model forgets everything between calls, so we send it some of the past chat.
-# Three ways to choose what to send:
-#   1. everything        2. a short summary        3. only the relevant turns
+# Three kinds of memory - three ways to choose what to send:
+#   1. buffer        - every message so far
+#   2. summary       - one short summary instead of the whole chat
+#   3. vector store  - only the past messages that match the new question
+# (Old LangChain had classes for these: ConversationBufferMemory, ConversationSummaryMemory,
+#  VectorStoreRetrieverMemory. Today you build them from the pieces below.)
 
 from dotenv import load_dotenv
-from langchain_openai import ChatOpenAI
+from langchain_core.chat_history import InMemoryChatMessageHistory
+from langchain_core.vectorstores import InMemoryVectorStore
 from langchain_huggingface import HuggingFaceEmbeddings
-from langchain_community.vectorstores import FAISS
+from langchain_openai import ChatOpenAI
 
 load_dotenv(override=True)
 
 llm = ChatOpenAI(model="gpt-4o-mini", temperature=0)
 
-# A support chat about a laptop: six turns
-chat = [
-    "Customer: I bought a laptop from your store last week.",
-    "Customer: What is your return policy?",
-    "Customer: The laptop battery is not working properly.",
-    "Customer: What are the delivery charges?",
-    "Customer: I want to replace the laptop instead of repairing it.",
-    "Customer: How do I contact customer support?",
-]
+# A support chat so far: six messages
+history = InMemoryChatMessageHistory()
+history.add_user_message("Hi, I'm Asha Rao. I bought a wireless mouse, order 102.")
+history.add_ai_message("Hello Asha! How can I help with order 102?")
+history.add_user_message("Do you also sell laptop bags?")
+history.add_ai_message("Not yet, sorry - only laptops, mobiles, keyboards and mice.")
+history.add_user_message("OK. The mouse stopped clicking after a week.")
+history.add_ai_message("Sorry to hear that. It is within the 6-month warranty.")
 
-# 1. Everything: send all six turns, every time
-print("--- 1. Everything ---")
-print("\n".join(chat))
+question = "Which order was the faulty product in?"
 
-# 2. A summary: one short paragraph instead of the whole chat
-print("\n--- 2. A summary ---")
-summary = llm.invoke("Summarise this chat in one sentence:\n" + "\n".join(chat))
-print(summary.content)
+# Step 1: buffer - send every message
+print("--- 1. Buffer: every message ---")
+print(f"Sending {len(history.messages)} messages")
+reply = llm.invoke(history.messages + [("human", question)])
+print("Bot:", reply.content)
 
-# 3. Only the relevant turns: search the past chat by meaning
-print("\n--- 3. Only the relevant turns ---")
-embeddings = HuggingFaceEmbeddings(model_name="all-MiniLM-L6-v2")
-memory = FAISS.from_texts(chat, embeddings)
+# Step 2: summary - send one sentence instead
+print("\n--- 2. Summary ---")
+chat_text = "\n".join(f"{m.type}: {m.content}" for m in history.messages)
+summary = llm.invoke("Summarise this support chat in one sentence:\n" + chat_text).content
+print("Sending:", summary)
+reply = llm.invoke([("system", "Chat so far: " + summary), ("human", question)])
+print("Bot:", reply.content)
 
-question = "My laptop battery drains really fast, what should I do?"
-print("New question:", question)
-for doc in memory.similarity_search(question, k=2):
-    print("  recalled:", doc.page_content)
+# Step 3: vector store - send only the 2 messages closest in meaning to the question
+print("\n--- 3. Vector store: only the relevant messages ---")
+store = InMemoryVectorStore(HuggingFaceEmbeddings(model_name="all-MiniLM-L6-v2"))
+store.add_texts([m.content for m in history.messages])
+recalled = [doc.page_content for doc in store.similarity_search(question, k=2)]
+for text in recalled:
+    print("  recalled:", text)
+reply = llm.invoke([("system", "Earlier in the chat: " + " ".join(recalled)), ("human", question)])
+print("Bot:", reply.content)

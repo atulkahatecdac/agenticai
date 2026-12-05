@@ -9,6 +9,8 @@ Independent capstone projects. Each folder is self-contained: its own scripts, d
 | [`it_helpdesk/`](it_helpdesk/) | BrightPath IT Helpdesk Copilot | Intermediate | Fully local: Ollama + LangChain/LangGraph multi-agent, RAG (Chroma), 2 MCP servers, guardrails, human-in-the-loop, SQLite, Flask, LLM-as-judge |
 | [`docassist/`](docassist/) | DocAssist: Agentic RAG deployed with Docker Compose (built in small steps, own deck `docassist.pptx`) | Deployment | OpenAI tool-calling agent (no framework), Postgres + pgvector for vectors and short-term memory, FastAPI + Streamlit, Docker Compose (3 containers), cloud VM |
 
+Practice capstone (no solution given): [`exercise_library_capstone.md`](exercise_library_capstone.md) – the WorldReads Library assistant from the module exercises, as one project.
+
 Ports are chosen so the projects can run side by side:
 
 | Project | Ports |

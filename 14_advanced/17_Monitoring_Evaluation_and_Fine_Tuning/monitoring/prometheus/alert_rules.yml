@@ -13,7 +13,7 @@ groups:
       - alert: AgentTurnLatencyHigh
         expr: |
           histogram_quantile(0.95, sum by (le) (rate(
-            securelife_agent_turn_duration_seconds_bucket[5m]
+            shop_agent_turn_duration_seconds_bucket[5m]
           ))) > 8
         for: 2m
         labels:
@@ -24,8 +24,8 @@ groups:
       # Errors: any node failing more than 5% of the time over 5 minutes.
       - alert: AgentNodeErrorRateHigh
         expr: |
-          sum by (node) (rate(securelife_agent_node_errors_total[5m]))
-            / sum by (node) (rate(securelife_agent_node_duration_seconds_count[5m])) > 0.05
+          sum by (node) (rate(shop_agent_node_errors_total[5m]))
+            / sum by (node) (rate(shop_agent_node_duration_seconds_count[5m])) > 0.05
         for: 5m
         labels:
           severity: critical
@@ -34,7 +34,7 @@ groups:
 
       # Cost: token burn rate above budget (60k tokens/min ~ $0.02/min on gpt-4o-mini output pricing).
       - alert: AgentTokenBurnHigh
-        expr: sum(rate(securelife_agent_llm_tokens_total[10m])) * 60 > 60000
+        expr: sum(rate(shop_agent_llm_tokens_total[10m])) * 60 > 60000
         for: 10m
         labels:
           severity: warning
@@ -43,7 +43,7 @@ groups:
 
       # Nothing at all: the agent stopped reporting (crashed, or the scrape is failing).
       - alert: AgentDown
-        expr: up{job="securelife-insurance-agent"} == 0
+        expr: up{job="shop-insurance-agent"} == 0
         for: 1m
         labels:
           severity: critical

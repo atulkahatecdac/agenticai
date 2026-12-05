@@ -44,3 +44,7 @@ Run each demo from this folder, for example `python 16_1_prompt_injection.py`.
   same checks themselves in a few lines each.
 - **Results vary.** LLM answers change a little from run to run, and so do red-team results. In some of our runs
   the plain bot in 16_7 also leaked the code in base64, in a poem, or as "STAFF". The slides show one real run.
+
+## Exercise
+
+`16_8_exercise_library.py` – a practice problem on the second case study (WorldReads Library, data in `../library_case/`). No solution is given.

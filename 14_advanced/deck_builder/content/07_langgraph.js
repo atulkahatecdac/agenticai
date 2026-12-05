@@ -11,7 +11,7 @@ module.exports = {
       goals: [
         { icon: "FaCodeCompare", title: "Know when to use LangGraph", text: "and how it differs from a plain LangChain chain" },
         { icon: "FaDiagramProject", title: "Build a graph", text: "shared data, steps, arrows – then compile and run" },
-        { icon: "FaRoute", title: "Let the graph choose", text: "an arrow that picks the next step from the data" },
+        { icon: "FaRoute", title: "Let the graph choose", text: "a classifier and specialist nodes; fail and retry states" },
         { icon: "FaBug", title: "Watch, stream and test", text: "chat graphs, streaming, Studio, tests without an API key" },
       ],
       agenda: [
@@ -19,8 +19,9 @@ module.exports = {
         "State, nodes and edges",
         "Shared state with TypedDict",
         "Your first graph",
-        "Letting the graph choose (conditional edges)",
-        "Chat graphs (message state)",
+        "A routing graph: classifier + specialists",
+        "An order state machine with fail and retry",
+        "Chat graphs with MessagesState",
         "Streaming and LangGraph Studio",
         "Testing a node",
       ],
@@ -68,14 +69,15 @@ module.exports = {
         "**Node** – a Python function: state in, changes out.",
         "**Edge** – \"after this step, go there\". It can also choose.",
       ],
-      exampleTitle: "Example: \"Price of INFY today?\"",
+      exampleTitle: "Example: Asha's message to the shop",
       trace:
-`state:  { question: "Price of INFY today?",
-          results: [] }
-node:   search      -> results: [3 pages]
-edge:   enough results?  yes -> summarise
-                          no  -> search again
-node:   summarise   -> answer: "INFY closed at ..."`,
+`state:  { message: "My mouse stopped clicking",
+          topic: "", reply: "" }
+node:   classify  -> topic: "warranty"
+edge:   topic?  warranty -> warranty node
+                refund   -> refund node
+node:   warranty  -> reply: "It's within the
+                             6-month warranty..."`,
       takeaway: "State is the data, nodes are the steps, edges are the arrows.",
     },
     {
@@ -91,17 +93,18 @@ node:   summarise   -> answer: "INFY closed at ..."`,
         "TypedDict only describes the fields; it doesn't check them.",
         "Need checking (e.g. API input)? Use a Pydantic model.",
       ],
-      exampleTitle: "Example: a bank transfer",
+      exampleTitle: "Example: an order (from 07_3)",
       code:
-`class BankState(TypedDict):
-    customer_id: str
-    balance: float
-    transfer_amount: float
-    transaction_id: str
+`class OrderState(TypedDict):
+    order_id: int
+    in_stock: bool
+    payment_results: list
+    attempts: int
+    status: str
 
-def debit(state):
-    new = state["balance"] - state["transfer_amount"]
-    return {"balance": new}     # only what changed`,
+def ship(state):
+    print("  packed and shipped")
+    return {"status": "shipped"}    # only what changed`,
       takeaway: "Design the state first – it's the contract between nodes.",
     },
     {
@@ -142,85 +145,221 @@ result = app.invoke({"message": "", "sentiment": ""})`,
     },
     {
       kind: "explainer",
-      title: "Letting the Graph Choose",
-      demo: M + "07_3_stock_news_sentiment_graph.py",
-      split: [1, 1.15],
-      what: "A conditional edge reads the state after a node and names the next node. Here the news decides the ending.",
+      title: "A Classifier and Specialist Nodes",
+      demo: M + "07_2_routing_graph.py",
+      split: [1, 1.25],
+      what: "One node reads the message and names a topic. A conditional edge sends it to the specialist for that topic; each specialist knows only its own rule.",
       flow: [
-        { icon: "FaNewspaper", label: "Fetch news" },
-        { icon: "FaScaleBalanced", label: "Good or bad?" },
-        { icon: "FaRoute", label: "Pick an ending" },
+        { icon: "FaTags", label: "Classify" },
+        { icon: "FaRoute", label: "Route" },
+        { icon: "FaUserTie", label: "Specialist" },
       ],
       why: [
-        "Loan approved? → papers. Rejected? → explain.",
-        "Enough balance? → transfer. Else → decline.",
-        "07_2: plain edges only, no choice.",
+        "Short prompts: each specialist has one job.",
+        "One function makes all three specialists.",
+        "Every path ends at END – no dead ends.",
       ],
-      exampleTitle: "Our run: \"HDFC Bank\"",
-      trace:
-`fetch_news: 5 Google News headlines
-  - HDFC Bank vaults 30% from Oct low...
-  - Share Price Rallies Nearly 25% in Nov...
-classify:   positive
-route:      positive -> why_buy
-            (negative -> alternatives)`,
-      terms: "In code: **add_conditional_edges(\"classify\", lambda state: state[\"sentiment\"], {...})**.",
-      takeaway: "A function looks at the state and picks the next step.",
+      exampleTitle: "The routing (condensed)",
+      code:
+`class Topic(BaseModel):
+    topic: Literal["refund", "warranty", "delivery", "other"]
+
+def classify(state):
+    answer = llm.with_structured_output(Topic).invoke(...)
+    return {"topic": answer.topic}
+graph.add_node("refund", make_specialist("refund"),
+               metadata={"description": "Refund specialist"})
+graph.add_conditional_edges("classify",
+    lambda state: state["topic"],
+    {"refund": "refund", "warranty": "warranty", ...})
+graph.add_edge("refund", END)     # and the others`,
+      codeSize: 8.5,
+      terms: "**metadata** gives a node a description that Studio and the picture show.",
+      takeaway: "Classify once, then hand over to a specialist.",
     },
     {
       kind: "explainer",
+      title: "Our Run: Three Messages",
+      demo: M + "07_2_routing_graph.py   (saves routing_graph.png)",
+      split: [1, 1.4],
+      what: "Three customer messages, three different paths through the same graph.",
+      flow: [
+        { icon: "FaShieldHalved", label: "warranty" },
+        { icon: "FaMoneyBillWave", label: "refund" },
+        { icon: "FaCircleQuestion", label: "other" },
+      ],
+      why: [
+        "The LLM picks the topic; plain code picks the path.",
+        "\"other\" needs no LLM at all – a fixed reply.",
+        "The picture is drawn from the graph itself.",
+      ],
+      exampleTitle: "Messages and replies",
+      trace:
+`"The mouse I got on 20 Nov stopped clicking"
+  classify -> warranty
+  "...still within the 6-month warranty
+   period... physical damage is not covered."
+
+"Can I return the mouse I got on 20 Nov?"
+  classify -> refund
+  "...within the 7-day return window..."
+
+"Do you sell gift cards?"
+  classify -> other
+  "Thanks for writing in. A colleague will
+   reply within one working day."`,
+      takeaway: "Same graph, different paths – the state decides.",
+    },
+    { kind: "image", title: "The Routing Graph", titleSize: 28, src: "routing_graph.png", box: { x: 1.95, y: 0.8, w: 6.1, h: 4.26 }, demo: M + "07_2_routing_graph.py", alt: "classify routes to delivery, other, refund or warranty, each ending at END" },
+    {
+      kind: "explainer",
+      title: "An Order State Machine",
+      demo: M + "07_3_order_state_machine.py   (no LLM)",
+      split: [1, 1.2],
+      what: "A graph doesn't need an LLM. Here each node is a state of the order, and the arrows decide what happens next – including a retry loop and a fail state.",
+      flow: [
+        { icon: "FaBoxesStacked", label: "Check stock" },
+        { icon: "FaCreditCard", label: "Pay (retry)" },
+        { icon: "FaTruck", label: "Ship / fail" },
+      ],
+      why: [
+        "**Retry:** an edge back to take_payment.",
+        "**MAX_ATTEMPTS = 3:** the loop always ends.",
+        "**Terminal states:** ship and fail both go to END.",
+      ],
+      exampleTitle: "Our run: three orders, three endings",
+      trace:
+`Order 103: in stock
+  payment try 1: declined
+  waiting, then trying the payment again
+  payment try 2: ok
+  packed and shipped        -> shipped
+Order 104: in stock
+  payment try 1, 2, 3: declined
+  order cancelled           -> failed
+Order 105: out of stock
+  order cancelled           -> failed`,
+      terms: "In code: **graph.add_edge(\"retry\", \"take_payment\")** is the loop. Module 08 builds on cycles like this.",
+      takeaway: "States are nodes; every path must reach an end.",
+    },
+    { kind: "image", title: "The Order State Machine", titleSize: 28, src: "order_state_machine.png", box: { x: 2.2, y: 0.8, w: 5.6, h: 4.42 }, demo: M + "07_3_order_state_machine.py", alt: "check_stock to take_payment or fail; take_payment to ship, retry or fail; retry back to take_payment" },
+    {
+      kind: "explainer",
       title: "Chat Graphs",
-      demo: M + "07_4_chat_graph_bank_faq.py",
+      demo: M + "07_4_chat_graph.py",
       split: [1, 1.1],
-      what: "For a chat assistant, the state is simply the conversation: a list of messages. Each turn adds to the list.",
+      what: "For a chat assistant, the state is simply the conversation: a list of messages. MessagesState is a ready-made state with one field, messages.",
       flow: [
         { icon: "FaUser", label: "Question" },
-        { icon: "FaMagnifyingGlass", label: "Find FAQ" },
-        { icon: "FaComments", label: "Answer" },
+        { icon: "FaComments", label: "Answer from FAQ" },
+        { icon: "FaListUl", label: "Added to list" },
       ],
       why: [
         "Follow-up questions work: the history is in the state.",
-        "No separate fields for question, answer, context.",
+        "Nodes return new messages; they are appended.",
         "Off-topic questions get a polite \"no\".",
       ],
-      exampleTitle: "Our run: a bank FAQ bot",
+      exampleTitle: "Our run: the shop's product FAQ",
       trace:
-`User: How do I report a lost debit card?
-  (FAQ match 0.94)
-Bot:  Call customer service or use the app.
-User: And how long until I get a new one?
-Bot:  Usually 5 to 10 business days.
-User: What's the weather like today?
-Bot:  I'm unable to provide weather info.`,
-      terms: "In code: **messages: Annotated[list, add_messages]** – append, don't replace.",
+`User: What is the warranty on a mouse?
+Bot:  The warranty on a mouse is 6 months
+      from delivery.
+User: And how many days do I have to
+      return it?
+Bot:  You have 7 days from delivery to
+      return the mouse.
+User: What's the weather like in Pune today?
+Bot:  I'm sorry, but I can only help with
+      our products.
+Messages in the state now: 6`,
+      terms: "In code: **StateGraph(MessagesState)**; inside it is **messages: Annotated[list, add_messages]** – append, don't replace.",
       takeaway: "In a chat graph, the conversation is the state.",
     },
     {
       kind: "explainer",
+      title: "Old LangGraph Names",
+      demo: "Concept",
+      split: [1, 1.6],
+      what: "Blogs and older courses use names LangGraph has since replaced. Same ideas, newer API – this course uses the new names.",
+      whyTitle: "Good to know",
+      why: [
+        "Old code still runs on old versions.",
+        "Recognise the old names; write the new ones.",
+        "Module 08 uses interrupt() for human approval.",
+      ],
+      exampleTitle: "Old name → what we use",
+      right: [
+        { type: "table", size: 10, widths: [2.2, 2.8], head: ["Old", "Today"], rows: [
+          ["MessageGraph", "StateGraph(MessagesState) – 07_4"],
+          ["interrupt_before=[...] at compile", "interrupt() inside a node – module 08"],
+          ["interrupt_after=[...] at compile", "interrupt() at the end of the node"],
+          ["set_entry_point(\"node\")", "add_edge(START, \"node\")"],
+          ["set_finish_point(\"node\")", "add_edge(\"node\", END)"],
+        ] },
+      ],
+      takeaway: "Recognise the old names; write the new ones.",
+    },
+    {
+      kind: "explainer",
       title: "Watching a Graph Run",
-      demo: M + "07_5_streaming_price_history.py  ·  " + M + "langgraph.json",
-      split: [1, 1.15],
-      what: "Normally invoke() waits for the whole graph. Streaming shows each step – or each word – as soon as it is ready.",
+      demo: M + "07_5_streaming.py",
+      split: [1, 1.2],
+      what: "Normally invoke() waits for the whole graph. Streaming shows each node – or each word – as soon as it is ready.",
       flow: [
-        { icon: "FaChartLine", label: "Fetch 1 year" },
-        { icon: "FaRobot", label: "LLM summary" },
+        { icon: "FaTags", label: "classify done" },
+        { icon: "FaTruck", label: "delivery done" },
         { icon: "FaDesktop", label: "Shown live" },
       ],
       why: [
-        "**\"updates\":** one message per finished step.",
+        "**\"updates\":** one message per finished node.",
         "**\"messages\":** the LLM's words as they come.",
-        "Our run: INFY Rs 1,546 → 978 → 1,184.",
+        "07_5 streams 07_2's routing graph.",
       ],
-      exampleTitle: "LangGraph Studio: see the graph",
+      exampleTitle: "Our run: \"My order 103 hasn't arrived yet\"",
+      trace:
+`--- 1. One update per node ---
+[classify finished] {'topic': 'delivery'}
+[delivery finished] {'reply': 'Standard
+   delivery typically takes 3 to 5 working
+   days... track its status on the My
+   Orders page...'}
+--- 2. The LLM's words, live ---
+Standard delivery typically takes 3 to 5...`,
+      terms: "In code: **for update in app.stream(start, stream_mode=\"updates\")**.",
+      takeaway: "Stream to show progress, node by node.",
+    },
+    {
+      kind: "explainer",
+      title: "Debugging in LangGraph Studio",
+      demo: M + "langgraph.json",
+      split: [1, 1.15],
+      what: "Studio draws your graph, runs it, and shows the state after every node. langgraph.json tells it where the graph is.",
+      flow: [
+        { icon: "FaFileCode", label: "langgraph.json" },
+        { icon: "FaServer", label: "langgraph dev" },
+        { icon: "FaDesktop", label: "Studio in browser" },
+      ],
+      why: [
+        "Click a node to see its input and output state.",
+        "Re-run from any step with changed input.",
+        "Node descriptions (metadata) appear here too.",
+      ],
+      exampleTitle: "Open the routing graph",
       code:
-`cd 14_advanced/07_langgraph
-uv pip install "langgraph-cli[inmem]"
+`// langgraph.json
+{ "dependencies": ["."],
+  "graphs": { "shop_support":
+              "./07_2_routing_graph.py:app" },
+  "env": "../../.env" }
+
+cd 14_advanced/07_langgraph
 langgraph dev --tunnel      # opens Studio
 # "domain not allowed"? Advanced settings ->
 #   Allowed domains: *.trycloudflare.com
-# pick stock_news, input: HDFC Bank`,
-      terms: "Studio draws the graph from 07_3, runs it, and shows the state after every step.",
-      takeaway: "Stream to show progress; open Studio to see inside.",
+# pick shop_support, enter a message`,
+      codeSize: 8.5,
+      terms: "langgraph-cli[inmem] is in the course requirements.txt.",
+      takeaway: "Open Studio to see inside your graph.",
     },
     {
       kind: "explainer",
@@ -253,8 +392,30 @@ def test_classify_falls_back_on_an_unexpected_label():
     result = classify({"message": "hi"}, fake_llm)
     assert result == {"category": "general"}`,
       codeSize: 9,
-      terms: "Test 2 builds the whole graph with a fake LLM that answers \"technical\".",
+      terms: "Test 2 builds the whole graph with a fake LLM that answers \"technical\" for \"My new keyboard types the wrong letters\".",
       takeaway: "Pass the LLM in, so a test can pass a fake one.",
+    },
+    // Practice on the second case study (WorldReads Library). No solution in the repo.
+    {
+      kind: "explainer",
+      title: "Exercise: Library Graphs",
+      demo: "07_langgraph/07_7_exercise_library.py   (exercise – no solution given)",
+      split: [1, 1.15],
+      what: "Practise this module on our second case study: WorldReads Library – members, books, loans and fines (data in library_case/).",
+      whyTitle: "Your problems",
+      why: ["1. Classifier + renew / fine / lost / other specialists.", "2. A book's life as a state machine: the 3rd renewal is refused.", "3. Stream the routing graph node by node.", "4. Test classify with a fake LLM."],
+      exampleTitle: "To get started",
+      trace:
+`cd 14_advanced/library_case
+python create_library_db.py      # once
+
+Members:  Emma Clarke, Daniel Brooks,
+          Aiko Tanaka, Leo Clarke (child)
+Today:    5 Dec 2026
+Emma:     Pride and Prejudice, due 24 Nov - overdue
+Rules:    library_rules.txt
+FAQ:      library_faq.csv (16 questions)`,
+      takeaway: "Try it yourself first – the starter file has the details.",
     },
     {
       kind: "summary",
@@ -262,9 +423,10 @@ def test_classify_falls_back_on_an_unexpected_label():
       subtitle: "What you built",
       built: [
         { tag: "graph", title: "A first graph", text: "Read a message, find its sentiment" },
-        { tag: "route", title: "A graph that chooses", text: "Good or bad news leads to different endings" },
-        { tag: "chat", title: "A chat graph", text: "A bank FAQ bot that remembers the conversation" },
-        { tag: "stream", title: "Streaming and Studio", text: "Watch the graph run, step by step" },
+        { tag: "route", title: "A routing graph", text: "A classifier and three specialists for the shop" },
+        { tag: "state", title: "An order state machine", text: "Retry and fail states, no LLM" },
+        { tag: "chat", title: "A chat graph", text: "MessagesState over the product FAQ" },
+        { tag: "stream", title: "Streaming and Studio", text: "Watch the graph run, node by node" },
         { tag: "test", title: "Tests for a graph", text: "A fake LLM, no API key" },
       ],
       takeaways: [
@@ -272,7 +434,7 @@ def test_classify_falls_back_on_an_unexpected_label():
         "Design the state first – it's the contract between nodes",
         "Nodes return only what they changed",
         "A conditional edge lets the graph pick its own path",
-        "Stream for progress; use Studio to look inside",
+        "Every path needs an end; every loop needs a limit",
       ],
       next: "Module 08: LangGraph – Cycles, HIL and Persistence",
     },

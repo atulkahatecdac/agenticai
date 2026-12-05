@@ -1,0 +1,17 @@
+Membership
+WorldReads Library has three branches: London, New York and Tokyo. A membership card works at all three branches. Adult cards cost $25 a year, student cards $10 and child cards are free. Adult and student members can borrow up to 4 books at a time; child members up to 2.
+
+Loans and renewals
+A book is lent for 14 days. It can be renewed twice, for 14 days each time, unless another member has reserved it. Renew online in the catalogue or at any branch desk. Books can be returned at any branch.
+
+Fines
+A late book costs $0.50 per day, up to $20 per book. Child members pay no fines. Fines above $20 in total block new loans until they are paid. The branch librarian can waive a fine for illness or a family emergency; waivers above $10 need the chief librarian's approval.
+
+Lost and damaged books
+A lost book costs its price plus a $5 processing fee. A damaged book is checked by the librarian, who decides between a repair fee and the full price.
+
+Reservations
+Reserve a book that is out on loan in the online catalogue. When it comes back, the member gets a text message and the book is held for 3 days.
+
+Opening hours
+Branches are open 9 am to 8 pm, Tuesday to Sunday. All branches are closed on Mondays and public holidays. The e-library (e-books and audiobooks) is open all the time.

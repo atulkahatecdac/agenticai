@@ -1,50 +1,47 @@
-# The help-desk FAQ in FAISS (deck: "ChromaDB or FAISS?" and "Choosing a FAISS Index").
-#
+# The shop FAQ in FAISS, with three index types.
 # FAISS is a search library, not a database: you embed the questions yourself,
-# FAISS stores only the vectors, and a search returns ROW NUMBERS - you look
-# the question and answer up in your own data. The same vectors go into two
-# index types:
-#   - IndexFlatL2          exact: compares the query with every vector
-#   - IndexHNSWFlat(.., 32) approximate: the graph index ChromaDB uses
-# Same model (all-MiniLM-L6-v2) and metric (squared L2) as ChromaDB, so the
-# distances match 04_2's.
-#
-# pip install faiss-cpu sentence-transformers   (no API key)
+# FAISS stores only the vectors, and a search returns ROW NUMBERS -
+# you look the question and answer up in your own data.
+#   Flat  - exact: compares the query with every vector
+#   IVF   - splits the vectors into groups, then searches only the nearest groups
+#   HNSW  - hops through a graph of neighbours (what ChromaDB uses)
+
 import csv
 import os
-
 import faiss
 from sentence_transformers import SentenceTransformer
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 with open(os.path.join(BASE_DIR, "faq.csv"), encoding="utf-8") as f:
     FAQ = list(csv.DictReader(f))
-questions = [row["question"] for row in FAQ]
 
-# 1. You embed (ChromaDB did this for you)
-model = SentenceTransformer("sentence-transformers/all-MiniLM-L6-v2")
-embeddings = model.encode(questions, convert_to_numpy=True).astype("float32")   # 48 x 384
-dimension = embeddings.shape[1]
+# Step 1: you embed (ChromaDB did this for you)
+model = SentenceTransformer("all-MiniLM-L6-v2")
+vectors = model.encode([row["question"] for row in FAQ])     # 48 rows x 384 numbers
+size = vectors.shape[1]
 
-# 2. Build two indexes over the same vectors
-flat = faiss.IndexFlatL2(dimension)          # exact
-hnsw = faiss.IndexHNSWFlat(dimension, 32)    # approximate graph, up to 32 links per vector
-for index in (flat, hnsw):
-    index.add(embeddings)                    # a vector's only identity is its row number
-print(f"Vectors stored: {flat.ntotal} of {dimension} numbers each\n")
+# Step 2: three indexes over the same vectors
+flat = faiss.IndexFlatL2(size)
 
+ivf = faiss.IndexIVFFlat(faiss.IndexFlatL2(size), size, 4)   # 4 groups
+ivf.train(vectors)          # IVF must learn the groups first
+ivf.nprobe = 2              # search the 2 nearest groups
 
-def search(index, query, k=3):
-    query_vector = model.encode([query], convert_to_numpy=True).astype("float32")
-    distances, rows = index.search(query_vector, k)
-    # 3. FAISS returns row numbers - you look up the text
-    return [(round(float(d), 2), FAQ[r]["question"], FAQ[r]["answer"]) for d, r in zip(distances[0], rows[0])]
+hnsw = faiss.IndexHNSWFlat(size, 32)   # up to 32 neighbours per vector
 
+for index in [flat, ivf, hnsw]:
+    index.add(vectors)
+print(f"{flat.ntotal} vectors of {size} numbers in each index\n")
 
-for query in ["My parcel hasn't come yet - where is it?", "I want my money back"]:
-    exact, approx = search(flat, query), search(hnsw, query)
-    print(f'Customer: "{query}"')
-    for d, q, _ in exact:
-        print(f"   {d:5.2f}  {q}")
-    print(f"   HNSW returns the same top 3: {[q for _, q, _ in approx] == [q for _, q, _ in exact]}")
-    print(f"   Reply: {exact[0][2]}\n")
+# Step 3: search all three - FAISS returns distances and row numbers
+question = "My parcel hasn't come yet - where is it?"
+query = model.encode([question])
+print(f'Customer: "{question}"')
+for name, index in [("Flat", flat), ("IVF", ivf), ("HNSW", hnsw)]:
+    distances, rows = index.search(query, 3)
+    found = [FAQ[r]["question"] for r in rows[0]]       # you look up the text
+    print(f"  {name:<5}{found}")
+
+# Step 4: the answer, looked up from the best row
+distances, rows = flat.search(query, 1)
+print(f"\nBest match (distance {distances[0][0]:.2f}): {FAQ[rows[0][0]]['answer']}")

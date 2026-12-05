@@ -18,18 +18,18 @@ TEST_SENTENCES = [
     "The course consists of eight modules delivered over six weeks.",
 ]
 
-# 1. Load 900 labelled sentences
+# Step 1: Load 900 labelled sentences
 df = pd.read_csv(os.path.join(BASE_DIR, "data", "sentiment_data.csv"))
 df["label"] = df["sentiment"].str.lower().map(LABELS.index)
 data = Dataset.from_pandas(df[["text", "label"]]).train_test_split(test_size=0.2, seed=42)
 
-# 2. Load the small base model and its tokenizer
+# Step 2: Load the small base model and its tokenizer
 tokenizer = AutoTokenizer.from_pretrained("distilbert-base-uncased")
 model = AutoModelForSequenceClassification.from_pretrained("distilbert-base-uncased", num_labels=3)
 data = data.map(lambda batch: tokenizer(batch["text"], truncation=True), batched=True)
 
 
-# 3. A small helper: what does the model say about our test sentences?
+# Step 3: A small helper: what does the model say about our test sentences?
 def show_predictions(title):
     print("\n" + title)
     for sentence in TEST_SENTENCES:
@@ -40,7 +40,7 @@ def show_predictions(title):
 
 show_predictions("Before training (guesses):")
 
-# 4. Add LoRA: freeze the model, add small trainable parts
+# Step 4: Add LoRA: freeze the model, add small trainable parts
 lora_config = LoraConfig(
     task_type=TaskType.SEQ_CLS,
     r=8,                                   # size of the small parts
@@ -50,7 +50,7 @@ lora_config = LoraConfig(
 model = get_peft_model(model, lora_config)
 model.print_trainable_parameters()
 
-# 5. Train
+# Step 5: Train
 trainer = Trainer(
     model=model,
     args=TrainingArguments(output_dir=os.path.join(BASE_DIR, "_lora_scratch"), num_train_epochs=3,
@@ -64,6 +64,6 @@ trainer.train()
 
 show_predictions("After training:")
 
-# 6. Save only the small LoRA parts (a few MB, not the whole model)
+# Step 6: Save only the small LoRA parts (a few MB, not the whole model)
 model.save_pretrained(os.path.join(BASE_DIR, "lora_sentiment_adapter"))
 print("\nSaved the adapter to lora_sentiment_adapter/")

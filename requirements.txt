@@ -4,7 +4,7 @@ requests==2.34.2
 
 # LLM provider SDKs
 openai==2.44.0
-tiktoken==0.9.0  # OpenAI tokenizer, used by 14_advanced/03_llm_examples/03_10_tiktoken_tokenization_example.py
+tiktoken==0.9.0  # OpenAI tokenizer, used by 14_advanced/03_llm_examples/03_10_counting_tokens.py
 ollama==0.6.2
 google-generativeai==0.8.6
 cohere==7.0.5
@@ -45,6 +45,8 @@ langchain-chroma==0.2.6
 langchain-ollama==0.3.10
 langchain-tavily==0.2.17
 tavily-python==0.7.26
+ddgs==9.16.1  # DuckDuckGo search, used by langchain-community's DuckDuckGoSearchRun (14_advanced/06_langchain_agents)
+wikipedia==1.4.0  # used by langchain-community's WikipediaQueryRun (14_advanced/06_langchain_agents)
 google-search-results==2.4.2  # SerpApi client, used by the SerpApi search demos (e.g. 15_real/research_agent_tools_serp.py)
 langgraph==0.6.11
 langgraph-checkpoint==3.0.1  # must stay <4.0.0 for langgraph 0.6.11 compat, and >=3.0.1 for langgraph-cli[inmem]'s langgraph-api (Studio dev server) to run at all

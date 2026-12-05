@@ -1,0 +1,17 @@
+id,category,question,answer
+1,loans,How long can I keep a book?,A book is lent for 14 days.
+2,loans,How do I renew a book?,"Renew in the online catalogue or at any branch desk, up to twice."
+3,loans,How many books can I borrow?,"Adults and students up to 4 at a time, children up to 2."
+4,loans,Can I return a book at another branch?,"Yes, books can be returned at any branch."
+5,fines,How much is the late fine?,"$0.50 per day, up to $20 per book."
+6,fines,Do children pay fines?,"No, child members pay no fines."
+7,fines,Can my fine be waived?,"The branch librarian can waive a fine for illness or a family emergency."
+8,fines,Why can't I borrow a new book?,Fines above $20 in total block new loans until they are paid.
+9,lost,I lost a library book. What do I pay?,The book's price plus a $5 processing fee.
+10,lost,The book I borrowed got damaged.,"The librarian checks it and decides between a repair fee and the full price."
+11,membership,How much is a membership card?,"Adult $25 a year, student $10, child cards are free."
+12,membership,Does my card work at all branches?,"Yes, in London, New York and Tokyo."
+13,reservations,How do I reserve a book that is out?,"Reserve it in the online catalogue; you get a text message when it is back."
+14,reservations,How long is a reserved book kept for me?,3 days after the text message.
+15,hours,When is the library open?,"9 am to 8 pm, Tuesday to Sunday. Closed on Mondays and public holidays."
+16,hours,Can I read e-books at night?,"Yes, the e-library is open all the time."

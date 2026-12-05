@@ -8,132 +8,137 @@ module.exports = {
       kind: "opener",
       eyebrow: "Module 19",
       title: "Capstone Projects",
-      subtitle: "Three end-to-end applications that combine the course – each with its own README, slides and demo guide",
+      subtitle: "Build one complete agent in small steps – then, if you want more, go further with a bigger project",
       goals: [
-        { icon: "FaShieldHalved", title: "Insurance assistant", text: "Foundation: OpenAI Agents SDK, tools, RAG, MCP, HITL" },
-        { icon: "FaLaptopCode", title: "IT helpdesk copilot", text: "Intermediate: fully local, LangGraph multi-agent" },
-        { icon: "FaBoxOpen", title: "Warranty & returns assistant", text: "Advanced: hybrid RAG, MCP, FastAPI, monitoring" },
-        { icon: "FaRoute", title: "Pick one and extend it", text: "every step is a separate, runnable script" },
+        { icon: "FaBoxOpen", title: "ShopAssist", text: "a support agent: tools, MCP, a human check, an API, Docker" },
+        { icon: "FaFileLines", title: "DocAssist", text: "agentic RAG over PDFs, memory, three containers on a cloud VM" },
+        { icon: "FaRoute", title: "Bigger projects (optional)", text: "insurance, IT helpdesk, warranty & returns" },
+        { icon: "FaVial", title: "Prove it, then ship it", text: "tests, a load test, a security audit" },
       ],
       agenda: [
-        "The three projects at a glance",
-        "SecureLife Insurance Policy Assistant",
-        "BrightPath IT Helpdesk Copilot",
-        "ElectroMart Warranty & Returns Assistant",
-        "Part 2: tests, load, security audit, deployment",
-        "How to run them side by side",
+        "Pick your capstone",
+        "ShopAssist, step by step",
+        "DocAssist, step by step",
+        "Bigger projects (optional)",
+        "Part 2: tests, load, security, deployment",
+        "Exercise: the library capstone",
       ],
     },
     {
       kind: "explainer",
-      title: "Three Capstones at a Glance",
+      title: "Pick Your Capstone",
       demo: M + "README.md",
       split: [1, 1.6],
-      what: "Three complete apps that bring the course together – easy, medium and hard. Pick one and extend it.",
+      what: "Two capstones are built in small steps, one idea per file – start with one of them. The bigger ones are for those who want more.",
       whyTitle: "Good to know",
       why: [
         "Run commands from the project's folder.",
-        "Use the repo's .venv.",
-        "Ports differ, so all three can run at once.",
+        "Each project has its own README and slides.",
+        "Ports differ, so they can run side by side.",
       ],
-      exampleTitle: "The three",
+      exampleTitle: "The capstones",
       right: [
-        { type: "table", size: 9.5, widths: [1.45, 2.3, 1.05], head: ["Project", "Built with", "Ports"], rows: [
-          ["**Insurance** (easy)", "OpenAI Agents SDK, RAG, MCP, guardrails, HITL, Flask", "8020, 5020"],
-          ["**IT helpdesk** (medium)", "Fully local: Ollama, LangGraph multi-agent, 2 MCP servers, Flask", "5021"],
-          ["**Warranty** (hard)", "LangGraph, hybrid RAG, MCP, FastAPI + Streamlit, Prometheus", "8019, 9096, 3001"],
+        { type: "table", size: 9.5, widths: [1.5, 2.4, 0.9], head: ["Project", "Built with", "Level"], rows: [
+          ["**ShopAssist**", "Anthropic SDK, tools, MCP, FastAPI, Docker", "Main"],
+          ["**DocAssist**", "OpenAI, pgvector RAG, memory, Docker Compose, EC2", "Main"],
+          ["Insurance assistant", "OpenAI Agents SDK, RAG, MCP, guardrails, Flask", "Optional"],
+          ["IT helpdesk copilot", "Fully local: Ollama, LangGraph multi-agent", "Optional"],
+          ["Warranty & returns", "LangGraph, hybrid RAG, MCP, monitoring, CI/CD", "Optional"],
         ] },
       ],
-      takeaway: "Three levels – pick one and make it yours.",
+      takeaway: "Small steps first; bigger projects when you're ready.",
     },
     {
       kind: "explainer",
-      title: "SecureLife Insurance Assistant",
-      demo: M + "insurance_assistant/  (1_generate_data.py → 10_app_flask.py)",
-      what: "\"What is the coverage amount in my health insurance policy?\" – answered from a database, policy documents and an API.",
+      title: "ShopAssist, Step by Step",
+      demo: M + "shopassist/  ·  01a_first_request.py → 14c_escalation.py  (own slides: shopassist.pptx)",
+      split: [1, 1.2],
+      what: "A shop support agent, built with the Anthropic SDK in small numbered steps – from one request to a containerised service.",
       flow: [
-        { icon: "FaDatabase", label: "SQL: my policies" },
-        { icon: "FaBook", label: "RAG: the wording" },
-        { icon: "FaPlug", label: "API: live status" },
+        { icon: "FaComment", label: "Prompt" },
+        { icon: "FaWrench", label: "Tools + MCP" },
+        { icon: "FaServer", label: "API + Docker" },
       ],
+      whyTitle: "How it grows",
       why: [
-        "One new idea per step, 2 → 10.",
-        "Ends as one agent with 3 tools, in a Flask app.",
-        "run_demo_questions.py checks 14 questions.",
+        "Each file adds one idea to the last.",
+        "Evaluate early (04a), and again for the agent (10a).",
+        "A human confirms a return before it happens (09a).",
       ],
       exampleTitle: "The steps",
       trace:
-`2 plain chatbot     3 SQL tool
-4 RAG               5 API + structured output
-6 one agent, 3 tools
-7 MCP               8 guardrails
-9 human approves a claim
-10 Flask app
-Answer: "Your coverage is Rs 5,00,000,
-         active till 31 Dec 2027."`,
-      takeaway: "Database + documents + API, one agent.",
+`01-02  first request, a conversation, rules
+03-04  call it from code; evaluate the answers
+05-06  tools; structured output
+07     the agentic loop
+08     your own MCP server, client and agent
+09     a human confirms the return
+10     evaluate the agent
+11-12  two MCP servers; MCP over SQLite
+13     FastAPI + a web page
+14     prompt caching, streaming, escalation
+Docker: port 8023`,
+      takeaway: "One small step at a time – each one runs.",
     },
     {
       kind: "explainer",
-      title: "BrightPath IT Helpdesk Copilot",
-      demo: M + "it_helpdesk/  (Ollama: qwen3:8b + nomic-embed-text, no API keys)",
-      what: "Employees describe a problem; a team of local agents troubleshoots, unlocks accounts, grants access – or escalates. No API keys.",
+      title: "DocAssist, Step by Step",
+      demo: M + "docassist/  ·  01a_embeddings.py → docker compose up  (own slides: docassist.pptx)",
+      split: [1, 1.2],
+      what: "Upload PDFs and ask; an agent decides when to search them. Memory in Postgres; three containers on a cloud VM.",
       flow: [
-        { icon: "FaBook", label: "Runbooks (RAG)" },
-        { icon: "FaPlug", label: "Live tools (MCP)" },
-        { icon: "FaUserTie", label: "Manager approves" },
+        { icon: "FaFilePdf", label: "PDFs → pgvector" },
+        { icon: "FaRobot", label: "Agentic RAG" },
+        { icon: "FaCloud", label: "3 containers, a VM" },
       ],
-      whyTitle: "The data forces judgement",
+      whyTitle: "What it teaches",
       why: [
-        "VPN degraded → \"switch to Mumbai\", not a ticket.",
-        "Jira down for all → say so; no duplicate ticket.",
-        "Contractor wants AWS Production → policy says no.",
-        "Tableau is restricted → the manager must approve.",
+        "Search is a tool: the model decides when to use it.",
+        "The last 10 messages are remembered, even after a restart.",
+        "Keys in .env – never in the code or the image.",
       ],
-      exampleTitle: "Steps",
+      exampleTitle: "The steps",
       trace:
-`1-2  RAG over runbooks, with citations
-3-4  MCP servers: helpdesk + identity
-5    tool-calling agent
-6    guardrails
-7    multi-agent graph + human approval
-8    Flask UI: employee + manager queue
-9    evaluation with an LLM judge`,
-      takeaway: "Documents and live tools together – all local.",
+`01a  text -> 1536 numbers (embeddings)
+02a  store and search them in Postgres
+02b  read the PDFs: chunk, embed, store
+03a  plain RAG - even "Hi" triggers a search
+04a  agentic RAG - the model decides
+05a  memory in a messages table
+backend/   FastAPI: upload, chat, history
+frontend/  Streamlit
+docker-compose.yml  three containers
+README     deploy on EC2 -> :8522`,
+      takeaway: "From embeddings to a deployed agent, one step at a time.",
     },
     {
       kind: "explainer",
-      title: "ElectroMart Warranty & Returns",
-      demo: M + "warranty_returns/  (19_1_generate_sample_data.py → 19_9_run_test_tickets.py)",
-      what: "\"My headphones stopped charging after 5 months – I want a refund\" → a decision with policy citations, and a drafted reply.",
-      flow: [
-        { icon: "FaFilter", label: "Triage" },
-        { icon: "FaMagnifyingGlass", label: "Research" },
-        { icon: "FaScaleBalanced", label: "Decide (rules)" },
-        { icon: "FaPen", label: "Write, review" },
-      ],
-      whyTitle: "The key design choice",
+      title: "Bigger Projects (Optional)",
+      demo: M + "insurance_assistant/  ·  it_helpdesk/  ·  warranty_returns/",
+      split: [1, 1.6],
+      what: "Three larger, complete applications. Read one end to end, run it, then change one part – a new tool, a new rule, a new data source.",
+      whyTitle: "Worth a look for",
       why: [
-        "The LLM never decides the refund – rules do.",
-        "So money decisions are repeatable.",
-        "Big refunds and every rejection go to a person.",
+        "**Insurance:** one agent over SQL, documents and an API.",
+        "**IT helpdesk:** everything local – no API keys.",
+        "**Warranty:** rules decide the money; the LLM writes the words.",
       ],
-      exampleTitle: "Inside",
-      trace:
-`hybrid RAG over 37 policy clauses
-MCP servers: orders, notifications
-Presidio + input rails + validators
-FastAPI (SSE) + Streamlit UI
-Prometheus + Grafana
-OpenAI, or fully offline (--offline)`,
-      takeaway: "Rules decide the money; the LLM writes the words.",
+      exampleTitle: "At a glance",
+      right: [
+        { type: "table", size: 9.5, widths: [1.35, 2.45, 1.0], head: ["Project", "Highlights", "Ports"], rows: [
+          ["Insurance", "10 steps, guardrails, a human approves claims, Flask", "8020, 5020"],
+          ["IT helpdesk", "Ollama, LangGraph team, 2 MCP servers, LLM judge", "5021"],
+          ["Warranty", "Hybrid RAG, MCP, FastAPI + Streamlit, Prometheus", "8019, 9096, 3001"],
+        ] },
+      ],
+      takeaway: "Read one, run it, change one thing.",
     },
     {
       kind: "explainer",
       title: "Part 2: Prove It, Then Ship It",
       demo: W + "README.md  →  Part 2",
       split: [1, 1.6],
-      what: "Part 1 works on a laptop. Part 2 shows it works, is safe and is fast enough – then deploys it.",
+      what: "The warranty project's Part 2: show the system works, is safe and is fast enough – then deploy it. The same checks suit any capstone.",
       whyTitle: "Why bother?",
       why: [
         "These steps found three real bugs.",
@@ -151,84 +156,27 @@ OpenAI, or fully offline (--offline)`,
       ],
       takeaway: "Test it, load it, attack it – then ship it.",
     },
+    // Practice on the second case study (WorldReads Library). No solution in the repo.
     {
       kind: "explainer",
-      title: "Tests That Found Real Bugs",
-      demo: W + "19_10_integration_tests.py  ·  19_11_load_test.py --users 10",
-      split: [1, 1.1],
-      what: "Tests of the whole system, a load test, and a restart test – each found something the scorecard missed.",
-      whyTitle: "What they found",
-      why: [
-        "**Restart lost paused tickets.** Fix: rebuild the list from checkpoints at startup.",
-        "**10 at once crashed Chroma.** Fix: one shared client behind a lock.",
-        "**1 s alone, ~7 s with 10.** One process does it all – noted in ADR 0003.",
-      ],
-      exampleTitle: "19_10 – the restart test",
-      code:
-`def test_paused_ticket_survives_an_api_restart(client):
-    t = submit(client, "...ZenBook... refund.")
-    assert t["status"] == "waiting_approval"
-    api.TICKETS.clear()      # what a restart does
-    assert api._recover_waiting_tickets() >= 1
-    r = client.post(f"/tickets/{t['id']}/approve", ...)
-    assert r.status_code == 200`,
-      terms: "Load test, 10 customers: p50 7.0 s, p95 8.8 s, p99 9.5 s; ~90 tickets a minute, 0 errors.",
-      takeaway: "Test it the way it will really run.",
-    },
-    {
-      kind: "explainer",
-      title: "The Security Audit",
-      demo: W + "19_12_security_audit.py  (exit code 1 on any FAIL)",
+      title: "Exercise: The Library Capstone",
+      demo: "19_capstone/exercise_library_capstone.md   (exercise – no solution given)",
       split: [1, 1.15],
-      what: "Attack the running system the way an outsider would. A FAIL blocks the release; a WARN is a risk you decide to accept.",
-      whyTitle: "Results",
-      why: [
-        "Injection, prompt leaks, PII, SQL injection: **PASS**.",
-        "Approvals need a login: **PASS – after the fix**.",
-        "Docs, /metrics, rate limit, default key: **WARN**.",
-      ],
-      exampleTitle: "Found by this audit",
-      code:
-`# before: anyone could approve a Rs 65,000 refund
-# after (19_7_api.py):
-def require_approver(
-        x_approver_key: str | None = Header(None)):
-    if x_approver_key != APPROVER_KEY:
-        raise HTTPException(401, "Approver key ...")
-
-@app.post("/tickets/{ticket_id}/approve",
-    dependencies=[Depends(require_approver)])`,
-      terms: "A shared key is a stop-gap: production uses single sign-on and records who approved (ADR 0002).",
-      takeaway: "Attack it yourself before anyone else does.",
-    },
-    {
-      kind: "explainer",
-      title: "Containers, Gates and Decision Records",
-      demo: W + "deploy/  ·  docker compose -f deploy/docker-compose.yml up -d --build",
-      split: [1, 1.1],
-      what: "The same system as four containers. A release only goes out if every check passes.",
-      flow: [
-        { icon: "FaVial", label: "Tests + audit" },
-        { icon: "FaUserCheck", label: "Approve" },
-        { icon: "FaCloud", label: "Cloud Run" },
-      ],
-      whyTitle: "Three decisions (ADRs)",
-      why: [
-        "0001: refunds decided by rules, not the LLM.",
-        "0002: humans approve big refunds.",
-        "0003: SQLite checkpoints, one instance – for now.",
-      ],
-      exampleTitle: "Four containers",
+      what: "Practise this module on our second case study: WorldReads Library – members, books, loans and fines (data in library_case/).",
+      whyTitle: "Your problems",
+      why: ["1. RAG over the rules and FAQ, tools over library.db.", "2. Renewals that follow the rules; waivers to a human.", "3. Privacy guardrail, an evaluation set, a FastAPI + UI.", "4. Docker Compose; MCP and metrics as extras."],
+      exampleTitle: "To get started",
       trace:
-`api         8019  python 19_7_api.py
-ui          8519  streamlit run 19_8
-prometheus  9096  scrapes api:8019
-grafana     3001  the Part 1 dashboard
+`cd 14_advanced/library_case
+python create_library_db.py      # once
 
-A ticket waiting for approval was still
-waiting after docker restart.`,
-      terms: "**ADR** = architecture decision record: a short note of what was decided and why.",
-      takeaway: "Every gate must pass before anything ships.",
+Members:  Emma Clarke, Daniel Brooks,
+          Aiko Tanaka, Leo Clarke (child)
+Today:    5 Dec 2026
+Emma:     Pride and Prejudice, due 24 Nov - overdue
+Rules:    library_rules.txt
+FAQ:      library_faq.csv (16 questions)`,
+      takeaway: "Try it yourself first – the starter file has the details.",
     },
     {
       kind: "summary",
@@ -239,7 +187,7 @@ waiting after docker restart.`,
         { tag: "05–09", title: "Frameworks", text: "LangChain, LangGraph, LangSmith" },
         { tag: "10–15", title: "Agent systems", text: "MCP, deep agents, CrewAI, agentic RAG, n8n" },
         { tag: "16–18", title: "Production", text: "Guardrails, monitoring, fine-tuning, Docker" },
-        { tag: "19", title: "Capstones", text: "Three complete applications" },
+        { tag: "19", title: "Capstones", text: "ShopAssist and DocAssist, step by step" },
       ],
       takeaways: [
         "Start simple: an LLM, a tool, a loop",

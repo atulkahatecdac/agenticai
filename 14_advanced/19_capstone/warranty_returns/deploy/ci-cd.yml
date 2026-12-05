@@ -7,7 +7,7 @@
 #   2. scorecard (19_9 --offline)     every test ticket gets the expected decision
 #   3. security audit (19_12)         no FAIL findings
 #   4. load test (19_11)              p95 within the SLO, no errors
-# then the image is built, pushed and deployed exactly like 18_Dockerizing/5_ci_cd_cloud_deploy.
+# then the image is built, pushed and deployed exactly like 18_Dockerizing/3_ci_cd_cloud_deploy.
 name: capstone-ci-cd
 
 on:

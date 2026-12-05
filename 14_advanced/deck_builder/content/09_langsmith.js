@@ -289,6 +289,28 @@ Human preference data may later contribute to RLHF or DPO workflows`),
         ] },
       ],
     },
+    // Practice on the second case study (WorldReads Library). No solution in the repo.
+    {
+      kind: "explainer",
+      title: "Exercise: Evaluate the Library Assistant",
+      demo: "09_langsmith/09_8_exercise_library.py   (exercise – no solution given)",
+      split: [1, 1.15],
+      what: "Practise this module on our second case study: WorldReads Library – members, books, loans and fines (data in library_case/).",
+      whyTitle: "Your problems",
+      why: ["1. Trace a 3-step assistant; find the slowest step.", "2. Create the dataset library-assistant-eval (5 examples).", "3. evaluate() with a length rule and an LLM judge.", "4. Buggy v1 vs fixed v2 in the experiment view."],
+      exampleTitle: "To get started",
+      trace:
+`cd 14_advanced/library_case
+python create_library_db.py      # once
+
+Members:  Emma Clarke, Daniel Brooks,
+          Aiko Tanaka, Leo Clarke (child)
+Today:    5 Dec 2026
+Emma:     Pride and Prejudice, due 24 Nov - overdue
+Rules:    library_rules.txt
+FAQ:      library_faq.csv (16 questions)`,
+      takeaway: "Try it yourself first – the starter file has the details.",
+    },
     {
       kind: "summary",
       title: "Module 09 Summary",

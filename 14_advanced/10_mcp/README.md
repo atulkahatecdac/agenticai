@@ -16,3 +16,7 @@ customers and orders (`shop.db`) and a product FAQ (`data/product_faq.txt`). Run
 | 10_9 | `10_9_agent_mcp_client.py` | An OpenAI Agents SDK agent using two MCP servers: ours (10_8, stdio) and Tavily's hosted web search (HTTP) | `python 10_9_agent_mcp_client.py` (needs `OPENAI_API_KEY` and `TAVILY_API_KEY`) |
 
 Module 11 (ready-made MCP servers) continues in `../11_mcp_advanced/`.
+
+## Exercise
+
+`10_10_exercise_library_server.py` – a practice problem on the second case study (WorldReads Library, data in `../library_case/`). No solution is given.

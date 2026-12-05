@@ -1,0 +1,55 @@
+# The shop's agent stack: 5 containers on one private network.
+#   frontend (Streamlit) -> api (FastAPI) -> redis (queue) -> worker (LLM + RAG) -> chroma (vectors)
+# Only the front end is published (port 8501); the others talk by service name.
+# Run:  docker compose up -d --build     then open http://localhost:8501
+
+services:
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped            # comes back after a crash or a reboot
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 5
+
+  chroma:
+    image: chromadb/chroma:1.1.1
+    restart: unless-stopped
+    volumes:
+      - chroma_data:/data              # the vectors survive "docker compose down"
+
+  api:
+    build: ./api
+    restart: unless-stopped
+    environment:
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  worker:
+    build: ./worker
+    restart: unless-stopped
+    env_file: .env                     # OPENAI_API_KEY - only the worker calls OpenAI
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      CHROMA_HOST: chroma
+    depends_on:
+      redis:
+        condition: service_healthy
+      chroma:
+        condition: service_started
+
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+    ports:
+      - "8501:8501"
+    environment:
+      API_URL: http://api:8000
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  chroma_data:

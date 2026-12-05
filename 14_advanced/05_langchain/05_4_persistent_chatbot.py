@@ -1,6 +1,6 @@
-# A chatbot whose memory survives a restart.
-# Every turn is saved in a SQLite file. Run it, chat, type quit -
-# then run it again with the same name: it remembers.
+# An LCEL chain with memory that survives a restart.
+# Every message is saved in a SQLite file (chat_history.db, next to this script).
+# Run it once: Asha introduces herself. Run it again: the bot still knows her.
 
 import os
 from dotenv import load_dotenv
@@ -11,37 +11,36 @@ from langchain_community.chat_message_histories import SQLChatMessageHistory
 
 load_dotenv(override=True)
 
-llm = ChatOpenAI(model="gpt-4o-mini")
-
-# The chat history is kept in this file, next to the script
+llm = ChatOpenAI(model="gpt-4o-mini", temperature=0)
 DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "chat_history.db")
 
-# A prompt with a slot for the past messages
+# Step 1: a prompt with a slot for the past messages
 prompt = ChatPromptTemplate.from_messages([
-    ("system", "You are a friendly assistant. Keep answers short."),
+    ("system", "You are a support agent at an online electronics shop. Keep answers short."),
     MessagesPlaceholder(variable_name="history"),
     ("human", "{input}"),
 ])
 
-# Load (and save) one person's messages from the SQLite file
+# Step 2: load (and save) one customer's messages from the SQLite file
 def get_history(session_id):
     return SQLChatMessageHistory(session_id=session_id, connection=f"sqlite:///{DB_PATH}")
 
-# Wrap the chain so it loads the history before each turn and saves it after
-chatbot = RunnableWithMessageHistory(
-    prompt | llm,
-    get_history,
-    input_messages_key="input",
-    history_messages_key="history",
-)
+# Step 3: wrap the chain - it loads the history before each turn and saves it after
+chatbot = RunnableWithMessageHistory(prompt | llm, get_history,
+                                     input_messages_key="input", history_messages_key="history")
+config = {"configurable": {"session_id": "asha"}}
 
-# Chat
-name = input("Your name: ").strip() or "guest"
-print(f"Saved messages for {name}: {len(get_history(name).messages)}. Type quit to stop.")
+# Step 4: first run - she introduces herself; later runs - she asks what the bot remembers
+saved = len(get_history("asha").messages)
+print("Messages saved from earlier runs:", saved)
+if saved == 0:
+    turns = ["Hi, I'm Asha Rao. My mouse from order 102 stopped clicking.",
+             "Can I get it replaced?"]
+else:
+    turns = ["I'm back. Remind me: which order was my problem about, and what was wrong?"]
 
-while True:
-    text = input("You: ").strip()
-    if text.lower() == "quit":
-        break
-    reply = chatbot.invoke({"input": text}, config={"configurable": {"session_id": name}})
-    print("Bot:", reply.content)
+for text in turns:
+    print("\nAsha:", text)
+    print("Bot: ", chatbot.invoke({"input": text}, config=config).content)
+
+print("\nMessages saved now:", len(get_history("asha").messages), "- run me again!")

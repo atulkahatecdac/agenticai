@@ -14,3 +14,7 @@ function). Each demo runs plain RAG first, then the fix, on the same question. E
 | 14_6 | `14_6_multi_hop_reasoning.py` | Multi-hop: search, ask what is still missing, search again | – |
 
 LLM answers vary a little from run to run; the slides show one real run.
+
+## Exercise
+
+`14_7_exercise_library.py` – a practice problem on the second case study (WorldReads Library, data in `../library_case/`). No solution is given.

@@ -21,7 +21,7 @@ sys.stdout.reconfigure(encoding="utf-8")
 # MCP servers as LangChain agent tools. MultiServerMCPClient.get_tools()
 # converts each MCP server's tools into ordinary LangChain BaseTool
 # objects - from here on, the agent loop below (the same bind_tools loop
-# as 14_advanced/06_langchain_agents/06_3_sql_database_toolkit_agent.py,
+# as 14_advanced/06_langchain_agents/06_4_sql_database_toolkit_agent.py,
 # just async) can't tell them apart from a local @tool function.
 # Each call to an MCP-backed tool spins up its own short-lived stdio
 # subprocess session under the hood, so no persistent connection needs

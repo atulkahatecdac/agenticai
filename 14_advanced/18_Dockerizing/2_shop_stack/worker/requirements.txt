@@ -1,0 +1,3 @@
+chromadb-client==1.1.1
+redis==8.1.0
+openai==2.44.0
