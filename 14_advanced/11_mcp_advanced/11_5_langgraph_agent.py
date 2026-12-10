@@ -4,6 +4,7 @@
   filesystem -> may write only into reports/
 
 We write no tools and no server: the agent gets all its tools from the servers.
+We don't tell it the tables either: it finds them and writes its own SQL.
 """
 import asyncio
 from pathlib import Path
@@ -19,8 +20,9 @@ SHOP_DB = HERE.parent / "10_mcp" / "shop.db"
 REPORTS = HERE / "reports"
 REPORTS.mkdir(exist_ok=True)
 
-REQUEST = ("Look up Asha Rao's orders in the shop database, then write a short summary "
-           f"of them to the file {REPORTS / 'asha_orders.md'}")
+REQUEST = ("Using the shop database, find how much each customer (by name) has spent in total "
+           "(highest first) and which orders are not delivered yet. "
+           f"Write a short report with both to the file {REPORTS / 'shop_summary.md'}")
 
 
 async def main():
@@ -43,9 +45,14 @@ async def main():
     result = await agent.ainvoke({"messages": [("user", REQUEST)]})
     for message in result["messages"]:
         for call in getattr(message, "tool_calls", []):
-            print(f"  called {call['name']}({str(call['args'])[:90]})")   # first 90 characters
+            print(f"\ncalled {call['name']}({str(call['args'])[:90]})")   # first 90 characters
 
-    print("\nThe file it wrote:\n" + (REPORTS / "asha_orders.md").read_text(encoding="utf-8"))
+            # Step 5 - The SQL is not in our code: the LLM wrote it
+            if "query" in call["args"]:
+                print("  SQL written by the LLM:")
+                print("    " + call["args"]["query"].strip().replace("\n", "\n    "))
+
+    print("\nThe file it wrote:\n" + (REPORTS / "shop_summary.md").read_text(encoding="utf-8"))
 
 
 asyncio.run(main())
