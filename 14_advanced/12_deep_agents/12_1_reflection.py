@@ -45,8 +45,8 @@ for round_number in range(1, MAX_ROUNDS + 1):
         f"Checklist:{CHECKLIST}\nFacts: {FACTS}\nCustomer: {complaint}\nReply: {reply}"
     )
     print(f"\nCRITIQUE {round_number}: score {critique.score}/10 - {critique.fixes}")
-    if critique.score >= GOOD_ENOUGH:
-        break
+    if critique.score >= GOOD_ENOUGH or round_number == MAX_ROUNDS:
+        break           # stop on a scored reply, so the final reply has always been checked
     reply = writer.invoke(
         f"Facts: {FACTS}\nCustomer: {complaint}\nYour reply: {reply}\nRewrite it. Fix this: {critique.fixes}"
     ).content

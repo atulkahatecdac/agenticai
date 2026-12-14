@@ -6,6 +6,7 @@
 
 import sqlite3
 import warnings
+from datetime import date
 from pathlib import Path
 from dotenv import load_dotenv
 from pydantic import BaseModel
@@ -19,6 +20,7 @@ warnings.filterwarnings("ignore", category=UserWarning)   # hide a harmless Pyda
 SHOP = Path(__file__).parent.parent / "10_mcp"        # shop.db and the FAQ from module 10
 llm = ChatOpenAI(model="gpt-4o-mini", temperature=0)   # does the steps
 planner = ChatOpenAI(model="gpt-4o", temperature=0)    # plans and re-plans (a stronger model)
+TODAY = date(2026, 12, 4)
 
 
 # Step 1 - Four tools: two read real shop data, two act
@@ -39,12 +41,20 @@ def read_policy() -> str:
 @tool
 def issue_refund(order_id: int) -> str:
     """Refund an order. Only allowed inside the return period."""
+    # The code checks the rule itself: the model deciding to refund is not enough
+    with sqlite3.connect(SHOP / "shop.db") as con:
+        product, delivered = con.execute("SELECT product, order_date FROM orders WHERE id = ?",
+                                         (order_id,)).fetchone()
+    days = (TODAY - date.fromisoformat(delivered)).days
+    return_days = 10 if product == "Keyboard" else 7       # from product_faq.txt
+    if days > return_days:
+        return f"REFUSED: order {order_id} was delivered {days} days ago; the return period is {return_days} days."
     return f"Refund started for order {order_id}."
 
 @tool
 def send_email(to: str, text: str) -> str:
     """Send an email to the customer."""
-    return f"Email sent to {to}."
+    return f"Email sent to {to}."          # a demo: nothing is really sent
 
 tools = {t.name: t for t in [look_up_orders, read_policy, issue_refund, send_email]}
 doer = llm.bind_tools(list(tools.values()))

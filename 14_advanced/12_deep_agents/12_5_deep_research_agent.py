@@ -33,6 +33,8 @@ def write_todos(todos: list[str]) -> str:
 @tool
 def write_file(path: str, content: str) -> str:
     """Save text to a file in your workspace."""
+    if ".." in path or Path(path).is_absolute():         # stay inside the workspace folder
+        return f"Refused: {path} is outside the workspace."
     FILES[path] = content
     print(f"   FILE: wrote {path} ({len(content)} characters)")
     return f"Saved {path}."
@@ -90,7 +92,7 @@ MAIN_PROMPT = """You are a research agent for a small electronics shop.
 4. Finally read_file every note and write report.md with write_file: a title, a
    3-sentence summary, one short section per question, and sources. Then reply DONE."""
 
-question = "Which budget wireless mice (under Rs. 1,500) should our shop stock in 2026, and why?"
+question = "Which budget wireless mice (under $20) should our shop stock in 2026, and why?"
 print("QUESTION:", question, "\n")
 status = run_loop(MAIN_PROMPT, question, [write_todos, research, write_file, read_file],
                   max_steps=20, label="   main -> ")
