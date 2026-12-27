@@ -1,0 +1,19 @@
+Four test emails for 15_8 (AI email sorter).
+Send each one to the Gmail inbox that 15_8 watches (from any address, or to yourself).
+The label the AI should pick is shown after each one.
+
+1) Subject: Price for 40 keyboards
+   Email:   Hello, we are opening an office in London and need 40 keyboards. What is your best price?
+   Label:   Order
+
+2) Subject: Mouse stopped working
+   Email:   The mouse I bought last week (order 102) stopped clicking. What should I do?
+   Label:   Support
+
+3) Subject: Charged twice
+   Email:   I was charged twice for my laptop order in New York. Please refund the extra payment.
+   Label:   Billing
+
+4) Subject: You WON!!!
+   Email:   Congratulations, you won a free phone! Click here now to claim your prize!!!
+   Label:   Junk

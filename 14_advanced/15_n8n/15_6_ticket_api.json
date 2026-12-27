@@ -1,0 +1,154 @@
+{
+  "name": "15_6 Ticket API",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 15_6 Your own API: new support ticket\n1. **Save to MySQL**: pick your MySQL credential (table tickets).\n2. Click **Execute workflow**: it waits for one call.\n3. Send the PowerShell command from the slide (or the README) to /webhook-test/ticket.",
+        "height": 230,
+        "width": 560
+      },
+      "id": "f58aa5ec-48c9-4e0b-a79a-c517de02ece0",
+      "name": "Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ticket",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "89019627-c602-4749-a8d8-78cd03749704",
+      "name": "New Ticket",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        300
+      ],
+      "webhookId": "6f95b298-def0-494a-a78a-86b89498c376"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "98403f0c-9c59-47f3-8e4a-48b47878eb49",
+              "name": "ticket_id",
+              "value": "=TK-{{ $now.toFormat('yyMMdd') }}-{{ $execution.id }}",
+              "type": "string"
+            },
+            {
+              "id": "74530c71-e655-4603-b835-0f72ef161aac",
+              "name": "name",
+              "value": "={{ $json.body.name }}",
+              "type": "string"
+            },
+            {
+              "id": "9c76c1eb-c770-4cf4-9c37-f25582f4c276",
+              "name": "email",
+              "value": "={{ $json.body.email }}",
+              "type": "string"
+            },
+            {
+              "id": "08707a6e-a09a-4eac-a5ff-43d6a8ed33b3",
+              "name": "issue",
+              "value": "={{ $json.body.issue }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      },
+      "id": "57e95580-65c5-4010-a425-470ef05997fe",
+      "name": "Make Ticket",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "table": {
+          "__rl": true,
+          "value": "tickets",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "595e2b78-e8cc-4b4f-9db1-b23fe8b89505",
+      "name": "Save to MySQL",
+      "type": "n8n-nodes-base.mySql",
+      "typeVersion": 2.5,
+      "position": [
+        440,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"status\": \"created\", \"ticket_id\": $('Make Ticket').item.json.ticket_id } }}",
+        "options": {
+          "responseCode": 201
+        }
+      },
+      "id": "40cfd850-d45d-4525-9a77-7b98bddc803d",
+      "name": "Reply",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        660,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "New Ticket": {
+      "main": [
+        [
+          {
+            "node": "Make Ticket",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Make Ticket": {
+      "main": [
+        [
+          {
+            "node": "Save to MySQL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save to MySQL": {
+      "main": [
+        [
+          {
+            "node": "Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

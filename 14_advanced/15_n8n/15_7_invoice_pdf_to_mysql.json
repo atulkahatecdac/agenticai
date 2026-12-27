@@ -1,0 +1,254 @@
+{
+  "name": "15_7 Invoice PDF to MySQL",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 15_7 Invoice PDF -> AI -> MySQL\n1. **OpenAI Chat Model**: pick your OpenAI credential.\n2. **Save to MySQL**: pick your MySQL credential (table invoices).\n3. **Execute workflow**, upload data/invoice_new_york.pdf, then data/invoice_tokyo.pdf.",
+        "height": 230,
+        "width": 560
+      },
+      "id": "29a64121-4468-4f87-9caf-5a27e565f657",
+      "name": "Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "formTitle": "Upload a Supplier Invoice",
+        "formDescription": "A PDF invoice (typed, not a photo).",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Invoice",
+              "fieldType": "file",
+              "requiredField": true,
+              "multipleFiles": false,
+              "acceptFileTypes": ".pdf"
+            }
+          ]
+        },
+        "options": {
+          "path": "invoice"
+        }
+      },
+      "id": "4bdb9aaf-9bf3-40cf-b895-0a65ef9d5b6b",
+      "name": "Upload Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        300
+      ],
+      "webhookId": "9e8b8f42-cbf9-48a0-ba47-596ca9f2a25a"
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "binaryPropertyName": "Invoice",
+        "options": {}
+      },
+      "id": "6e4c6340-cac0-49d9-ad19-0c03b0a7315b",
+      "name": "PDF to Text",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "text": "={{ $json.text }}",
+        "attributes": {
+          "attributes": [
+            {
+              "name": "vendor",
+              "type": "string",
+              "description": "Name of the company that sent the invoice",
+              "required": true
+            },
+            {
+              "name": "invoice_number",
+              "type": "string",
+              "description": "Invoice number exactly as printed",
+              "required": true
+            },
+            {
+              "name": "invoice_date",
+              "type": "string",
+              "description": "Invoice date as YYYY-MM-DD",
+              "required": true
+            },
+            {
+              "name": "total",
+              "type": "number",
+              "description": "Total to pay, including tax, as a plain number",
+              "required": true
+            },
+            {
+              "name": "currency",
+              "type": "string",
+              "description": "3-letter currency code, such as USD",
+              "required": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "dfff321c-d350-414e-b8e7-f74257d8bb93",
+      "name": "Read the Invoice",
+      "type": "@n8n/n8n-nodes-langchain.informationExtractor",
+      "typeVersion": 1.1,
+      "position": [
+        440,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "options": {
+          "temperature": 0
+        }
+      },
+      "id": "85aa75f5-799b-48b6-8118-fdbc49a6c910",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        440,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "table": {
+          "__rl": true,
+          "value": "invoices",
+          "mode": "name"
+        },
+        "dataMode": "defineBelow",
+        "valuesToSend": {
+          "values": [
+            {
+              "column": "vendor",
+              "value": "={{ $json.output.vendor }}"
+            },
+            {
+              "column": "invoice_number",
+              "value": "={{ $json.output.invoice_number }}"
+            },
+            {
+              "column": "invoice_date",
+              "value": "={{ $json.output.invoice_date }}"
+            },
+            {
+              "column": "total",
+              "value": "={{ $json.output.total }}"
+            },
+            {
+              "column": "currency",
+              "value": "={{ $json.output.currency }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "3e57ee4e-70ce-4420-8675-56237794c6c4",
+      "name": "Save to MySQL",
+      "type": "n8n-nodes-base.mySql",
+      "typeVersion": 2.5,
+      "position": [
+        720,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "Invoice saved",
+        "completionMessage": "=Saved invoice {{ $('Read the Invoice').item.json.output.invoice_number }} from {{ $('Read the Invoice').item.json.output.vendor }}: {{ $('Read the Invoice').item.json.output.currency }} {{ $('Read the Invoice').item.json.output.total }}."
+      },
+      "id": "21dbc5de-1ae6-4bcf-bf64-d8e4d09ebb3c",
+      "name": "Done Page",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 1,
+      "position": [
+        940,
+        300
+      ],
+      "webhookId": "57edb08b-d109-488b-a286-9107393d89d7"
+    }
+  ],
+  "connections": {
+    "Upload Form": {
+      "main": [
+        [
+          {
+            "node": "PDF to Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PDF to Text": {
+      "main": [
+        [
+          {
+            "node": "Read the Invoice",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Read the Invoice",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read the Invoice": {
+      "main": [
+        [
+          {
+            "node": "Save to MySQL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save to MySQL": {
+      "main": [
+        [
+          {
+            "node": "Done Page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

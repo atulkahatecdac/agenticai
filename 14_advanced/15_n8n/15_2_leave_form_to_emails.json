@@ -1,0 +1,153 @@
+{
+  "name": "15_2 Leave Form to Emails",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 15_2 Leave Form -> two emails\n1. **Email to Manager**: change manager@example.com to your own address.\n2. Pick your Gmail credential in both email nodes.\n3. **Execute workflow**, fill in the form with your own email.\n4. Two emails arrive.",
+        "height": 230,
+        "width": 520
+      },
+      "id": "90899916-3577-4017-bdda-9b9c773b631e",
+      "name": "Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "formTitle": "Leave Application",
+        "formDescription": "Shop staff: apply for leave. Your manager gets an email.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Email",
+              "fieldType": "email",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Branch",
+              "fieldType": "dropdown",
+              "requiredField": true,
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "London"
+                  },
+                  {
+                    "option": "New York"
+                  },
+                  {
+                    "option": "Tokyo"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldLabel": "From",
+              "fieldType": "date",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "To",
+              "fieldType": "date",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Reason",
+              "fieldType": "textarea",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {
+          "path": "leave"
+        }
+      },
+      "id": "26dbf64e-81af-46b9-8e97-f4a4d618560b",
+      "name": "Leave Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        300
+      ],
+      "webhookId": "421f48aa-14b6-47b9-bf97-87daa6f2f93c"
+    },
+    {
+      "parameters": {
+        "sendTo": "manager@example.com",
+        "subject": "=Leave request: {{ $json.Name }} ({{ $json.Branch }})",
+        "emailType": "text",
+        "message": "=Hello,\n\n{{ $json.Name }} from the {{ $json.Branch }} branch has applied for leave.\n\nFrom: {{ $json.From }}\nTo: {{ $json.To }}\nReason: {{ $json.Reason }}\n\nPlease reply to {{ $json.Email }} to approve or decline.\n",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "13c9dabb-041a-4d51-b430-93d51d70c7a0",
+      "name": "Email to Manager",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        240,
+        300
+      ],
+      "webhookId": "f7e35e25-0f9e-4b7b-b30f-d99f35335580"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Leave Form').item.json.Email }}",
+        "subject": "Your leave application has been received",
+        "emailType": "text",
+        "message": "=Dear {{ $('Leave Form').item.json.Name }},\n\nWe have received your leave application from {{ $('Leave Form').item.json.From }} to {{ $('Leave Form').item.json.To }}. Your manager has been told.\n\nThank you.\n",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "c1b0fbbb-e38d-4958-9bc8-c6ea3899e929",
+      "name": "Email to Applicant",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        480,
+        300
+      ],
+      "webhookId": "cc09055a-3236-4643-81cd-af90a73d0b17"
+    }
+  ],
+  "connections": {
+    "Leave Form": {
+      "main": [
+        [
+          {
+            "node": "Email to Manager",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email to Manager": {
+      "main": [
+        [
+          {
+            "node": "Email to Applicant",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

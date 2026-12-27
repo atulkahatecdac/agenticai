@@ -1,0 +1,357 @@
+{
+  "name": "15_3 Lead Form to MySQL",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 15_3 Lead Form -> MySQL -> 3 emails\n1. **Save to MySQL**: pick your MySQL credential (table leads).\n2. Pick your Gmail credential in the three email nodes.\n3. **Execute workflow**, fill in the form with your own email. Try all three budgets.",
+        "height": 230,
+        "width": 560
+      },
+      "id": "16526a0e-556e-4c50-bceb-eebc98c8dccf",
+      "name": "Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "formTitle": "Talk to Our Sales Team",
+        "formDescription": "Buying for your company? Tell us a little.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Email",
+              "fieldType": "email",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Company"
+            },
+            {
+              "fieldLabel": "Budget",
+              "fieldType": "dropdown",
+              "requiredField": true,
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Under $1,000"
+                  },
+                  {
+                    "option": "$1,000 - $5,000"
+                  },
+                  {
+                    "option": "Over $5,000"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "options": {
+          "path": "lead",
+          "respondWithOptions": {
+            "values": {
+              "formSubmittedText": "Thanks! Check your inbox."
+            }
+          }
+        }
+      },
+      "id": "2ae38edf-ddac-4c64-9661-99250da8b934",
+      "name": "Lead Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        300
+      ],
+      "webhookId": "5e34a4d8-0677-454e-905c-a7a638fd708d"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "38eca686-7b62-4c38-9afd-b1cd02a4d3a1",
+              "name": "name",
+              "value": "={{ $json.Name.trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "f2d96748-1c20-4b36-b111-236fa3ecdff6",
+              "name": "email",
+              "value": "={{ $json.Email.trim().toLowerCase() }}",
+              "type": "string"
+            },
+            {
+              "id": "36fea10c-0e36-4d99-a42a-9d3bbf0681a3",
+              "name": "company",
+              "value": "={{ $json.Company }}",
+              "type": "string"
+            },
+            {
+              "id": "bff26c0c-3a7c-4935-afdc-5bef93d0cdf7",
+              "name": "budget",
+              "value": "={{ $json.Budget }}",
+              "type": "string"
+            },
+            {
+              "id": "1f023076-1f13-4d13-a5f4-afab8738e66c",
+              "name": "segment",
+              "value": "={{ $json.Budget == 'Over $5,000' ? 'hot' : $json.Budget == '$1,000 - $5,000' ? 'warm' : 'cold' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      },
+      "id": "c85e10df-4cba-4e2f-a605-14c187301c18",
+      "name": "Tidy Up",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "table": {
+          "__rl": true,
+          "value": "leads",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "f61d031d-5b92-442d-bbfd-9c96adcd5e3c",
+      "name": "Save to MySQL",
+      "type": "n8n-nodes-base.mySql",
+      "typeVersion": 2.5,
+      "position": [
+        440,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "381c255d-04b9-4c99-8d30-ec01b289773c",
+                    "leftValue": "={{ $('Tidy Up').item.json.segment }}",
+                    "rightValue": "hot",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Hot"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "17b8ffc3-eb31-486b-88d9-8b48ef628795",
+                    "leftValue": "={{ $('Tidy Up').item.json.segment }}",
+                    "rightValue": "warm",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Warm"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "02d4c887-a296-44d1-a9d3-04086a65e30c",
+                    "leftValue": "={{ $('Tidy Up').item.json.segment }}",
+                    "rightValue": "cold",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Cold"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "8d94147b-c2b6-4888-9ef7-ea6344b5fe8e",
+      "name": "Hot, Warm or Cold?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        660,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Tidy Up').item.json.email }}",
+        "subject": "=Thanks for your interest, {{ $('Tidy Up').item.json.name }}",
+        "emailType": "text",
+        "message": "=Hi {{ $('Tidy Up').item.json.name }},\n\nThank you for contacting our shop.\n\nOur sales manager will call you today.\n\nRegards,\nThe Sales Team\n",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "c3190bbc-3588-4409-8381-b1610f3ca399",
+      "name": "Email Hot",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        900,
+        120
+      ],
+      "webhookId": "3ec08f46-4a1b-4a9a-86e5-7e02c14dd6a4"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Tidy Up').item.json.email }}",
+        "subject": "=Thanks for your interest, {{ $('Tidy Up').item.json.name }}",
+        "emailType": "text",
+        "message": "=Hi {{ $('Tidy Up').item.json.name }},\n\nThank you for contacting our shop.\n\nHere is our price list: https://example.com/prices.pdf. We will follow up this week.\n\nRegards,\nThe Sales Team\n",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "c2e26653-48c2-4b61-8b0a-e387675ef3dc",
+      "name": "Email Warm",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        900,
+        300
+      ],
+      "webhookId": "d51e8598-31fc-4090-8bf9-a32c355e98c1"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Tidy Up').item.json.email }}",
+        "subject": "=Thanks for your interest, {{ $('Tidy Up').item.json.name }}",
+        "emailType": "text",
+        "message": "=Hi {{ $('Tidy Up').item.json.name }},\n\nThank you for contacting our shop.\n\nYou are now on our monthly newsletter with offers.\n\nRegards,\nThe Sales Team\n",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "76b513bc-18ea-4673-822b-21d20574dc1b",
+      "name": "Email Cold",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        900,
+        480
+      ],
+      "webhookId": "5681060b-18b6-43f5-88f9-60306341b455"
+    }
+  ],
+  "connections": {
+    "Lead Form": {
+      "main": [
+        [
+          {
+            "node": "Tidy Up",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tidy Up": {
+      "main": [
+        [
+          {
+            "node": "Save to MySQL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save to MySQL": {
+      "main": [
+        [
+          {
+            "node": "Hot, Warm or Cold?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hot, Warm or Cold?": {
+      "main": [
+        [
+          {
+            "node": "Email Hot",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Email Warm",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Email Cold",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

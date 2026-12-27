@@ -1,0 +1,343 @@
+{
+  "name": "15_8 AI Email Sorter",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 15_8 AI email sorter\n1. In Gmail make 4 labels: Order, Support, Billing, Junk.\n2. Pick Gmail in **New Email** and the 4 **Label** nodes; in each Label node pick its label.\n3. Pick OpenAI in **OpenAI Chat Model** and Google Sheets in **Log to Sheet** (tab Email-Log).\n4. Send yourself the test emails (data/test_emails.txt), then **Execute workflow**.",
+        "height": 260,
+        "width": 600
+      },
+      "id": "72304553-98e3-4062-ba3b-ba4c4cf3b9ac",
+      "name": "Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "simple": true,
+        "filters": {
+          "labelIds": [
+            "INBOX"
+          ],
+          "readStatus": "unread"
+        },
+        "options": {}
+      },
+      "id": "e430be30-2f45-435d-99fa-1ac7a6ae6358",
+      "name": "New Email",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "inputText": "=Subject: {{ $json.Subject }}\nEmail: {{ $json.snippet }}",
+        "categories": {
+          "categories": [
+            {
+              "category": "Order",
+              "description": "Wants to buy: prices, quotes, stock, bulk orders"
+            },
+            {
+              "category": "Support",
+              "description": "A product is not working, or a how-to question"
+            },
+            {
+              "category": "Billing",
+              "description": "Payments, invoices, refunds, charged twice"
+            },
+            {
+              "category": "Junk",
+              "description": "Spam, promotions, prizes, phishing: not a real customer"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "e67cb8dc-2e53-402a-9aaf-fdd3eba1d1fb",
+      "name": "Sort with AI",
+      "type": "@n8n/n8n-nodes-langchain.textClassifier",
+      "typeVersion": 1.1,
+      "position": [
+        240,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "options": {
+          "temperature": 0
+        }
+      },
+      "id": "3d817310-bd5e-430f-b85b-ee455b6acf27",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        240,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "addLabels",
+        "messageId": "={{ $('New Email').item.json.id }}",
+        "labelIds": []
+      },
+      "id": "4afaac1d-543e-464a-a76b-7f8a57baa467",
+      "name": "Label Order",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        560,
+        60
+      ],
+      "webhookId": "75fe6f1a-fe14-4948-a0b3-165a462e8bc1"
+    },
+    {
+      "parameters": {
+        "operation": "addLabels",
+        "messageId": "={{ $('New Email').item.json.id }}",
+        "labelIds": []
+      },
+      "id": "23603328-4d8e-4f3e-ba01-fb20e4a65311",
+      "name": "Label Support",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        560,
+        230
+      ],
+      "webhookId": "8c1d12c3-ff92-422e-b3cb-bdefaed8d94b"
+    },
+    {
+      "parameters": {
+        "operation": "addLabels",
+        "messageId": "={{ $('New Email').item.json.id }}",
+        "labelIds": []
+      },
+      "id": "58898ea4-6e1f-4b9b-938e-fafb17fd0b22",
+      "name": "Label Billing",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        560,
+        400
+      ],
+      "webhookId": "14fa28f8-6e82-45e5-b21c-da06e0aca6e6"
+    },
+    {
+      "parameters": {
+        "operation": "addLabels",
+        "messageId": "={{ $('New Email').item.json.id }}",
+        "labelIds": []
+      },
+      "id": "6fb62910-43ed-468f-b1db-f4883cb4ab65",
+      "name": "Label Junk",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        560,
+        570
+      ],
+      "webhookId": "19ddec75-7a0a-4927-9cd6-0dfdac80b1cf"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Email-Log",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Date": "={{ $now.toFormat('yyyy-MM-dd HH:mm') }}",
+            "From": "={{ $('New Email').item.json.From }}",
+            "Subject": "={{ $('New Email').item.json.Subject }}",
+            "Category": "={{ $prevNode.name.replace('Label ', '') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Date",
+              "displayName": "Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "From",
+              "displayName": "From",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Subject",
+              "displayName": "Subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Category",
+              "displayName": "Category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "5b5d0b13-9b31-4891-a725-34a0b71bca46",
+      "name": "Log to Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        820,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Sort with AI": {
+      "main": [
+        [
+          {
+            "node": "Label Order",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Label Support",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Label Billing",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Label Junk",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Label Order": {
+      "main": [
+        [
+          {
+            "node": "Log to Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Label Support": {
+      "main": [
+        [
+          {
+            "node": "Log to Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Label Billing": {
+      "main": [
+        [
+          {
+            "node": "Log to Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Label Junk": {
+      "main": [
+        [
+          {
+            "node": "Log to Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "New Email": {
+      "main": [
+        [
+          {
+            "node": "Sort with AI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Sort with AI",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}
