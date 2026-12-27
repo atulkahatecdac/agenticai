@@ -1,4 +1,4 @@
-// Module 15 – rewritten 2026-12-27: eight small workflows (from the Marathi workshop and the SCDL low-code labs),
+// Module 15 – rewritten 2026-12-27: nine workflows (15_9 month-end accounts added the same day) (from the Marathi workshop and the SCDL low-code labs),
 // one slide each with the same three parts: Set it up / Test it / Check it. Plain words, no jargon.
 // DEMO lines name the file to import, relative to 14_advanced/.
 const intro = (text) => ({ type: "text", size: 13, text });
@@ -22,12 +22,12 @@ module.exports = {
       kind: "opener",
       eyebrow: "Module 15",
       title: "Low-Code Automation with n8n",
-      subtitle: "Eight small workflows, easiest first – no code needed",
+      subtitle: "Nine workflows, easiest first – boxes, not code",
       goals: [
         { icon: "FaClipboardList", title: "Forms and emails", text: "15_1 – 15_3: a form fills a sheet, sends emails, saves to MySQL" },
         { icon: "FaClock", title: "On a timer", text: "15_4 – 15_5: a daily summary, a weather alert" },
         { icon: "FaPlug", title: "Your own API", text: "15_6: other programs call n8n" },
-        { icon: "FaRobot", title: "With AI", text: "15_7 – 15_8: read invoices, sort emails" },
+        { icon: "FaRobot", title: "With AI", text: "15_7 – 15_9: read invoices, sort emails, month-end accounts" },
       ],
       agenda: [
         "What n8n does",
@@ -41,6 +41,7 @@ module.exports = {
         "15_6 Your own API: a new support ticket",
         "15_7 Invoice PDF -> AI -> MySQL",
         "15_8 New email -> AI sorts it",
+        "15_9 Month-end: trial balance, P&L, balance sheet",
         "Your n8n on the internet (ngrok)",
       ],
     },
@@ -270,6 +271,21 @@ Mouse stopped working   -> Support      You WON!!!     -> Junk`, "Check it: the 
       ],
     },
     {
+      title: "15_9  Month-End Accounts",
+      demo: "15_n8n/15_9_month_end_accounts.json   (tables accounts and journal in shop_schema.sql)",
+      blocks: [
+        chain(["⏰ Monthly", "🗄️ Get Balances", "🧮 Trial Balance", "📗 Reports -> Sheet", "🤖 AI Note -> Email"]),
+        todo(
+          ["Run shop_schema.sql again (adds the journal)", "Import 15_9; pick MySQL, Sheets, OpenAI, Gmail", "Pick the Month: type 2026-12 (see the note)"],
+          ["Click Execute workflow", "Open the three new tabs in your sheet", "Add a journal line with no credit: it stops"],
+        ),
+        note("•  Testing: in Pick the Month, type 2026-12. Before you Publish, put the expression back\n•  Every run adds the rows again: first delete that month's old rows from the three tabs", 12),
+        code(
+`Trial Balance:  debits $166000 = credits $166000        Net Profit: $4100 (last month -$150)
+AI note:        "This month, sales were up $14000 compared to last month ..."`, "Check it: code does the sums, AI writes the words", 9.5),
+      ],
+    },
+    {
       title: "Your n8n on the Internet (ngrok)",
       demo: "ngrok http 5678   ->   open https://<your-name>.ngrok-free.dev/form/enquiry on your phone",
       blocks: [
@@ -290,14 +306,14 @@ docker run -d --name n8n -p 5678:5678 -e WEBHOOK_URL=https://<your-name>.ngrok-f
     {
       kind: "explainer",
       title: "Exercise: Library Workflows in n8n",
-      demo: "15_n8n/15_9_exercise_library.md   (exercise – no solution given)",
+      demo: "15_n8n/15_10_exercise_library.md   (exercise – no solution given)",
       split: [1, 1.15],
       what: "Practise this module on our second case study: WorldReads Library, with branches in London, New York and Tokyo.",
       whyTitle: "Your problems",
       why: ["1. A \"suggest a book\" form -> a sheet (like 15_1).", "2. A join form -> two emails (like 15_2).", "3. Book requests -> MySQL -> email to the branch (like 15_3).", "4. A 9 am reminder for books due today (like 15_4).", "5. Your own renewal API (like 15_6).", "6. AI sorts member emails (like 15_8)."],
       exampleTitle: "To get started",
       trace:
-`Open 15_n8n/15_9_exercise_library.md
+`Open 15_n8n/15_10_exercise_library.md
 
 Each problem says which example to copy.
 Start from that example's workflow:
@@ -316,15 +332,15 @@ Money:     dollars`,
         { tag: "15_3", title: "Save and choose", text: "MySQL, then a different path for each kind" },
         { tag: "15_4/5", title: "Timers", text: "A daily summary; a web service call" },
         { tag: "15_6", title: "Your own API", text: "A webhook saves a ticket and replies" },
-        { tag: "15_7", title: "AI reads", text: "Five facts from any invoice layout" },
-        { tag: "15_8", title: "AI sorts", text: "Each email gets a label and a log row" },
+        { tag: "15_7/8", title: "AI reads and sorts", text: "Invoice facts; a label for each email" },
+        { tag: "15_9", title: "Month-end", text: "Code does the sums, AI writes the note" },
       ],
       takeaways: [
         "A trigger starts it; each node does one step",
         "Execute workflow to test; Publish to run it for real",
         "Click a node to see its data",
         "{{ }} puts data from earlier nodes in",
-        "AI nodes: say what you want, get fields back",
+        "Let code do the sums; let AI write the words",
         "ngrok puts your n8n on the internet",
       ],
       next: "Module 16: Guardrails: NeMo, Guardrails AI and Safety",

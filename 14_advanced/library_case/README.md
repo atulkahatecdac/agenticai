@@ -27,7 +27,7 @@ Data (run `python create_library_db.py` once; `library.db` is not in Git):
 | 12 | `12_deep_agents/12_6_exercise_library.py` – reflection, re-planning, episodic memory |
 | 13 | `13_crew_ai/13_8_exercise_library.py` – a two-agent crew, knowledge, a Flow |
 | 14 | `14_agentic_rag_graph_rag/14_7_exercise_library.py` – Self-RAG, CRAG, GraphRAG |
-| 15 | `15_n8n/15_9_exercise_library.md` – n8n workflows |
+| 15 | `15_n8n/15_10_exercise_library.md` – n8n workflows |
 | 16 | `16_guardrails/16_8_exercise_library.py` – keep member phone numbers private |
 | 17 | `17_Monitoring_Evaluation_and_Fine_Tuning/17_7_exercise_library.py` – spans, metrics, drift, budget |
 | 18 | `18_Dockerizing/4_exercise_library/README.md` – Dockerfile and Compose |

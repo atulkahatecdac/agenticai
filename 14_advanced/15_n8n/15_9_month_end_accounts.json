@@ -1,0 +1,464 @@
+{
+  "name": "15_9 Month-End Accounts",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 15_9 Month-end accounts\nMySQL and code work out every number. The AI only writes the note.\n1. Run **shop_schema.sql** again: it adds the tables **accounts** and **journal**.\n2. **Get Balances**: pick MySQL. The three **Save** nodes: pick Google Sheets and your **n8n shop** spreadsheet.\n3. **OpenAI Chat Model**: pick OpenAI. Both email nodes: pick Gmail, change you@example.com.\n4. **Pick the Month**: while testing, replace the expression with 2026-12 (the sample entries are Nov and Dec 2026). Put it back before you Publish.\n5. **Execute workflow**.",
+        "height": 300,
+        "width": 660
+      },
+      "id": "c301425b-7005-4c7a-b92e-b7fa0cb3f077",
+      "name": "Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -20
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "months",
+              "triggerAtDayOfMonth": 1,
+              "triggerAtHour": 7
+            }
+          ]
+        }
+      },
+      "id": "7c3638c2-fc2f-47ed-b1a7-0c0d2cce4e89",
+      "name": "1st of the Month, 7 AM",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a21026d3-4b99-4c9a-8e57-358536d06fd7",
+              "name": "month",
+              "value": "={{ $now.minus({ months: 1 }).toFormat('yyyy-MM') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "ce38e415-a70e-4466-992d-b03388b4777d",
+      "name": "Pick the Month",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "=SELECT a.code, a.name, a.type,\n  SUM(CASE WHEN j.entry_date <= LAST_DAY(m.start) THEN j.debit - j.credit ELSE 0 END) AS balance,\n  SUM(CASE WHEN j.entry_date BETWEEN m.start AND LAST_DAY(m.start) THEN j.debit - j.credit ELSE 0 END) AS this_month,\n  SUM(CASE WHEN j.entry_date BETWEEN m.start - INTERVAL 1 MONTH AND m.start - INTERVAL 1 DAY THEN j.debit - j.credit ELSE 0 END) AS last_month\nFROM accounts a\nCROSS JOIN (SELECT DATE('{{ $json.month }}-01') AS start) m\nLEFT JOIN journal j ON j.account_code = a.code\nGROUP BY a.code, a.name, a.type\nORDER BY a.code;",
+        "options": {}
+      },
+      "id": "7cfec96d-9169-43ae-8693-e14814323f3d",
+      "name": "Get Balances",
+      "type": "n8n-nodes-base.mySql",
+      "typeVersion": 2.5,
+      "position": [
+        440,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// One row per account. A positive balance is a debit, a negative one is a credit.\nconst month = $('Pick the Month').first().json.month;\nconst money = (x) => Math.round(x * 100) / 100;\nconst rows = [];\nlet totalDebit = 0;\nlet totalCredit = 0;\n\nfor (const item of $input.all()) {\n  const balance = Number(item.json.balance);\n  if (balance === 0) continue;\n  const debit = balance > 0 ? balance : 0;\n  const credit = balance < 0 ? -balance : 0;\n  totalDebit += debit;\n  totalCredit += credit;\n  rows.push({ Month: month, Account: item.json.code + ' ' + item.json.name, Debit: money(debit), Credit: money(credit) });\n}\n\nrows.push({ Month: month, Account: 'TOTAL', Debit: money(totalDebit), Credit: money(totalCredit) });\nreturn rows.map((row) => ({ json: row }));"
+      },
+      "id": "83308867-c182-4203-bc9b-0fb101f2d894",
+      "name": "Trial Balance",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "09517957-0ec6-4061-9212-630c60688b1e",
+              "leftValue": "={{ $('Trial Balance').last().json.Debit }}",
+              "rightValue": "={{ $('Trial Balance').last().json.Credit }}",
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "2ddd5c6d-e36f-4890-8cac-5e8c51d2db1c",
+      "name": "Debits = Credits?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Trial-Balance",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "791cd45b-201c-44e5-838e-6da44b0be808",
+      "name": "Save Trial Balance",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1100,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "you@example.com",
+        "subject": "=Stopped: the trial balance for {{ $('Pick the Month').first().json.month }} does not balance",
+        "emailType": "text",
+        "message": "=Debits:  ${{ $('Trial Balance').last().json.Debit }}\nCredits: ${{ $('Trial Balance').last().json.Credit }}\n\nNothing was saved. Look in the journal for an entry whose debits and credits are not equal.\n",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "21ee325d-462d-4a25-a253-8610c8a335a9",
+      "name": "Does Not Balance",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1100,
+        520
+      ],
+      "executeOnce": true,
+      "webhookId": "fc0ff661-e618-4144-94e1-54efb0331036"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Income and expenses, this month and last month.\n// Income accounts have credit (negative) balances, so we flip their sign.\nconst month = $('Pick the Month').first().json.month;\nconst accounts = $('Get Balances').all().map((item) => item.json);\nconst money = (x) => Math.round(x * 100) / 100;\nconst rows = [];\n\nfunction addLines(type, sign, totalName) {\n  let thisMonth = 0;\n  let lastMonth = 0;\n  for (const a of accounts.filter((a) => a.type === type)) {\n    const now = sign * Number(a.this_month);\n    const before = sign * Number(a.last_month);\n    if (now === 0 && before === 0) continue;\n    rows.push({ Month: month, Line: a.name, 'This Month': money(now), 'Last Month': money(before), Change: money(now - before) });\n    thisMonth += now;\n    lastMonth += before;\n  }\n  rows.push({ Month: month, Line: totalName, 'This Month': money(thisMonth), 'Last Month': money(lastMonth), Change: money(thisMonth - lastMonth) });\n  return { thisMonth, lastMonth };\n}\n\nconst income = addLines('Income', -1, 'Total Income');\nconst costs = addLines('Expense', 1, 'Total Expenses');\nconst profitNow = income.thisMonth - costs.thisMonth;\nconst profitBefore = income.lastMonth - costs.lastMonth;\nrows.push({ Month: month, Line: 'Net Profit', 'This Month': money(profitNow), 'Last Month': money(profitBefore), Change: money(profitNow - profitBefore) });\nreturn rows.map((row) => ({ json: row }));"
+      },
+      "id": "84110d5d-9e7f-4a56-8453-13345b64d687",
+      "name": "Profit and Loss",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Profit-Loss",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "09fe5aee-6262-4bcc-a100-b7d48ee3e5b8",
+      "name": "Save Profit and Loss",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1540,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// What the shop owns and owes at the end of the month.\n// The profit made so far belongs to the owner, so it goes under equity.\nconst month = $('Pick the Month').first().json.month;\nconst accounts = $('Get Balances').all().map((item) => item.json);\nconst money = (x) => Math.round(x * 100) / 100;\nconst rows = [];\n\nfunction addLines(type, sign) {\n  let total = 0;\n  for (const a of accounts.filter((a) => a.type === type)) {\n    const amount = sign * Number(a.balance);\n    if (amount === 0) continue;\n    rows.push({ Month: month, Line: a.name, Amount: money(amount) });\n    total += amount;\n  }\n  return total;\n}\n\nconst assets = addLines('Asset', 1);\nrows.push({ Month: month, Line: 'Total Assets', Amount: money(assets) });\n\nconst liabilities = addLines('Liability', -1);\nrows.push({ Month: month, Line: 'Total Liabilities', Amount: money(liabilities) });\n\nlet equity = addLines('Equity', -1);\nlet profit = 0;\nfor (const a of accounts.filter((a) => a.type === 'Income' || a.type === 'Expense')) {\n  profit -= Number(a.balance);\n}\nrows.push({ Month: month, Line: 'Profit to Date', Amount: money(profit) });\nequity += profit;\nrows.push({ Month: month, Line: 'Total Equity', Amount: money(equity) });\nrows.push({ Month: month, Line: 'Total Liabilities and Equity', Amount: money(liabilities + equity) });\nreturn rows.map((row) => ({ json: row }));"
+      },
+      "id": "5984b570-18d4-4239-b8d1-165a4f24b68e",
+      "name": "Balance Sheet",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Balance-Sheet",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "76c76c3c-e39d-4a2e-bc52-5cfc32ac6dc1",
+      "name": "Save Balance Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1980,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You write a short month-end note for the owner of a small electronics shop.\nUse only the numbers below, exactly as written. Do not work out any new numbers: no totals, no percentages, and no words like \"doubled\" or \"halved\". To compare with last month, use the change given (for example \"up $800\").\nWrite 3 or 4 short sentences in plain words: how the month went compared with last month, the biggest cost, and one thing to keep an eye on.\n\nProfit and loss for {{ $('Pick the Month').first().json.month }} (this month / last month / change):\n{{ $('Profit and Loss').all().map(r => r.json.Line + ': $' + r.json['This Month'] + ' / $' + r.json['Last Month'] + ' / ' + r.json.Change).join('\\n') }}\n\nBalance sheet at the end of the month:\n{{ $('Balance Sheet').all().map(r => r.json.Line + ': $' + r.json.Amount).join('\\n') }}"
+      },
+      "id": "f78fa0fe-33ed-4208-bff6-d1cc5badecb1",
+      "name": "Write the Note",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.5,
+      "position": [
+        2200,
+        300
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "id": "26f226d7-ef7c-45c8-9376-d61ede2084cf",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        2200,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "you@example.com",
+        "subject": "=Month-end accounts for {{ $('Pick the Month').first().json.month }}: net profit ${{ $('Profit and Loss').last().json['This Month'] }}",
+        "emailType": "text",
+        "message": "=Month-end accounts for {{ $('Pick the Month').first().json.month }}\n\nNet profit this month: ${{ $('Profit and Loss').last().json['This Month'] }}\nTotal assets: ${{ $('Balance Sheet').all().find(r => r.json.Line == 'Total Assets').json.Amount }}\nTrial balance: debits = credits = ${{ $('Trial Balance').last().json.Debit }}\n\n{{ $json.text }}\n\nThe full reports are in the Trial-Balance, Profit-Loss and Balance-Sheet tabs of your n8n shop spreadsheet.\n",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "e9fb829c-4eb7-4ebc-a9c8-c0b1c2a1965e",
+      "name": "Email the Owner",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        2420,
+        300
+      ],
+      "webhookId": "6098b331-b3ef-4ef1-8913-79c18a96c571"
+    }
+  ],
+  "connections": {
+    "1st of the Month, 7 AM": {
+      "main": [
+        [
+          {
+            "node": "Pick the Month",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick the Month": {
+      "main": [
+        [
+          {
+            "node": "Get Balances",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Balances": {
+      "main": [
+        [
+          {
+            "node": "Trial Balance",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Trial Balance": {
+      "main": [
+        [
+          {
+            "node": "Debits = Credits?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Debits = Credits?": {
+      "main": [
+        [
+          {
+            "node": "Save Trial Balance",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Does Not Balance",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Trial Balance": {
+      "main": [
+        [
+          {
+            "node": "Profit and Loss",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Profit and Loss": {
+      "main": [
+        [
+          {
+            "node": "Save Profit and Loss",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Profit and Loss": {
+      "main": [
+        [
+          {
+            "node": "Balance Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Balance Sheet": {
+      "main": [
+        [
+          {
+            "node": "Save Balance Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Balance Sheet": {
+      "main": [
+        [
+          {
+            "node": "Write the Note",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the Note": {
+      "main": [
+        [
+          {
+            "node": "Email the Owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Write the Note",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

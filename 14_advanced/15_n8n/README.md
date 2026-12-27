@@ -1,8 +1,8 @@
 # Module 15 – Low-Code Automation with n8n
 
-Eight small n8n workflows, easiest first. Each one has 2 to 7 nodes and gets one slide in the deck with the same
-three parts: **Set it up**, **Test it**, **Check it**. Some save to a Google Sheet, some to MySQL, and the last two
-use AI (OpenAI `gpt-4o-mini`).
+Nine n8n workflows, easiest first. Each one gets one slide in the deck with the same three parts: **Set it up**,
+**Test it**, **Check it**. The first eight have 2 to 7 nodes; 15_9, the month-end accounts, is a bigger job built
+from the same pieces. Some save to a Google Sheet, some to MySQL, and the last three use AI (OpenAI `gpt-4o-mini`).
 
 | # | File | What it does | Saves to |
 |---|---|---|---|
@@ -14,14 +14,15 @@ use AI (OpenAI `gpt-4o-mini`).
 | 15_6 | `15_6_ticket_api.json` | Your own API: `POST /webhook/ticket` -> MySQL -> JSON reply | MySQL `tickets` |
 | 15_7 | `15_7_invoice_pdf_to_mysql.json` | Upload an invoice PDF -> AI reads 5 fields -> MySQL -> "saved" page | MySQL `invoices` |
 | 15_8 | `15_8_ai_email_sorter.json` | New email -> AI sorts it (Order, Support, Billing, Junk) -> Gmail label -> row in a sheet | Google Sheet (Email-Log) |
+| 15_9 | `15_9_month_end_accounts.json` | 1st of the month -> journal in MySQL -> trial balance (stops if it does not balance) -> P&L -> balance sheet -> AI writes a note -> email | Google Sheet (Trial-Balance, Profit-Loss, Balance-Sheet) |
 
 | Other files | |
 |---|---|
-| `shop_schema.sql` | Creates the MySQL database `shop` with the tables `leads`, `tickets` and `invoices` |
-| `data/n8n_shop.xlsx` | One spreadsheet with three tabs: Enquiries (15_1), Daily-Sales (15_4), Email-Log (15_8) |
+| `shop_schema.sql` | Creates the MySQL database `shop` with the tables `leads`, `tickets` and `invoices`, plus `accounts` and `journal` (two months of the shop's bookkeeping, Nov and Dec 2026) for 15_9 |
+| `data/n8n_shop.xlsx` | One spreadsheet with six tabs: Enquiries (15_1), Daily-Sales (15_4), Email-Log (15_8), Trial-Balance, Profit-Loss and Balance-Sheet (15_9) |
 | `data/invoice_new_york.pdf`, `data/invoice_tokyo.pdf` | Two invoices with different layouts (15_7) |
 | `data/test_emails.txt` | Four test emails for 15_8, with the label the AI should pick |
-| `15_9_exercise_library.md` | The exercise (WorldReads Library), no solution |
+| `15_10_exercise_library.md` | The exercise (WorldReads Library), no solution |
 
 The workflow files contain no keys and no addresses of yours. Each one has a yellow note on the canvas with its
 own steps.
@@ -51,7 +52,7 @@ Wait about 20 seconds after starting MySQL, then load the tables (in this folder
 Get-Content shop_schema.sql | docker exec -i mysql mysql -uroot -proot123
 ```
 
-Running it again empties the three tables. Next time, start both containers with `docker start n8n mysql`.
+Running it again empties the tables and puts the sample bookkeeping back. Next time, start both containers with `docker start n8n mysql`.
 
 ### 2. Google sign-in (for Gmail and Google Sheets)
 
@@ -77,7 +78,7 @@ Google says "app not verified"? Click **Advanced -> Go to ... (unsafe)**. It is 
 ### 4. The spreadsheet
 
 Upload `data/n8n_shop.xlsx` to Google Drive, then **Open with -> Google Sheets** and **File -> Save as Google
-Sheets**. Keep the tab names (Enquiries, Daily-Sales, Email-Log) and the header rows: the workflows write into
+Sheets**. Keep the tab names (Enquiries, Daily-Sales, Email-Log, Trial-Balance, Profit-Loss, Balance-Sheet) and the header rows: the workflows write into
 those columns.
 
 ### 5. Import a workflow
@@ -142,6 +143,36 @@ Sakura Electronics K.K.   SE/7781        2026-12-22  948.20  USD
 `data/test_emails.txt`, then Execute workflow. Each email gets a label, and the Email-Log tab gets one row per
 email with the category. After you Publish, n8n checks for new unread mail every minute.
 
+**15_9 – Month-end accounts.** The shop's bookkeeping is in two MySQL tables: `accounts` (14 accounts, each an
+Asset, Liability, Equity, Income or Expense) and `journal` (every entry as a debit line and a credit line). If you
+loaded `shop_schema.sql` before this example existed, run it again. Pick your credentials (MySQL, Google Sheets in
+the three **Save** nodes, OpenAI, Gmail in both email nodes) and change `you@example.com` twice. The sample entries
+are for November and December 2026, so in **Pick the Month** replace the expression with `2026-12` while you test.
+Execute workflow:
+
+```
+Trial Balance        14 accounts + TOTAL   debits 166000 = credits 166000
+Profit and Loss      Sales 38000 (last month 24000) ... Net Profit 4100 (last month -150)
+Balance Sheet        Total Assets 107950 = Total Liabilities and Equity 107950
+Email                Month-end accounts for 2026-12: net profit $4100
+                     "This month, sales were up $14000 compared to last month. The biggest cost was ..."
+```
+
+Every number comes from MySQL (the `SUM`s in **Get Balances**) and the three Code nodes. The AI gets the finished
+numbers and only writes the note; its prompt forbids new sums and percentages, because a model doing arithmetic
+gets it slightly wrong now and then (in testing it called $1,200 -> $2,000 "doubled"). **Debits = Credits?** is
+the safety check: to see it work, add a journal line with no matching credit,
+
+```
+mysql> INSERT INTO journal (entry_no, entry_date, account_code, description, debit, credit)
+    ->   VALUES (29, '2026-12-31', 6200, 'Phone bill', 120, 0);
+```
+
+and run it again: **Does Not Balance** emails "Debits: $166120, Credits: $166000" and nothing is saved. Delete the
+line afterwards (`DELETE FROM journal WHERE entry_no = 29;`). Put the expression back in **Pick the Month** before
+you Publish: on the 1st of each month at 7 am it then reports on the month that just ended. Running it twice adds
+the rows twice: delete the old rows for that month from the three tabs first.
+
 AI answers can vary a little from run to run.
 
 ## Your local n8n on a public internet address (ngrok, free)
@@ -187,4 +218,4 @@ password and stop ngrok when the class ends.
 
 ## Exercise
 
-`15_9_exercise_library.md` – practice on the second case study (WorldReads Library). No solution is given.
+`15_10_exercise_library.md` – practice on the second case study (WorldReads Library). No solution is given.
