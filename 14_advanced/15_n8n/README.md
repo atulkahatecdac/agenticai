@@ -33,7 +33,7 @@ own steps.
 ```powershell
 docker volume create n8n_data
 docker run -d --name n8n -p 5678:5678 `
-  -e GENERIC_TIMEZONE=Europe/London -e TZ=Europe/London `
+  -e GENERIC_TIMEZONE=Asia/Kolkata -e TZ=Asia/Kolkata `
   -v n8n_data:/home/node/.n8n docker.n8n.io/n8nio/n8n
 
 docker volume create mysql_data
@@ -42,7 +42,7 @@ docker run -d --name mysql -p 3306:3306 `
   -v mysql_data:/var/lib/mysql mysql:8.4
 ```
 
-Put your own time zone in both places (for example `Asia/Kolkata` or `America/New_York`), so "every day at 7 pm"
+Put your own time zone in both places (for example `Europe/London` or `America/New_York`), so "every day at 7 pm"
 means 7 pm where you are. Open http://localhost:5678 and create the owner account.
 
 Wait about 20 seconds after starting MySQL, then load the tables (in this folder):
@@ -170,7 +170,7 @@ container; your workflows and credentials stay in the `n8n_data` volume.
 ```powershell
 docker stop n8n; docker rm n8n
 docker run -d --name n8n -p 5678:5678 `
-  -e GENERIC_TIMEZONE=Europe/London -e TZ=Europe/London `
+  -e GENERIC_TIMEZONE=Asia/Kolkata -e TZ=Asia/Kolkata `
   -e WEBHOOK_URL=https://<your-name>.ngrok-free.dev/ -e N8N_PROXY_HOPS=1 `
   -v n8n_data:/home/node/.n8n docker.n8n.io/n8nio/n8n
 ```

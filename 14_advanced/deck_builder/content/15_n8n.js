@@ -75,7 +75,7 @@ module.exports = {
         code(
 `docker volume create n8n_data
 docker run -d --name n8n -p 5678:5678 \`
-  -e GENERIC_TIMEZONE=Europe/London -e TZ=Europe/London \`
+  -e GENERIC_TIMEZONE=Asia/Kolkata -e TZ=Asia/Kolkata \`
   -v n8n_data:/home/node/.n8n docker.n8n.io/n8nio/n8n
 
 docker volume create mysql_data
@@ -85,7 +85,7 @@ docker run -d --name mysql -p 3306:3306 \`
 
 # wait 20 seconds, then, in 15_n8n/ (makes the tables leads, tickets, invoices):
 Get-Content shop_schema.sql | docker exec -i mysql mysql -uroot -proot123`, "PowerShell", 9.5),
-        note("•  Put your own time zone in (e.g. Asia/Kolkata), so \"7 pm\" means 7 pm where you are\n•  Next time, just: docker start n8n mysql"),
+        note("•  Put your own time zone in (e.g. America/New_York), so \"7 pm\" means 7 pm where you are\n•  Next time, just: docker start n8n mysql"),
       ],
     },
     {
