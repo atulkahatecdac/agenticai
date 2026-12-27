@@ -16,3 +16,7 @@ npm run build -- --only 04                     # just content/04_*.js
 - `assets/`: `faq_map.png` (from 01_6), `invoice.png` (06_1), `damaged_mouse.jpg` (06_3) and two pictures shared with
   the 14_advanced deck (`hnsw_overview.png`, `reranker_bi_vs_cross_encoder.png`).
 - The deck has no dates or times: the schedule lives outside it.
+- **Big text for the projector:** `big_text.js` picks the largest font that fits (15 pt or more for most text) and splits a
+  crowded slide in two or more ("– Code", "– Example", "(1 of 2)", "Part 2"). One idea in a content file can therefore
+  become several slides (239 in all). To switch it off for a session, remove the last line
+  (`module.exports = require("../big_text")…`) of its content file. `calibri_widths.json` holds the letter widths it measures with.

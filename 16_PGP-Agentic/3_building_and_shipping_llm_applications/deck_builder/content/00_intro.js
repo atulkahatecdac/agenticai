@@ -94,9 +94,13 @@ uv pip install -r requirements.txt
 # .env (repository root)
 OPENAI_API_KEY=sk-...
 
-python 16_PGP-Agentic/3_building_and_shipping_llm_applications/01_embeddings/01_1_first_embedding.py`,
+cd 16_PGP-Agentic/3_building_and_shipping_llm_applications
+python 01_embeddings/01_1_first_embedding.py`,
       codeSize: 9,
       takeaway: "One environment, one .env, then run any demo.",
     },
   ],
 };
+
+// Big, dark text for the projector (see big_text.js). Delete this line to go back to the normal size.
+module.exports = require("../big_text").bigText(module.exports);

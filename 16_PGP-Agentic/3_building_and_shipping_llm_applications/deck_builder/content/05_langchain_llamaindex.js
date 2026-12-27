@@ -301,3 +301,6 @@ Bot:      The courier partner ShipFast is responsible
     },
   ],
 };
+
+// Big, dark text for the projector (see big_text.js). Delete this line to go back to the normal size.
+module.exports = require("../big_text").bigText(module.exports);

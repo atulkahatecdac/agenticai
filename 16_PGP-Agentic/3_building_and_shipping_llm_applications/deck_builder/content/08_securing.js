@@ -281,3 +281,6 @@ Leaks - plain bot: 1/6, protected bot: 0/6`,
     },
   ],
 };
+
+// Big, dark text for the projector (see big_text.js). Delete this line to go back to the normal size.
+module.exports = require("../big_text").bigText(module.exports);
