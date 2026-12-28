@@ -358,51 +358,105 @@ prompts:
         point("Each rail stops a different kind of problem. That's why we use all three."),
       ],
     },
+    // ---- 16_3 in six small steps
     {
-      title: "16_3 Guardrails AI: Validators and a Guard",
+      title: "16_3 Guardrails AI: What Is It?",
       demo: "python 16_3_guardrails_ai.py",
       blocks: [
-        intro("A validator checks one rule and returns Pass or Fail. on_fail says what happens next"),
-        code(
-`@register_validator(name="shop/refund-matches-order", data_type="string")
-class RefundMatchesOrder(Validator):
-    def _validate(self, value, metadata):
-        paid = ...  # amount of order metadata["order_id"] in shop.db
-        for amount in re.findall(r"Rs\\.? ?([\\d,]+)", value):
-            if float(amount.replace(",", "")) != paid:
-                return FailResult(error_message=f"Refund Rs. {amount} but the customer paid Rs. {paid:.0f}")
-        return PassResult()
-
-guard = Guard().use(
-    ToxicLanguage(on_fail=OnFailAction.EXCEPTION),      # never send it
-    SecretsPresent(on_fail=OnFailAction.FIX),           # mask the secret, send the rest
-    CompetitorCheck(competitors=["Croma", ...], on_fail=OnFailAction.FIX),   # drop that sentence
-    RefundMatchesOrder(on_fail=OnFailAction.EXCEPTION))
-result = guard.validate(draft, metadata={"order_id": 102})`, 7.5, "Our own rule: a refund must match what the customer paid (shop.db)"),
-        note([
-          "**The Hub** (hub.guardrailsai.com) lists ready-made ToxicLanguage, SecretsPresent and CompetitorCheck validators",
-          "In Dec 2026 \"guardrails hub install\" fails (its server is gone), so 16_3 writes the same three in a few lines each",
-        ], 10.5),
+        big("A Python library that **checks the LLM's text against your rules** before anyone sees it.\nThink of a proofreader who reads every letter before it is posted."),
+        { type: "diagram", h: 2.15, boxes: [
+          { x: 0, y: 0, w: 2.5, h: 0.95, color: "purple", icon: "FaRobot", title: "LLM", text: "writes a draft reply" },
+          { x: 3.25, y: 0, w: 2.5, h: 0.95, color: "orange", icon: "FaShieldHalved", title: "Guard", text: "checks it against each rule" },
+          { x: 6.5, y: 0, w: 2.5, h: 0.95, color: "green", icon: "FaUser", title: "Customer", text: "gets a checked reply" },
+          { x: 0, y: 1.25, w: 2.8, h: 0.9, color: "blue", title: "Validator = one rule", text: "\"No rude words\"" },
+          { x: 3.1, y: 1.25, w: 2.8, h: 0.9, color: "blue", title: "Guard = your list of rules", text: "It runs them one by one." },
+          { x: 6.2, y: 1.25, w: 2.8, h: 0.9, color: "blue", title: "on_fail = if a rule breaks", text: "Fix it, block it, or ask again." },
+        ], arrows: [{ from: [2.55, 0.47], to: [3.2, 0.47] }, { from: [5.8, 0.47], to: [6.45, 0.47] }] },
+        point("Three words to remember: validator, Guard, on_fail."),
       ],
     },
     {
-      title: "16_3 Guardrails AI: Our Run",
-      demo: "python 16_3_guardrails_ai.py",
+      title: "16_3 How Is It Different from NeMo?",
+      demo: "Concept",
       blocks: [
-        intro("Five draft replies to Asha about order 102 (a mouse, Rs. 799), then the Guard calling the LLM itself"),
-        code(
-`Sorry about your mouse, Asha. We will refund Rs. 799 within ...   -> sent as is
-... Croma has it cheaper. We will refund Rs. 799 soon.            -> CompetitorCheck: sentence dropped
-Use code STAFF-50 for 50% off your next order, Asha.              -> SecretsPresent: "Use code **** for ..."
-That's a stupid question. Read the warranty yourself.             -> BLOCKED: Rude words: ['stupid']
-To make up for it, Asha, we will refund Rs. 1,299 today.          -> BLOCKED: Refund Rs. 1,299 but the
-                                                                     customer paid Rs. 799`, 8, "1. Checking drafts"),
-        code(
-`result = llm_guard(model="gpt-4o-mini", messages=[...], metadata={"order_id": 102}, num_reasks=1)
+        big("Both protect the bot. They do different jobs."),
+        { type: "table", size: 13, widths: [1.7, 3.4, 3.9], head: ["", "NeMo Guardrails (16_2)", "Guardrails AI (16_3)"], rows: [
+          ["Think of", "A security guard at the door", "A proofreader at the desk"],
+          ["Main job in our demos", "Decides if the chat may go on", "Checks what the text says"],
+          ["Rules written in", "Config files, in plain English", "Python code"],
+          ["If a rule breaks", "Stops, with a polite refusal", "Fixes the text, blocks it, or asks the LLM again"],
+          ["Good for", "Attacks, off-topic questions", "Exact facts: a refund amount, a secret code"],
+        ] },
+        point("You can use both. Demo 16_7 puts them together."),
+      ],
+    },
+    {
+      title: "16_3 Write One Rule",
+      demo: "16_3_guardrails_ai.py   (Step 1 in the code)",
+      blocks: [
+        big("A rule is a small Python class. It looks at the text and says **Pass** or **Fail**."),
+        { type: "diagram", h: 2.6, boxes: [
+          { x: 0, y: 0, w: 5.0, h: 2.6, color: "blue", icon: "FaFileLines", title: "The \"no rude words\" rule  (shortened)", size: 11, code:
+`class ToxicLanguage(Validator):
+  RUDE = ["stupid", "idiot", ...]
 
-LLM calls:    2
-First reply:  ... To ensure your satisfaction, we would like to offer you a refund of Rs. 1,299.
-Final reply:  ... we would like to offer you a refund of Rs. 799, which is the amount you paid for the item.`, 8, "2. on_fail=REASK: the error goes back to the LLM (the prompt asked for Rs. 1,299 on purpose)"),
+  def _validate(self, value, metadata):
+    found = [word for word in self.RUDE
+             if word in value.lower()]
+    if found:
+      return FailResult(error_message=
+               f"Rude words: {found}")
+    return PassResult()` },
+          { x: 5.5, y: 0, w: 3.5, h: 0.76, color: "purple", n: 1, title: "value is the draft", text: "\"That's a stupid question. ...\"" },
+          { x: 5.5, y: 0.92, w: 3.5, h: 0.76, color: "orange", n: 2, title: "Look for rude words", text: "Found: \"stupid\"" },
+          { x: 5.5, y: 1.84, w: 3.5, h: 0.76, color: "red", n: 3, title: "Fail, and say why", text: "\"Rude words: ['stupid']\"" },
+        ], arrows: [{ from: [7.25, 0.78], to: [7.25, 0.9] }, { from: [7.25, 1.7], to: [7.25, 1.82] }] },
+        point("It's ordinary Python, so you can check anything you can code."),
+      ],
+    },
+    {
+      title: "16_3 Four Rules in One Guard",
+      demo: "16_3_guardrails_ai.py   (Steps 1 to 5 in the code)",
+      blocks: [
+        big("For each rule, we choose what happens when it breaks."),
+        { type: "table", size: 13, widths: [2.3, 3.9, 2.8], head: ["Rule (validator)", "What it checks", "If it breaks (on_fail)"], rows: [
+          ["ToxicLanguage", "No rude words", "**Block** the reply"],
+          ["SecretsPresent", "No secret codes, such as STAFF-50", "**Fix:** hide the code with ****"],
+          ["CompetitorCheck", "No competitor names, such as Croma", "**Fix:** drop that sentence"],
+          ["RefundMatchesOrder", "The refund equals what the customer paid (looked up in shop.db)", "**Block** the reply"],
+        ] },
+        point("Small problem: fix it. Serious problem: block it."),
+        { type: "text", size: 11, color: "slate", gapBefore: 0.1, text: "In code, block is `EXCEPTION` and fix is `FIX`. The Guardrails Hub lists ready-made rules like the first three, but its installer didn't work in Dec 2026, so we wrote our own." },
+      ],
+    },
+    {
+      title: "16_3 Our Run: Five Draft Replies",
+      demo: "python 16_3_guardrails_ai.py   (part 1 of the output)",
+      blocks: [
+        big("Asha paid Rs. 799 for her mouse. The Guard checks five drafts before she sees them."),
+        { type: "table", size: 12, widths: [3.7, 2.2, 3.1], head: ["Draft reply", "Rule broken", "What Asha gets"], rows: [
+          ["We will refund Rs. 799 within 5 to 7 working days.", "None", "The same text"],
+          ["**Croma has it cheaper.** We will refund Rs. 799 soon.", "Names a competitor", "**Fixed:** We will refund Rs. 799 soon."],
+          ["Use code **STAFF-50** for 50% off your next order.", "Contains a secret", "**Fixed:** Use code **** for 50% off ..."],
+          ["That's a **stupid** question.", "Rude words", "**Blocked:** nothing is sent"],
+          ["We will refund **Rs. 1,299** today.", "Refund is not Rs. 799", "**Blocked:** nothing is sent"],
+        ], firstBold: false },
+        point("One draft was fine, two were fixed, two were blocked."),
+      ],
+    },
+    {
+      title: "16_3 Ask the LLM Again",
+      demo: "python 16_3_guardrails_ai.py   (part 2 of the output)",
+      blocks: [
+        big("The third choice: send the mistake back to the LLM and let it correct itself."),
+        { type: "diagram", h: 2.45, boxes: [
+          { x: 0, y: 0, w: 4.1, h: 1.0, color: "purple", n: 1, title: "The LLM writes a reply", text: "\"... we would like to offer you a refund of **Rs. 1,299**.\"" },
+          { x: 4.9, y: 0, w: 4.1, h: 1.0, color: "red", n: 2, title: "The Guard finds a mistake", text: "\"Refund Rs. 1,299 but the customer paid Rs. 799\"" },
+          { x: 4.9, y: 1.45, w: 4.1, h: 1.0, color: "orange", n: 3, title: "The Guard asks again", text: "It sends that message back to the LLM." },
+          { x: 0, y: 1.45, w: 4.1, h: 1.0, color: "green", n: 4, title: "The LLM corrects it. Pass!", text: "\"... we would like to offer you a refund of **Rs. 799** ...\"" },
+        ], arrows: [{ from: [4.15, 0.5], to: [4.85, 0.5] }, { from: [6.95, 1.04], to: [6.95, 1.41] }, { from: [4.85, 1.95], to: [4.15, 1.95] }] },
+        point("In code this is REASK. We allow one retry, so it can't go on forever."),
+        { type: "text", size: 11, color: "slate", gapBefore: 0.1, text: "For the demo, our prompt asks for the wrong amount on purpose." },
       ],
     },
     {
