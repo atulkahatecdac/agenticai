@@ -8,7 +8,7 @@
         "width": 560
       },
       "id": "ab5ed9fe-dca6-4f82-9c82-aeed296d343b",
-      "name": "Note",
+      "name": "Note (Sticky Note)",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -27,7 +27,7 @@
         }
       },
       "id": "269348c0-6fda-4deb-8e36-1a10f36ece34",
-      "name": "Every Day at 7 PM",
+      "name": "Every Day at 7 PM (Schedule Trigger)",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
       "position": [
@@ -51,7 +51,7 @@
         "options": {}
       },
       "id": "585a6a24-9d06-413b-9507-b1d0d3d8def6",
-      "name": "Get Sales Rows",
+      "name": "Get Sales Rows (Google Sheets)",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
@@ -84,7 +84,7 @@
         "options": {}
       },
       "id": "be83f032-4661-4ed5-a40b-1f61fbaaa3dd",
-      "name": "Only Today",
+      "name": "Only Today (Filter)",
       "type": "n8n-nodes-base.filter",
       "typeVersion": 2.2,
       "position": [
@@ -109,7 +109,7 @@
         "options": {}
       },
       "id": "891c4f90-1b96-4fe4-ab4c-2517499516e4",
-      "name": "Total and Count",
+      "name": "Total and Count (Summarize)",
       "type": "n8n-nodes-base.summarize",
       "typeVersion": 1.1,
       "position": [
@@ -128,7 +128,7 @@
         }
       },
       "id": "c89ee23e-9773-43d2-a131-bb18b1838375",
-      "name": "Summary Email",
+      "name": "Summary Email (Gmail)",
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.1,
       "position": [
@@ -139,44 +139,44 @@
     }
   ],
   "connections": {
-    "Every Day at 7 PM": {
+    "Every Day at 7 PM (Schedule Trigger)": {
       "main": [
         [
           {
-            "node": "Get Sales Rows",
+            "node": "Get Sales Rows (Google Sheets)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Get Sales Rows": {
+    "Get Sales Rows (Google Sheets)": {
       "main": [
         [
           {
-            "node": "Only Today",
+            "node": "Only Today (Filter)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Only Today": {
+    "Only Today (Filter)": {
       "main": [
         [
           {
-            "node": "Total and Count",
+            "node": "Total and Count (Summarize)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Total and Count": {
+    "Total and Count (Summarize)": {
       "main": [
         [
           {
-            "node": "Summary Email",
+            "node": "Summary Email (Gmail)",
             "type": "main",
             "index": 0
           }

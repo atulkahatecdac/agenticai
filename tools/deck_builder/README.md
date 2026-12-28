@@ -42,7 +42,7 @@ powershell -ExecutionPolicy Bypass -File tools\deck_builder\tools\render.ps1 -De
 |---|---|
 | `build.js` | `node build.js <deckDir>`: reads `<deckDir>/deck.config.js` and `<deckDir>/content/*.js`, writes the deck. |
 | `lib/theme.js` | Colours, fonts and slide geometry. |
-| `lib/blocks.js` | Content blocks: `text`, `bullets`, `icons`, `steps`, `cards`, `tiles`, `flow`, `tree`, `chain`, `code`, `table`, `compare`, `callout`, `image`, `cols`, `heading`, `trace`. |
+| `lib/blocks.js` | Content blocks: `text`, `bullets`, `icons`, `steps`, `cards`, `tiles`, `flow`, `tree`, `chain`, `code`, `table`, `compare`, `callout`, `image`, `cols`, `heading`, `trace`, `diagram`. |
 | `lib/slides.js` | Slide kinds: `cover`, `map`, `opener`, `content` (default), `explainer`, `image`, `summary`. |
 | `lib/icons.js`, `lib/text.js` | Icon rendering and text measurement. |
 | `assets/` | Infographics used by more than one deck. |
@@ -112,5 +112,9 @@ the PGP course 4 deck doesn't). Image slides placed with `box` keep their hand-m
   Keep images as palette PNGs (sharp `png({ palette: true })`) so the decks stay small.
 - `tree` connects every box in a row to every box in the next row. That suits fan-out (1 → n) and join
   (n → 1); for anything else (n → n) use a `table` or several `chain`s instead.
+- `diagram` places coloured outlined boxes and arrows by hand (inches from the block's top-left corner), for a
+  picture no other block can draw: `{ type: "diagram", h, boxes: [{ x, y, w, h, color, n, title, text }], arrows:
+  [{ from: [x, y], to: [x, y], label }] }`. Colours: blue, green, orange, purple, red, teal, navy; `solid: true`
+  fills the box. Examples: `14_advanced/deck_builder/content/16_guardrails.js`.
 - Code shown on a slide should match the demo script it names.
 - Each deck's README says what its DEMO paths are relative to.

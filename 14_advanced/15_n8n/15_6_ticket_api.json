@@ -8,7 +8,7 @@
         "width": 560
       },
       "id": "f58aa5ec-48c9-4e0b-a79a-c517de02ece0",
-      "name": "Note",
+      "name": "Note (Sticky Note)",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -24,7 +24,7 @@
         "options": {}
       },
       "id": "89019627-c602-4749-a8d8-78cd03749704",
-      "name": "New Ticket",
+      "name": "New Ticket (Webhook)",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
@@ -67,7 +67,7 @@
         "options": {}
       },
       "id": "57e95580-65c5-4010-a425-470ef05997fe",
-      "name": "Make Ticket",
+      "name": "Make Ticket (Edit Fields)",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
@@ -85,7 +85,7 @@
         "options": {}
       },
       "id": "595e2b78-e8cc-4b4f-9db1-b23fe8b89505",
-      "name": "Save to MySQL",
+      "name": "Save to MySQL (MySQL)",
       "type": "n8n-nodes-base.mySql",
       "typeVersion": 2.5,
       "position": [
@@ -96,13 +96,13 @@
     {
       "parameters": {
         "respondWith": "json",
-        "responseBody": "={{ { \"status\": \"created\", \"ticket_id\": $('Make Ticket').item.json.ticket_id } }}",
+        "responseBody": "={{ { \"status\": \"created\", \"ticket_id\": $('Make Ticket (Edit Fields)').item.json.ticket_id } }}",
         "options": {
           "responseCode": 201
         }
       },
       "id": "40cfd850-d45d-4525-9a77-7b98bddc803d",
-      "name": "Reply",
+      "name": "Reply (Respond to Webhook)",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
       "position": [
@@ -112,33 +112,33 @@
     }
   ],
   "connections": {
-    "New Ticket": {
+    "New Ticket (Webhook)": {
       "main": [
         [
           {
-            "node": "Make Ticket",
+            "node": "Make Ticket (Edit Fields)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Make Ticket": {
+    "Make Ticket (Edit Fields)": {
       "main": [
         [
           {
-            "node": "Save to MySQL",
+            "node": "Save to MySQL (MySQL)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Save to MySQL": {
+    "Save to MySQL (MySQL)": {
       "main": [
         [
           {
-            "node": "Reply",
+            "node": "Reply (Respond to Webhook)",
             "type": "main",
             "index": 0
           }

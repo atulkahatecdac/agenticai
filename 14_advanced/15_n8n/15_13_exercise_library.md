@@ -1,7 +1,7 @@
 # Exercise – module 15 (case study: WorldReads Library)
 
 No solution is given. Build these workflows in your own n8n, with the setup from this module's README.
-Each problem uses the same nodes as one of the examples 15_1 to 15_8, so look back at that example when you
+Each problem uses the same nodes as one of the examples 15_1 to 15_12, so look back at that example when you
 get stuck. The library has branches in London, New York and Tokyo; money is in dollars.
 
 ## Problem 1 – "Suggest a book" form (like 15_1)
@@ -34,5 +34,21 @@ with `{ "status": "renewed", "new_due_date": "..." }`, 14 days from today. Call 
 
 Emails to the library are sorted by AI into **Praise**, **Complaint**, **Book request** or **Junk**. Give each
 email its Gmail label and add a row to a sheet tab **Library-Email-Log**. Write four test emails of your own.
+
+## Problem 7 – approve expensive book orders (like 15_10)
+
+An "Order a book for the library" form: name, email, title, price. Up to $50 is ordered at once. Over $50, the head
+librarian gets an email with Approve and Decline buttons. Save every order and its status in a MySQL table `orders`.
+
+## Problem 8 – a library helper that searches ChromaDB (like 15_11)
+
+Upload `library_case/library_faq.csv` into a ChromaDB collection `library_faq` (check its column names first). Then
+build a chat with an AI agent that has the FAQ search as its tool. Test one question it must search for, and one
+greeting where it should not.
+
+## Problem 9 – guardrails for the library helper (like 15_12)
+
+Members sometimes type their phone number or email in the chat: hide both. Stop attacks before the agent runs. The
+agent knows the staff door code DOOR-77: it must never appear in an answer. Write four test messages of your own.
 
 Export your workflows as JSON (without credentials) next to this file when you are done.

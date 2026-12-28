@@ -8,7 +8,7 @@
         "width": 560
       },
       "id": "16526a0e-556e-4c50-bceb-eebc98c8dccf",
-      "name": "Note",
+      "name": "Note (Sticky Note)",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -64,7 +64,7 @@
         }
       },
       "id": "2ae38edf-ddac-4c64-9661-99250da8b934",
-      "name": "Lead Form",
+      "name": "Lead Form (n8n Form Trigger)",
       "type": "n8n-nodes-base.formTrigger",
       "typeVersion": 2.2,
       "position": [
@@ -113,7 +113,7 @@
         "options": {}
       },
       "id": "c85e10df-4cba-4e2f-a605-14c187301c18",
-      "name": "Tidy Up",
+      "name": "Tidy Up (Edit Fields)",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
@@ -131,7 +131,7 @@
         "options": {}
       },
       "id": "f61d031d-5b92-442d-bbfd-9c96adcd5e3c",
-      "name": "Save to MySQL",
+      "name": "Save to MySQL (MySQL)",
       "type": "n8n-nodes-base.mySql",
       "typeVersion": 2.5,
       "position": [
@@ -154,7 +154,7 @@
                 "conditions": [
                   {
                     "id": "381c255d-04b9-4c99-8d30-ec01b289773c",
-                    "leftValue": "={{ $('Tidy Up').item.json.segment }}",
+                    "leftValue": "={{ $('Tidy Up (Edit Fields)').item.json.segment }}",
                     "rightValue": "hot",
                     "operator": {
                       "type": "string",
@@ -178,7 +178,7 @@
                 "conditions": [
                   {
                     "id": "17b8ffc3-eb31-486b-88d9-8b48ef628795",
-                    "leftValue": "={{ $('Tidy Up').item.json.segment }}",
+                    "leftValue": "={{ $('Tidy Up (Edit Fields)').item.json.segment }}",
                     "rightValue": "warm",
                     "operator": {
                       "type": "string",
@@ -202,7 +202,7 @@
                 "conditions": [
                   {
                     "id": "02d4c887-a296-44d1-a9d3-04086a65e30c",
-                    "leftValue": "={{ $('Tidy Up').item.json.segment }}",
+                    "leftValue": "={{ $('Tidy Up (Edit Fields)').item.json.segment }}",
                     "rightValue": "cold",
                     "operator": {
                       "type": "string",
@@ -220,7 +220,7 @@
         "options": {}
       },
       "id": "8d94147b-c2b6-4888-9ef7-ea6344b5fe8e",
-      "name": "Hot, Warm or Cold?",
+      "name": "Hot, Warm or Cold? (Switch)",
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
       "position": [
@@ -230,16 +230,16 @@
     },
     {
       "parameters": {
-        "sendTo": "={{ $('Tidy Up').item.json.email }}",
-        "subject": "=Thanks for your interest, {{ $('Tidy Up').item.json.name }}",
+        "sendTo": "={{ $('Tidy Up (Edit Fields)').item.json.email }}",
+        "subject": "=Thanks for your interest, {{ $('Tidy Up (Edit Fields)').item.json.name }}",
         "emailType": "text",
-        "message": "=Hi {{ $('Tidy Up').item.json.name }},\n\nThank you for contacting our shop.\n\nOur sales manager will call you today.\n\nRegards,\nThe Sales Team\n",
+        "message": "=Hi {{ $('Tidy Up (Edit Fields)').item.json.name }},\n\nThank you for contacting our shop.\n\nOur sales manager will call you today.\n\nRegards,\nThe Sales Team\n",
         "options": {
           "appendAttribution": false
         }
       },
       "id": "c3190bbc-3588-4409-8381-b1610f3ca399",
-      "name": "Email Hot",
+      "name": "Email Hot (Gmail)",
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.1,
       "position": [
@@ -250,16 +250,16 @@
     },
     {
       "parameters": {
-        "sendTo": "={{ $('Tidy Up').item.json.email }}",
-        "subject": "=Thanks for your interest, {{ $('Tidy Up').item.json.name }}",
+        "sendTo": "={{ $('Tidy Up (Edit Fields)').item.json.email }}",
+        "subject": "=Thanks for your interest, {{ $('Tidy Up (Edit Fields)').item.json.name }}",
         "emailType": "text",
-        "message": "=Hi {{ $('Tidy Up').item.json.name }},\n\nThank you for contacting our shop.\n\nHere is our price list: https://example.com/prices.pdf. We will follow up this week.\n\nRegards,\nThe Sales Team\n",
+        "message": "=Hi {{ $('Tidy Up (Edit Fields)').item.json.name }},\n\nThank you for contacting our shop.\n\nHere is our price list: https://example.com/prices.pdf. We will follow up this week.\n\nRegards,\nThe Sales Team\n",
         "options": {
           "appendAttribution": false
         }
       },
       "id": "c2e26653-48c2-4b61-8b0a-e387675ef3dc",
-      "name": "Email Warm",
+      "name": "Email Warm (Gmail)",
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.1,
       "position": [
@@ -270,16 +270,16 @@
     },
     {
       "parameters": {
-        "sendTo": "={{ $('Tidy Up').item.json.email }}",
-        "subject": "=Thanks for your interest, {{ $('Tidy Up').item.json.name }}",
+        "sendTo": "={{ $('Tidy Up (Edit Fields)').item.json.email }}",
+        "subject": "=Thanks for your interest, {{ $('Tidy Up (Edit Fields)').item.json.name }}",
         "emailType": "text",
-        "message": "=Hi {{ $('Tidy Up').item.json.name }},\n\nThank you for contacting our shop.\n\nYou are now on our monthly newsletter with offers.\n\nRegards,\nThe Sales Team\n",
+        "message": "=Hi {{ $('Tidy Up (Edit Fields)').item.json.name }},\n\nThank you for contacting our shop.\n\nYou are now on our monthly newsletter with offers.\n\nRegards,\nThe Sales Team\n",
         "options": {
           "appendAttribution": false
         }
       },
       "id": "76b513bc-18ea-4673-822b-21d20574dc1b",
-      "name": "Email Cold",
+      "name": "Email Cold (Gmail)",
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.1,
       "position": [
@@ -290,58 +290,58 @@
     }
   ],
   "connections": {
-    "Lead Form": {
+    "Lead Form (n8n Form Trigger)": {
       "main": [
         [
           {
-            "node": "Tidy Up",
+            "node": "Tidy Up (Edit Fields)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Tidy Up": {
+    "Tidy Up (Edit Fields)": {
       "main": [
         [
           {
-            "node": "Save to MySQL",
+            "node": "Save to MySQL (MySQL)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Save to MySQL": {
+    "Save to MySQL (MySQL)": {
       "main": [
         [
           {
-            "node": "Hot, Warm or Cold?",
+            "node": "Hot, Warm or Cold? (Switch)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Hot, Warm or Cold?": {
+    "Hot, Warm or Cold? (Switch)": {
       "main": [
         [
           {
-            "node": "Email Hot",
+            "node": "Email Hot (Gmail)",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Email Warm",
+            "node": "Email Warm (Gmail)",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Email Cold",
+            "node": "Email Cold (Gmail)",
             "type": "main",
             "index": 0
           }

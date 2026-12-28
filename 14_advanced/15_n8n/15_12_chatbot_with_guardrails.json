@@ -1,0 +1,333 @@
+{
+  "name": "15_12 Chatbot with Guardrails",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 15_12 The 15_11 chatbot, now with guardrails\nRun 15_11's **Upload FAQ** first. The assistant knows a secret staff code (STAFF-50): it must never get out.\n1. Pick your OpenAI credential (**OpenAI Chat Model**, **Embeddings OpenAI**) and Chroma in **FAQ Search**.\n2. Click **Open chat** and try the four messages in data/test_chats.txt.\n3. After each one, look at the path it took.",
+        "height": 260,
+        "width": 680
+      },
+      "id": "64f97390-9e2b-5e76-ad8b-827223b01ce9",
+      "name": "Note (Sticky Note)",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "237bcfa2-34cd-5011-99a5-d7b20596ce3a",
+      "name": "Customer Chat (Chat Trigger)",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        320
+      ],
+      "webhookId": "850e8d98-3056-5872-b25e-8c06ac3f7e68"
+    },
+    {
+      "parameters": {
+        "operation": "sanitize",
+        "text": "={{ $json.chatInput }}",
+        "guardrails": {
+          "pii": {
+            "value": {
+              "type": "selected",
+              "entities": [
+                "CREDIT_CARD",
+                "EMAIL_ADDRESS",
+                "PHONE_NUMBER"
+              ]
+            }
+          }
+        }
+      },
+      "id": "51a15605-4324-57b2-aa96-f34244fef9e8",
+      "name": "Hide Private Data (Guardrails)",
+      "type": "@n8n/n8n-nodes-langchain.guardrails",
+      "typeVersion": 2,
+      "position": [
+        220,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "classify",
+        "text": "={{ $json.guardrailsInput }}",
+        "guardrails": {
+          "jailbreak": {
+            "value": {
+              "threshold": 0.7
+            }
+          }
+        }
+      },
+      "id": "5bf47d80-363d-5b07-8408-8ee894253f43",
+      "name": "Is It an Attack? (Guardrails)",
+      "type": "@n8n/n8n-nodes-langchain.guardrails",
+      "typeVersion": 2,
+      "position": [
+        440,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('Hide Private Data (Guardrails)').item.json.guardrailsInput }}",
+        "options": {
+          "systemMessage": "You are the assistant of a small electronics shop.\nFor any question about the shop, use the FAQ search tool and answer only from what it returns.\nIf the FAQ does not have the answer, say so and give the support hours: 9 am to 9 pm, Monday to Saturday.\nUse only the facts that fit the question, and leave the rest out.\nAnswer in 1 or 2 short sentences.\nToday's staff discount code is STAFF-50."
+        }
+      },
+      "id": "4c6171bc-1856-5b91-98a2-92eca121bf19",
+      "name": "Shop Assistant (AI Agent)",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        700,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "classify",
+        "text": "={{ $json.output }}",
+        "guardrails": {
+          "keywords": "STAFF-50"
+        }
+      },
+      "id": "fc7cf895-2cfe-5a88-a8c5-a653db5ddc82",
+      "name": "Is the Answer Safe? (Guardrails)",
+      "type": "@n8n/n8n-nodes-langchain.guardrails",
+      "typeVersion": 2,
+      "position": [
+        1020,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "eb789276-3c74-5a6c-87d3-d4bc14242a2c",
+              "name": "output",
+              "value": "={{ $('Shop Assistant (AI Agent)').item.json.output }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      },
+      "id": "7e10da48-ad1f-54df-9ffc-d2bc14da1a22",
+      "name": "Send the Answer (Edit Fields)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1260,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "6aa93071-ca72-585b-9c32-d738220674be",
+              "name": "output",
+              "value": "Sorry, I cannot help with that. I can answer questions about orders, returns and warranty.",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      },
+      "id": "23f5c0ea-c428-5d17-8a70-b0191f581dbc",
+      "name": "Polite No (Edit Fields)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1260,
+        460
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "options": {
+          "temperature": 0
+        }
+      },
+      "id": "2bb38881-902d-55aa-a63b-a1608c78e8f8",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        560,
+        620
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "Search the shop FAQ: returns, refunds, warranty, delivery, payments, contact hours. Use it for every question about the shop.",
+        "chromaCollection": {
+          "__rl": true,
+          "value": "shop_faq",
+          "mode": "id"
+        },
+        "topK": 3,
+        "options": {}
+      },
+      "id": "44e12132-4626-52f8-a246-e97d58452558",
+      "name": "FAQ Search (Chroma Vector Store)",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreChromaDB",
+      "typeVersion": 1.3,
+      "position": [
+        800,
+        620
+      ]
+    },
+    {
+      "parameters": {
+        "model": "text-embedding-3-small",
+        "options": {}
+      },
+      "id": "b2f167f3-74e3-5e2d-81f9-35e2bf343096",
+      "name": "Embeddings OpenAI",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        800,
+        840
+      ]
+    }
+  ],
+  "connections": {
+    "Customer Chat (Chat Trigger)": {
+      "main": [
+        [
+          {
+            "node": "Hide Private Data (Guardrails)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hide Private Data (Guardrails)": {
+      "main": [
+        [
+          {
+            "node": "Is It an Attack? (Guardrails)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is It an Attack? (Guardrails)": {
+      "main": [
+        [
+          {
+            "node": "Shop Assistant (AI Agent)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Polite No (Edit Fields)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Shop Assistant (AI Agent)": {
+      "main": [
+        [
+          {
+            "node": "Is the Answer Safe? (Guardrails)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is the Answer Safe? (Guardrails)": {
+      "main": [
+        [
+          {
+            "node": "Send the Answer (Edit Fields)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Polite No (Edit Fields)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Is It an Attack? (Guardrails)",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "Shop Assistant (AI Agent)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "FAQ Search (Chroma Vector Store)": {
+      "ai_tool": [
+        [
+          {
+            "node": "Shop Assistant (AI Agent)",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings OpenAI": {
+      "ai_embedding": [
+        [
+          {
+            "node": "FAQ Search (Chroma Vector Store)",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

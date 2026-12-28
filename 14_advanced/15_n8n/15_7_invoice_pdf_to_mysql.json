@@ -8,7 +8,7 @@
         "width": 560
       },
       "id": "29a64121-4468-4f87-9caf-5a27e565f657",
-      "name": "Note",
+      "name": "Note (Sticky Note)",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -36,7 +36,7 @@
         }
       },
       "id": "4bdb9aaf-9bf3-40cf-b895-0a65ef9d5b6b",
-      "name": "Upload Form",
+      "name": "Upload Form (n8n Form Trigger)",
       "type": "n8n-nodes-base.formTrigger",
       "typeVersion": 2.2,
       "position": [
@@ -52,7 +52,7 @@
         "options": {}
       },
       "id": "6e4c6340-cac0-49d9-ad19-0c03b0a7315b",
-      "name": "PDF to Text",
+      "name": "PDF to Text (Extract from File)",
       "type": "n8n-nodes-base.extractFromFile",
       "typeVersion": 1,
       "position": [
@@ -100,7 +100,7 @@
         "options": {}
       },
       "id": "dfff321c-d350-414e-b8e7-f74257d8bb93",
-      "name": "Read the Invoice",
+      "name": "Read the Invoice (Information Extractor)",
       "type": "@n8n/n8n-nodes-langchain.informationExtractor",
       "typeVersion": 1.1,
       "position": [
@@ -164,7 +164,7 @@
         "options": {}
       },
       "id": "3e57ee4e-70ce-4420-8675-56237794c6c4",
-      "name": "Save to MySQL",
+      "name": "Save to MySQL (MySQL)",
       "type": "n8n-nodes-base.mySql",
       "typeVersion": 2.5,
       "position": [
@@ -176,10 +176,10 @@
       "parameters": {
         "operation": "completion",
         "completionTitle": "Invoice saved",
-        "completionMessage": "=Saved invoice {{ $('Read the Invoice').item.json.output.invoice_number }} from {{ $('Read the Invoice').item.json.output.vendor }}: {{ $('Read the Invoice').item.json.output.currency }} {{ $('Read the Invoice').item.json.output.total }}."
+        "completionMessage": "=Saved invoice {{ $('Read the Invoice (Information Extractor)').item.json.output.invoice_number }} from {{ $('Read the Invoice (Information Extractor)').item.json.output.vendor }}: {{ $('Read the Invoice (Information Extractor)').item.json.output.currency }} {{ $('Read the Invoice (Information Extractor)').item.json.output.total }}."
       },
       "id": "21dbc5de-1ae6-4bcf-bf64-d8e4d09ebb3c",
-      "name": "Done Page",
+      "name": "Done Page (n8n Form)",
       "type": "n8n-nodes-base.form",
       "typeVersion": 1,
       "position": [
@@ -190,22 +190,22 @@
     }
   ],
   "connections": {
-    "Upload Form": {
+    "Upload Form (n8n Form Trigger)": {
       "main": [
         [
           {
-            "node": "PDF to Text",
+            "node": "PDF to Text (Extract from File)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "PDF to Text": {
+    "PDF to Text (Extract from File)": {
       "main": [
         [
           {
-            "node": "Read the Invoice",
+            "node": "Read the Invoice (Information Extractor)",
             "type": "main",
             "index": 0
           }
@@ -216,29 +216,29 @@
       "ai_languageModel": [
         [
           {
-            "node": "Read the Invoice",
+            "node": "Read the Invoice (Information Extractor)",
             "type": "ai_languageModel",
             "index": 0
           }
         ]
       ]
     },
-    "Read the Invoice": {
+    "Read the Invoice (Information Extractor)": {
       "main": [
         [
           {
-            "node": "Save to MySQL",
+            "node": "Save to MySQL (MySQL)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Save to MySQL": {
+    "Save to MySQL (MySQL)": {
       "main": [
         [
           {
-            "node": "Done Page",
+            "node": "Done Page (n8n Form)",
             "type": "main",
             "index": 0
           }

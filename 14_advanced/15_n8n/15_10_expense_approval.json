@@ -1,0 +1,350 @@
+{
+  "name": "15_10 Expense Approval",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 15_10 Expense approval (human in the loop)\nUp to $500: approved at once. Over $500: the workflow **stops and waits** for the manager.\n1. **Ask the Manager**: change manager@example.com to your own address.\n2. Pick your Gmail credential in the three email nodes, MySQL in the two **Save** nodes (table expenses).\n3. **Execute workflow**, fill in the form with $80. Run it again with $900 and click a button in the email.",
+        "height": 240,
+        "width": 760
+      },
+      "id": "1bf1cdb1-04ea-5ddb-af1b-35d8c04fbbc4",
+      "name": "Note (Sticky Note)",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "formTitle": "Expense Claim",
+        "formDescription": "Shop staff: claim back money you spent for work.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Email",
+              "fieldType": "email",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Item",
+              "placeholder": "e.g. Office chair",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Amount",
+              "fieldType": "number",
+              "placeholder": "in dollars",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {
+          "path": "expense",
+          "respondWithOptions": {
+            "values": {
+              "formSubmittedText": "Thank you! You will get an email with the answer."
+            }
+          }
+        }
+      },
+      "id": "f4c0cc5a-54b9-5e17-b81c-125a7729b1bd",
+      "name": "Expense Form (n8n Form Trigger)",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        320
+      ],
+      "webhookId": "ff00b2c8-13d0-5518-8bfd-e4e4b005f9b0"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "01413886-5516-52e6-b239-0138c7aff34e",
+              "name": "claim_id",
+              "value": "=EX-{{ $now.toFormat('yyMMdd-HHmmss') }}",
+              "type": "string"
+            },
+            {
+              "id": "720216ef-07a3-5639-97a5-6c95950adda4",
+              "name": "name",
+              "value": "={{ $json.Name.trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "358beec5-75f1-58b6-a2ba-9c71e8b64a4c",
+              "name": "email",
+              "value": "={{ $json.Email.trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "9fb7d6ae-ab26-5e4f-87df-d7949fd304f9",
+              "name": "item",
+              "value": "={{ $json.Item }}",
+              "type": "string"
+            },
+            {
+              "id": "a3ecf3e2-eb7e-5331-bf1b-96d13f39f06a",
+              "name": "amount",
+              "value": "={{ $json.Amount }}",
+              "type": "number"
+            },
+            {
+              "id": "350ece98-9c2d-5b3a-b169-cb16bbce0ce8",
+              "name": "status",
+              "value": "={{ $json.Amount > 500 ? 'waiting' : 'approved' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      },
+      "id": "ba9d40d2-9968-58ff-880e-d2560a64e725",
+      "name": "Make Claim (Edit Fields)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "table": {
+          "__rl": true,
+          "value": "expenses",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "c39afa68-97fb-5307-9b0c-d2b800199368",
+      "name": "Save Claim (MySQL)",
+      "type": "n8n-nodes-base.mySql",
+      "typeVersion": 2.5,
+      "position": [
+        440,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "5d9fd577-a422-55a4-b892-b2d98ef7762a",
+              "leftValue": "={{ $('Make Claim (Edit Fields)').item.json.amount }}",
+              "rightValue": 500,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "476a6eeb-a3e8-56a5-a275-1a81639e500e",
+      "name": "Over $500? (If)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "sendTo": "manager@example.com",
+        "subject": "=Please approve: ${{ $('Make Claim (Edit Fields)').item.json.amount }} for {{ $('Make Claim (Edit Fields)').item.json.name }}",
+        "message": "={{ $('Make Claim (Edit Fields)').item.json.name }} spent ${{ $('Make Claim (Edit Fields)').item.json.amount }} on: {{ $('Make Claim (Edit Fields)').item.json.item }}.\nClaim {{ $('Make Claim (Edit Fields)').item.json.claim_id }}. Do you approve it?",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double",
+            "approveLabel": "Approve",
+            "disapproveLabel": "Decline"
+          }
+        },
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "30ecf67b-8f31-5eda-a857-26599531d1a9",
+      "name": "Ask the Manager (Gmail)",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        900,
+        200
+      ],
+      "webhookId": "a1ff562e-cac3-5a04-b0f2-a036c3b7d1a0"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "table": {
+          "__rl": true,
+          "value": "expenses",
+          "mode": "name"
+        },
+        "dataMode": "defineBelow",
+        "columnToMatchOn": "claim_id",
+        "valueToMatchOn": "={{ $('Make Claim (Edit Fields)').item.json.claim_id }}",
+        "valuesToSend": {
+          "values": [
+            {
+              "column": "status",
+              "value": "={{ $json.data.approved ? 'approved' : 'declined' }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "6c0e5713-9281-5c42-81c4-87f8c80b0412",
+      "name": "Save the Answer (MySQL)",
+      "type": "n8n-nodes-base.mySql",
+      "typeVersion": 2.5,
+      "position": [
+        1120,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Make Claim (Edit Fields)').item.json.email }}",
+        "subject": "=Your expense was {{ $('Ask the Manager (Gmail)').item.json.data.approved ? 'approved' : 'declined' }}",
+        "emailType": "text",
+        "message": "=Hi {{ $('Make Claim (Edit Fields)').item.json.name }},\n\nYour manager has {{ $('Ask the Manager (Gmail)').item.json.data.approved ? 'approved' : 'declined' }} your claim {{ $('Make Claim (Edit Fields)').item.json.claim_id }}: {{ $('Make Claim (Edit Fields)').item.json.item }}, ${{ $('Make Claim (Edit Fields)').item.json.amount }}.\n\nAccounts Team\n",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "518eba4d-3aa8-5f9b-8cfe-2642fad129e7",
+      "name": "Email the Answer (Gmail)",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1340,
+        200
+      ],
+      "webhookId": "df74ed8d-a057-5488-ba14-57554f7656eb"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Make Claim (Edit Fields)').item.json.email }}",
+        "subject": "=Your expense was approved",
+        "emailType": "text",
+        "message": "=Hi {{ $('Make Claim (Edit Fields)').item.json.name }},\n\nYour claim {{ $('Make Claim (Edit Fields)').item.json.claim_id }} is approved: {{ $('Make Claim (Edit Fields)').item.json.item }}, ${{ $('Make Claim (Edit Fields)').item.json.amount }}.\nClaims up to $500 do not need a manager.\n\nAccounts Team\n",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "e61c2074-deef-51e0-9cab-8887a0331c12",
+      "name": "Email: Approved at Once (Gmail)",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        900,
+        460
+      ],
+      "webhookId": "9ca772cc-c092-5330-a415-45464a40c1db"
+    }
+  ],
+  "connections": {
+    "Expense Form (n8n Form Trigger)": {
+      "main": [
+        [
+          {
+            "node": "Make Claim (Edit Fields)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Make Claim (Edit Fields)": {
+      "main": [
+        [
+          {
+            "node": "Save Claim (MySQL)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Claim (MySQL)": {
+      "main": [
+        [
+          {
+            "node": "Over $500? (If)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Over $500? (If)": {
+      "main": [
+        [
+          {
+            "node": "Ask the Manager (Gmail)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Email: Approved at Once (Gmail)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask the Manager (Gmail)": {
+      "main": [
+        [
+          {
+            "node": "Save the Answer (MySQL)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save the Answer (MySQL)": {
+      "main": [
+        [
+          {
+            "node": "Email the Answer (Gmail)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

@@ -456,6 +456,45 @@ B.trace = {
   },
 };
 
+// Free-form diagram: coloured outlined boxes and arrows placed by hand, all editable in PowerPoint.
+//   h: height; boxes: [{ x, y, w, h, color, n | icon, title, text | code, size, align, solid }]
+//   arrows: [{ from: [x, y], to: [x, y], color, label, labelW }]   (inches from the block's top-left corner)
+const HUES = {
+  blue: ["2E75B6", "EAF3FB"], green: ["2E8B57", "EAF6EE"], orange: ["D98218", "FEF5E7"],
+  purple: ["6B4FA0", "F2EEF9"], red: ["C93A4B", "FDECEE"], teal: ["1A7F8E", "E8F5F6"], navy: [C.navy, C.white],
+};
+B.diagram = {
+  measure: (b) => b.h,
+  render: async (ctx, b, x, y) => {
+    const s = ctx.slide;
+    for (const a of b.arrows || []) {
+      const col = a.color ? HUES[a.color][0] : C.navy;
+      arrow(s, x + a.from[0], y + a.from[1], x + a.to[0], y + a.to[1], col);
+      if (a.label) {
+        const flat = a.from[1] === a.to[1], lw = a.labelW || 0.9;
+        const lx = flat ? x + (a.from[0] + a.to[0]) / 2 - lw / 2 : x + (a.from[0] + a.to[0]) / 2 + (a.from[0] === a.to[0] ? 0.08 : 0.17);
+        const ly = flat ? y + a.from[1] - 0.24 : y + (a.from[1] + a.to[1]) / 2 - 0.11;
+        text(s, a.label, { x: lx, y: ly, w: lw, h: 0.22, fontSize: 11, bold: true, color: col, align: flat ? "center" : "left", valign: "middle" });
+      }
+    }
+    for (const it of b.boxes) {
+      const [line, pale] = HUES[it.color || "navy"], bx = x + it.x, by = y + it.y, pad = 0.12, size = it.size || 12;
+      s.addShape("roundRect", { x: bx, y: by, w: it.w, h: it.h, fill: { color: it.solid ? line : pale }, line: { color: line, width: 1.25 }, rectRadius: 0.07 });
+      const ink = it.solid ? C.white : C.navy, badge = it.n != null || it.icon, d = 0.32, ts = it.titleSize || 13;
+      const body = it.text || it.code, tw = it.w - pad * 2 - (badge ? d + 0.1 : 0);
+      const th = it.title ? Math.max(badge ? d : 0, textH(it.title, ts, tw)) : 0;
+      const ty = body ? by + 0.09 : by + (it.h - th) / 2;
+      if (badge) await circle(s, bx + pad, ty + (th - d) / 2, d, it.solid ? C.navy : line, it.icon, it.n);
+      if (it.title) text(s, it.title, { x: bx + pad + (badge ? d + 0.1 : 0), y: ty, w: tw, h: th, fontSize: ts, bold: true, color: it.solid ? C.white : line, valign: "middle", align: badge ? "left" : it.align || "left" });
+      if (!body) continue;
+      const cy = it.title ? ty + th + 0.06 : by + 0.06, room = by + it.h - 0.05 - cy, font = it.code ? F.trace : F.body;
+      const need = textH(body, size, it.w - pad * 2, font);
+      if (need > room + 0.03) ctx.warn(`diagram box "${(it.title || body).slice(0, 30)}" needs ${need.toFixed(2)}" (has ${room.toFixed(2)}")`);
+      text(s, body, { x: bx + pad, y: cy, w: it.w - pad * 2, h: room, fontSize: size, color: ink, fontFace: font, align: it.align || "left", valign: it.title ? "top" : "middle" });
+    }
+  },
+};
+
 // Side-by-side columns of blocks inside a column.
 B.cols = {
   measure: (b, w) => {

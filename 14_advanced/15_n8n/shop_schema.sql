@@ -1,4 +1,4 @@
--- Module 15: the MySQL database for the n8n examples 15_3, 15_6, 15_7 and 15_9.
+-- Module 15: the MySQL database for the n8n examples 15_3, 15_6, 15_7, 15_9 and 15_10.
 -- Load it once (PowerShell, in 15_n8n/):
 --   Get-Content shop_schema.sql | docker exec -i mysql mysql -uroot -proot123
 -- Running it again deletes the shop database and starts with empty tables.
@@ -132,3 +132,14 @@ INSERT INTO journal (entry_no, entry_date, account_code, description, debit, cre
   (27, '2026-12-31', 1000, 'Loan interest',                         0,   150),
   (28, '2026-12-31', 2100, 'Pay back part of the loan',          1000,     0),
   (28, '2026-12-31', 1000, 'Pay back part of the loan',             0,  1000);
+
+-- 15_10 expense approval (status is waiting, approved or declined)
+CREATE TABLE expenses (
+  claim_id    VARCHAR(30) PRIMARY KEY,
+  name        VARCHAR(100),
+  email       VARCHAR(150),
+  item        VARCHAR(200),
+  amount      DECIMAL(10,2),
+  status      VARCHAR(10),
+  created_at  TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);

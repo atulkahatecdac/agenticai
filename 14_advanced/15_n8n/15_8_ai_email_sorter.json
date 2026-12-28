@@ -8,7 +8,7 @@
         "width": 600
       },
       "id": "72304553-98e3-4062-ba3b-ba4c4cf3b9ac",
-      "name": "Note",
+      "name": "Note (Sticky Note)",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -35,7 +35,7 @@
         "options": {}
       },
       "id": "e430be30-2f45-435d-99fa-1ac7a6ae6358",
-      "name": "New Email",
+      "name": "New Email (Gmail Trigger)",
       "type": "n8n-nodes-base.gmailTrigger",
       "typeVersion": 1.2,
       "position": [
@@ -69,7 +69,7 @@
         "options": {}
       },
       "id": "e67cb8dc-2e53-402a-9aaf-fdd3eba1d1fb",
-      "name": "Sort with AI",
+      "name": "Sort with AI (Text Classifier)",
       "type": "@n8n/n8n-nodes-langchain.textClassifier",
       "typeVersion": 1.1,
       "position": [
@@ -101,11 +101,11 @@
     {
       "parameters": {
         "operation": "addLabels",
-        "messageId": "={{ $('New Email').item.json.id }}",
+        "messageId": "={{ $('New Email (Gmail Trigger)').item.json.id }}",
         "labelIds": []
       },
       "id": "4afaac1d-543e-464a-a76b-7f8a57baa467",
-      "name": "Label Order",
+      "name": "Label Order (Gmail)",
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.1,
       "position": [
@@ -117,11 +117,11 @@
     {
       "parameters": {
         "operation": "addLabels",
-        "messageId": "={{ $('New Email').item.json.id }}",
+        "messageId": "={{ $('New Email (Gmail Trigger)').item.json.id }}",
         "labelIds": []
       },
       "id": "23603328-4d8e-4f3e-ba01-fb20e4a65311",
-      "name": "Label Support",
+      "name": "Label Support (Gmail)",
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.1,
       "position": [
@@ -133,11 +133,11 @@
     {
       "parameters": {
         "operation": "addLabels",
-        "messageId": "={{ $('New Email').item.json.id }}",
+        "messageId": "={{ $('New Email (Gmail Trigger)').item.json.id }}",
         "labelIds": []
       },
       "id": "58898ea4-6e1f-4b9b-938e-fafb17fd0b22",
-      "name": "Label Billing",
+      "name": "Label Billing (Gmail)",
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.1,
       "position": [
@@ -149,11 +149,11 @@
     {
       "parameters": {
         "operation": "addLabels",
-        "messageId": "={{ $('New Email').item.json.id }}",
+        "messageId": "={{ $('New Email (Gmail Trigger)').item.json.id }}",
         "labelIds": []
       },
       "id": "6fb62910-43ed-468f-b1db-f4883cb4ab65",
-      "name": "Label Junk",
+      "name": "Label Junk (Gmail)",
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.1,
       "position": [
@@ -179,8 +179,8 @@
           "mappingMode": "defineBelow",
           "value": {
             "Date": "={{ $now.toFormat('yyyy-MM-dd HH:mm') }}",
-            "From": "={{ $('New Email').item.json.From }}",
-            "Subject": "={{ $('New Email').item.json.Subject }}",
+            "From": "={{ $('New Email (Gmail Trigger)').item.json.From }}",
+            "Subject": "={{ $('New Email (Gmail Trigger)').item.json.Subject }}",
             "Category": "={{ $prevNode.name.replace('Label ', '') }}"
           },
           "matchingColumns": [],
@@ -226,7 +226,7 @@
         "options": {}
       },
       "id": "5b5d0b13-9b31-4891-a725-34a0b71bca46",
-      "name": "Log to Sheet",
+      "name": "Log to Sheet (Google Sheets)",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
@@ -236,87 +236,87 @@
     }
   ],
   "connections": {
-    "Sort with AI": {
+    "Sort with AI (Text Classifier)": {
       "main": [
         [
           {
-            "node": "Label Order",
+            "node": "Label Order (Gmail)",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Label Support",
+            "node": "Label Support (Gmail)",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Label Billing",
+            "node": "Label Billing (Gmail)",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Label Junk",
+            "node": "Label Junk (Gmail)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Label Order": {
+    "Label Order (Gmail)": {
       "main": [
         [
           {
-            "node": "Log to Sheet",
+            "node": "Log to Sheet (Google Sheets)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Label Support": {
+    "Label Support (Gmail)": {
       "main": [
         [
           {
-            "node": "Log to Sheet",
+            "node": "Log to Sheet (Google Sheets)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Label Billing": {
+    "Label Billing (Gmail)": {
       "main": [
         [
           {
-            "node": "Log to Sheet",
+            "node": "Log to Sheet (Google Sheets)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Label Junk": {
+    "Label Junk (Gmail)": {
       "main": [
         [
           {
-            "node": "Log to Sheet",
+            "node": "Log to Sheet (Google Sheets)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "New Email": {
+    "New Email (Gmail Trigger)": {
       "main": [
         [
           {
-            "node": "Sort with AI",
+            "node": "Sort with AI (Text Classifier)",
             "type": "main",
             "index": 0
           }
@@ -327,7 +327,7 @@
       "ai_languageModel": [
         [
           {
-            "node": "Sort with AI",
+            "node": "Sort with AI (Text Classifier)",
             "type": "ai_languageModel",
             "index": 0
           }

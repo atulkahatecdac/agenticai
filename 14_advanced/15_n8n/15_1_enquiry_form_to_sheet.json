@@ -8,7 +8,7 @@
         "width": 520
       },
       "id": "6fd3b465-3c81-4430-820b-121be7eceb40",
-      "name": "Note",
+      "name": "Note (Sticky Note)",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -69,7 +69,7 @@
         }
       },
       "id": "cba2cd09-a0f3-4a58-a9ea-b1cfa7b98e56",
-      "name": "Enquiry Form",
+      "name": "Enquiry Form (n8n Form Trigger)",
       "type": "n8n-nodes-base.formTrigger",
       "typeVersion": 2.2,
       "position": [
@@ -152,7 +152,7 @@
         "options": {}
       },
       "id": "4e648faf-3a40-4943-bade-4cc5ad808b71",
-      "name": "Add to Sheet",
+      "name": "Add to Sheet (Google Sheets)",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
@@ -162,11 +162,11 @@
     }
   ],
   "connections": {
-    "Enquiry Form": {
+    "Enquiry Form (n8n Form Trigger)": {
       "main": [
         [
           {
-            "node": "Add to Sheet",
+            "node": "Add to Sheet (Google Sheets)",
             "type": "main",
             "index": 0
           }

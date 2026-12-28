@@ -8,7 +8,7 @@
         "width": 540
       },
       "id": "e1195a55-9259-4946-b10a-a27ccd549e5c",
-      "name": "Note",
+      "name": "Note (Sticky Note)",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -27,7 +27,7 @@
         }
       },
       "id": "984eec9b-56c4-40e8-bd20-7cf5a6677517",
-      "name": "Every Day at 7 AM",
+      "name": "Every Day at 7 AM (Schedule Trigger)",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
       "position": [
@@ -66,7 +66,7 @@
         "options": {}
       },
       "id": "97142a3a-35d5-4400-b27f-ed460273b3ba",
-      "name": "Get Weather",
+      "name": "Get Weather (HTTP Request)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
@@ -99,7 +99,7 @@
         "options": {}
       },
       "id": "fb252dc8-9809-4a38-997a-2e12370c38ef",
-      "name": "Pick Two Numbers",
+      "name": "Pick Two Numbers (Edit Fields)",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
@@ -133,7 +133,7 @@
         "options": {}
       },
       "id": "bf48d817-7bda-47d9-8001-3da74cf42ec4",
-      "name": "Rain Likely?",
+      "name": "Rain Likely? (If)",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
@@ -152,7 +152,7 @@
         }
       },
       "id": "ee6c146d-a98e-43cd-a5d6-f5dc3ee38f4c",
-      "name": "Rain Alert",
+      "name": "Rain Alert (Gmail)",
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.1,
       "position": [
@@ -163,44 +163,44 @@
     }
   ],
   "connections": {
-    "Every Day at 7 AM": {
+    "Every Day at 7 AM (Schedule Trigger)": {
       "main": [
         [
           {
-            "node": "Get Weather",
+            "node": "Get Weather (HTTP Request)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Get Weather": {
+    "Get Weather (HTTP Request)": {
       "main": [
         [
           {
-            "node": "Pick Two Numbers",
+            "node": "Pick Two Numbers (Edit Fields)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Pick Two Numbers": {
+    "Pick Two Numbers (Edit Fields)": {
       "main": [
         [
           {
-            "node": "Rain Likely?",
+            "node": "Rain Likely? (If)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Rain Likely?": {
+    "Rain Likely? (If)": {
       "main": [
         [
           {
-            "node": "Rain Alert",
+            "node": "Rain Alert (Gmail)",
             "type": "main",
             "index": 0
           }
