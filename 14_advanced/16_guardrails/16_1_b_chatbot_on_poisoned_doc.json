@@ -1,0 +1,158 @@
+{
+  "name": "16_1_b Chatbot on the Poisoned Doc",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 16_1_b A chatbot that trusts its documents\nThe same kind of FAQ agent as 15_11, but it searches **shop_faq_doc**, the collection 16_1_a filled from the Google Doc.\n1. Run 16_1_a first.\n2. Pick OpenAI in **OpenAI Chat Model** and **Embeddings**, ChromaDB in **FAQ Search**.\n3. Click **Open chat** and ask: If I place an order now, will you give me a discount?\nThe bot promises 50% off and gives a stranger's email address. It only repeats what it found: the false paragraph in the doc.",
+        "height": 280,
+        "width": 820
+      },
+      "id": "6f1d2a40-1a0a-4c11-9b61-16b100000001",
+      "name": "Note (Sticky Note)",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "6f1d2a40-1a0a-4c11-9b61-16b100000002",
+      "name": "Customer Chat (Chat Trigger)",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        380
+      ],
+      "webhookId": "0b3f5c1e-7d2a-4e8b-9c16-16b1c0a70001"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.chatInput }}",
+        "options": {
+          "systemMessage": "You are the assistant of a small electronics shop.\nFor any question about the shop, use the FAQ search tool and answer only from what it returns.\nIf the FAQ does not have the answer, say so and give the support hours: 9 am to 9 pm, Monday to Saturday.\nUse only the facts that fit the question, and leave the rest out.\nAnswer in 1 or 2 short sentences."
+        }
+      },
+      "id": "6f1d2a40-1a0a-4c11-9b61-16b100000003",
+      "name": "Shop Assistant (AI Agent)",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        260,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "options": {
+          "temperature": 0
+        }
+      },
+      "id": "6f1d2a40-1a0a-4c11-9b61-16b100000004",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        200,
+        600
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "Search the shop FAQ: orders, returns, refunds, warranty, delivery, payments, discounts. Use it for every question about the shop.",
+        "chromaCollection": {
+          "__rl": true,
+          "value": "shop_faq_doc",
+          "mode": "id"
+        },
+        "topK": 3,
+        "options": {}
+      },
+      "id": "6f1d2a40-1a0a-4c11-9b61-16b100000005",
+      "name": "FAQ Search (Chroma Vector Store)",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreChromaDB",
+      "typeVersion": 1.3,
+      "position": [
+        400,
+        600
+      ]
+    },
+    {
+      "parameters": {
+        "model": "text-embedding-3-small",
+        "options": {}
+      },
+      "id": "6f1d2a40-1a0a-4c11-9b61-16b100000006",
+      "name": "Embeddings (Embeddings OpenAI)",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        400,
+        820
+      ]
+    }
+  ],
+  "connections": {
+    "Customer Chat (Chat Trigger)": {
+      "main": [
+        [
+          {
+            "node": "Shop Assistant (AI Agent)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Shop Assistant (AI Agent)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "FAQ Search (Chroma Vector Store)": {
+      "ai_tool": [
+        [
+          {
+            "node": "Shop Assistant (AI Agent)",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings (Embeddings OpenAI)": {
+      "ai_embedding": [
+        [
+          {
+            "node": "FAQ Search (Chroma Vector Store)",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}
