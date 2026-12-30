@@ -88,3 +88,10 @@ loan_checkpoints/
 # 16_PGP-Agentic course 4 demo run output (recreated by the scripts themselves)
 16_PGP-Agentic/4_autonomous_ai_systems_and_multi_agent_orchestration/code/session_4/routing_graph.png
 16_PGP-Agentic/4_autonomous_ai_systems_and_multi_agent_orchestration/code/session_9/deep_research_output/
+
+# Module 00 (Python basics) scripts write their output here
+14_advanced/00_python_basics/my_notes.txt
+14_advanced/00_python_basics/mouse_sales.csv
+14_advanced/00_python_basics/order.json
+14_advanced/00_python_basics/late_loans.json
+14_advanced/00_python_basics/sales_chart.png

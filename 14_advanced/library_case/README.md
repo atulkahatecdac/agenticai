@@ -13,6 +13,7 @@ Data (run `python create_library_db.py` once; `library.db` is not in Git):
 
 | Module | Exercise |
 |---|---|
+| 00 | `00_python_basics/00_26_exercise_library.py` – loops, functions, errors, files (no AI) |
 | 01 | `01_basic_test/01_4_exercise_library.py` – dotenv, sync vs async questions |
 | 02 | `02_shop_app/exercise_library_api.py` – FastAPI endpoints, streaming, a front end |
 | 03 | `03_llm_examples/03_13_exercise_library.py` – few-shot, structured output, function calling, tokens |

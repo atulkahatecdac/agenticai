@@ -1,0 +1,11 @@
+day,product,city,quantity,price
+Mon,Mouse,Pune,4,799
+Mon,Laptop,Mumbai,1,65000
+Tue,Keyboard,Pune,2,2499
+Tue,Mouse,Delhi,3,799
+Wed,Mobile,Mumbai,2,24999
+Wed,Mouse,Pune,5,799
+Thu,Keyboard,Delhi,1,2499
+Thu,Laptop,Pune,1,65000
+Fri,Mouse,Mumbai,6,799
+Fri,Mobile,Pune,1,24999
