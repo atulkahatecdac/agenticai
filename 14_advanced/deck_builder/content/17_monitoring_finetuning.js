@@ -45,12 +45,13 @@ module.exports = {
       code:
 `def classify(state):
     with tracer.start_as_current_span("classify") as span:
-        reply = llm.invoke("Reply with one word - refund, warranty, "
-                           "delivery or other: " + state["question"])
+        reply = llm.invoke(
+            "Reply with one word - refund, warranty, "
+            "delivery or other: " + state["question"])
         topic = reply.content.strip().lower()
         span.set_attribute("topic", topic)
-        span.set_attribute("tokens",
-                           reply.usage_metadata["total_tokens"])
+        span.set_attribute(
+            "tokens", reply.usage_metadata["total_tokens"])
         return {"topic": topic}`,
       terms: "Our run (\"How long is the warranty on a mouse?\"): **classify** 1155 ms {topic: warranty, tokens: 30}, **answer** 1030 ms {tokens: 165}.",
       takeaway: "Trace = a run, span = a step, attribute = a fact.",
@@ -98,11 +99,13 @@ module.exports = {
       ],
       exampleTitle: "What the agent counts",
       code:
-`REQUESTS    = Counter("shop_agent_requests_total", ...)
-NODE_TIME   = Histogram("shop_agent_node_duration_seconds", ...)
+`REQUESTS = Counter("shop_agent_requests_total", ...)
+NODE_TIME = Histogram(
+    "shop_agent_node_duration_seconds", ...)
 NODE_ERRORS = Counter("shop_agent_node_errors_total", ...)
-TOKENS      = Counter("shop_agent_llm_tokens_total", ...)
-TURN_TIME   = Histogram("shop_agent_turn_duration_seconds", ...)
+TOKENS = Counter("shop_agent_llm_tokens_total", ...)
+TURN_TIME = Histogram(
+    "shop_agent_turn_duration_seconds", ...)
 
 start_http_server(8000)   # serves /metrics`,
       codeSize: 8.5,
@@ -202,9 +205,11 @@ start_http_server(8000)   # serves /metrics`,
       code:
 `class CostTracker(BaseCallbackHandler):
     def on_llm_end(self, response, **kwargs):
-        usage = response.generations[0][0].message.usage_metadata
+        message = response.generations[0][0].message
+        usage = message.usage_metadata
         cost = (usage["input_tokens"] * PRICE_IN
-                + usage["output_tokens"] * PRICE_OUT) / 1_000_000
+                + usage["output_tokens"] * PRICE_OUT
+                ) / 1_000_000
         spent[self.user] += cost
 
 def ask(user, plan, question):
@@ -287,9 +292,10 @@ def ask(user, plan, question):
       code:
 `lora_config = LoraConfig(
     task_type=TaskType.SEQ_CLS,
-    r=8,                                   # size of the small parts
+    r=8,             # size of the small parts
     lora_alpha=16,
-    target_modules=["q_lin", "v_lin"],     # which layers get them
+    # which layers get them
+    target_modules=["q_lin", "v_lin"],
 )
 model = get_peft_model(model, lora_config)
 model.print_trainable_parameters()`,
