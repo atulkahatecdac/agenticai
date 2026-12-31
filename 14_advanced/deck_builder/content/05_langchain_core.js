@@ -262,7 +262,7 @@ Run 2:  Messages saved from earlier runs: 4
       title: "The RAG Pipeline, End to End",
       demo: M + "05_7_rag_pipeline.py",
       split: [1, 1.15],
-      what: "Five steps on the shop's policy PDF: load it, split it, embed and store the chunks, retrieve the right ones, generate an answer from them.",
+      what: "The RAG you built by hand in module 04, now from LangChain parts, on the shop's policy PDF: load, split, store, retrieve, generate.",
       flow: [
         { icon: "FaFilePdf", label: "Load + split" },
         { icon: "FaDatabase", label: "Store" },

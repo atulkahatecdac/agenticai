@@ -1,6 +1,6 @@
 # EXERCISE - module 04 (case study: WorldReads Library). No solution is given.
 # Uses what this module taught: embeddings, ChromaDB (store, query, metadata filters),
-# FAISS, similarity, chunking, hybrid search (BM25 + meaning), UMAP.
+# FAISS, similarity, chunking, RAG by hand, hybrid search (BM25 + meaning), UMAP.
 # Data: ../library_case/library_faq.csv (16 questions, 6 categories) and library_rules.txt.
 #
 # Problem 1 - a FAQ search engine
@@ -18,6 +18,10 @@
 # Problem 4 - chunk the rules
 #   Cut library_rules.txt with RecursiveCharacterTextSplitter (about 200 characters).
 #   Which chunk answers "Do kids pay late fines?" - does it contain the whole answer?
+#
+# Problem 5 - RAG by hand
+#   Answer "My book is 10 days late. What do I owe?" with gpt-4o-mini, using ONLY the chunks you find.
+#   Then ask without the chunks: what does the model invent? Make the answer show its source.
 #
 # Bonus - plot the 16 questions with UMAP, coloured by category. Which categories overlap?
 
@@ -40,3 +44,4 @@ client = chromadb.EphemeralClient()
 # Problem 2 - TODO
 # Problem 3 - TODO (rank_bm25 and sentence-transformers are installed)
 # Problem 4 - TODO
+# Problem 5 - TODO (needs OPENAI_API_KEY; see 04_9a_rag_by_hand.py)

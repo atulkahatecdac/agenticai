@@ -1,5 +1,5 @@
-# Step 1 of the help-desk FAQ example used by every 04_rag script (deck: "What Is a
-# Vector Embedding?" and "Storing the FAQ in ChromaDB"). Adapted from
+# Step 1 of the help-desk FAQ example used by the ChromaDB scripts (deck:
+# "Storing the FAQ in ChromaDB"). Adapted from
 # 9_general/rag/rag_1_chroma_db_basic.py and rag_5_chroma_db_adding_metadata_to_query_chroma_embeddings.py.
 #
 #   - Stores the first four questions of faq.csv (an online shop's help desk -

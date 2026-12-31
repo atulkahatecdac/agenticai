@@ -17,7 +17,7 @@ Data (run `python create_library_db.py` once; `library.db` is not in Git):
 | 01 | `01_basic_test/01_4_exercise_library.py` – dotenv, sync vs async questions |
 | 02 | `02_shop_app/exercise_library_api.py` – FastAPI endpoints, streaming, a front end |
 | 03 | `03_llm_examples/03_13_exercise_library.py` – few-shot, structured output, function calling, tokens |
-| 04 | `04_rag/04_12_exercise_library.py` – Chroma search, filters, BM25 vs meaning, chunking |
+| 04 | `04_rag/04_12_exercise_library.py` – Chroma search, filters, BM25 vs meaning, chunking, RAG by hand |
 | 05 | `05_langchain/05_12_exercise_library.py` – a RAG chain with memory, multi-query, a parser |
 | 06 | `06_langchain_agents/06_10_exercise_library.py` – tools, an agent loop, error handling, SQL |
 | 07 | `07_langgraph/07_7_exercise_library.py` – a routing graph, a loan state machine, a node test |
